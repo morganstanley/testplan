@@ -138,8 +138,24 @@ class RemoteService(Resource, RemoteResource):
 
         client_dir = os.path.join(local_dir, "client")
         server_dir = os.path.join(local_dir, "server")
-        gen_cert.generate(client_dir, "testplan-client")
-        gen_cert.generate(server_dir, "testplan-server")
+        for role, directory in (
+            ("client", client_dir),
+            ("server", server_dir),
+        ):
+            certificate, private_key, _ = gen_cert.generate_identity(
+                f"testplan-{role}", server=role == "server"
+            )
+            os.makedirs(directory, mode=0o700)
+            key_path = os.path.join(directory, gen_cert.KEY_NAME)
+            fd = os.open(key_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "w", encoding="ascii") as stream:
+                stream.write(private_key)
+            with open(
+                os.path.join(directory, gen_cert.CERT_NAME),
+                "w",
+                encoding="ascii",
+            ) as stream:
+                stream.write(certificate)
 
         self._ssh_client.exec_command(
             ["/bin/mkdir", "-p", "-m", "700", remote_dir],
