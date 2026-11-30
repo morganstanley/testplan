@@ -3,20 +3,23 @@ Make a self-signed EC key and cert.
 """
 
 import datetime
-import os
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
-from cryptography.x509.oid import NameOID
+from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 KEY_NAME = "key.pem"
 CERT_NAME = "cert.pem"
 
 
-def generate(out_dir: str, name: str, hours: int = 24) -> None:
+def generate_identity(
+    name: str, *, server: bool, hours: int = 24
+) -> tuple[str, str, bytes]:
     """
-    Write ``key.pem`` (mode 0600) and ``cert.pem`` into ``out_dir``.
+    Return a self-signed leaf certificate, private key (both PEM), and SHA256
+    certificate fingerprint. Peers must explicitly trust this certificate;
+    it has no hostname and is restricted to server or client authentication.
     """
     key = ec.generate_private_key(ec.SECP256R1())
     subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, name)])
@@ -30,20 +33,25 @@ def generate(out_dir: str, name: str, hours: int = 24) -> None:
         # allow for clock skew between hosts
         .not_valid_before(now - datetime.timedelta(hours=1))
         .not_valid_after(now + datetime.timedelta(hours=hours))
-        .add_extension(x509.BasicConstraints(ca=True, path_length=0), True)
+        .add_extension(x509.BasicConstraints(ca=False, path_length=None), True)
+        .add_extension(
+            x509.ExtendedKeyUsage(
+                [
+                    ExtendedKeyUsageOID.SERVER_AUTH
+                    if server
+                    else ExtendedKeyUsageOID.CLIENT_AUTH
+                ]
+            ),
+            False,
+        )
         .sign(key, hashes.SHA256())
     )
-
-    os.makedirs(out_dir, mode=0o700, exist_ok=True)
-    key_path = os.path.join(out_dir, KEY_NAME)
-    fd = os.open(key_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "wb") as f:
-        f.write(
-            key.private_bytes(
-                serialization.Encoding.PEM,
-                serialization.PrivateFormat.PKCS8,
-                serialization.NoEncryption(),
-            )
-        )
-    with open(os.path.join(out_dir, CERT_NAME), "wb") as f:
-        f.write(cert.public_bytes(serialization.Encoding.PEM))
+    return (
+        cert.public_bytes(serialization.Encoding.PEM).decode("ascii"),
+        key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption(),
+        ).decode("ascii"),
+        cert.fingerprint(hashes.SHA256()),
+    )
