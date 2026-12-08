@@ -9,23 +9,21 @@ import importlib
 import modulefinder
 import collections
 import functools
+import sysconfig
 import warnings
+from pathlib import Path
 
 from testplan.common.utils import path as path_utils
 from testplan.common.utils import logger
 from testplan.common.utils import strings
-from testplan.common.utils.logger import TESTPLAN_LOGGER
 from testplan.common.utils.package import import_tmp_module
 from testplan.testing.multitest import suite, MultiTest
 
 
-def _patched_find_module(name, path=None, logger=None):
+def _patched_find_module(name, path, logger, should_watch):
     """
     modified from <3.13 branches, to handle namespace packages
     """
-
-    if logger is None:
-        logger = TESTPLAN_LOGGER
 
     # Old imp constants:
     _SEARCH_ERROR = 0
@@ -36,17 +34,11 @@ def _patched_find_module(name, path=None, logger=None):
     _C_BUILTIN = 6
     _PY_FROZEN = 7
 
-    # unused artifical value
-    _NAMESPACE_IGNORED = 10
+    # A fileless entry: modulefinder neither compiles it nor scans imports.
+    _IGNORED = 10
 
     import importlib.machinery
     import importlib._bootstrap_external
-
-    # It's necessary to clear the caches for our Finder first, in case any
-    # modules are being added/deleted/modified at runtime. In particular,
-    # test_modulefinder.py changes file tree contents in a cache-breaking way:
-
-    importlib.machinery.PathFinder.invalidate_caches()
 
     spec = importlib.machinery.PathFinder.find_spec(name, path)
 
@@ -69,7 +61,7 @@ def _patched_find_module(name, path=None, logger=None):
             # ModuleFinder.find_module is designed to only return one package dir,
             # while namespace packages can have multiple
             logger.debug("Skipping namespace package %s under %s", name, path)
-            return None, None, ("", "", _NAMESPACE_IGNORED)
+            return None, None, ("", "", _IGNORED)
 
     if spec.loader is importlib.machinery.BuiltinImporter:
         return None, None, ("", "", _C_BUILTIN)
@@ -80,6 +72,8 @@ def _patched_find_module(name, path=None, logger=None):
     file_path = spec.origin
 
     if spec.loader.is_package(name):
+        # Retain the package search path even if its __init__ is not watched:
+        # modulefinder resolves __init__ and any imported children separately.
         return None, os.path.dirname(file_path), ("", "", _PKG_DIRECTORY)
 
     if isinstance(spec.loader, importlib.machinery.SourceFileLoader):
@@ -93,6 +87,9 @@ def _patched_find_module(name, path=None, logger=None):
 
     else:  # Should never happen.
         return None, None, ("", "", _SEARCH_ERROR)
+
+    if not should_watch(file_path):
+        return None, None, ("", "", _IGNORED)
 
     file = io.open_code(file_path)
     suffix = os.path.splitext(file_path)[-1]
@@ -148,11 +145,7 @@ class ModuleReloader(logger.Loggable):
             ):
                 pass
 
-        (
-            self._reload_dirs,
-            self._dep_graph,
-            self._watched_modules,
-        ) = self._build_dependencies()
+        self._dep_graph, self._watched_modules = self._build_dependencies()
 
         # Last recorded reload time for watched modules.
         self._last_reload_time: dict[str, float] = {}
@@ -171,11 +164,7 @@ class ModuleReloader(logger.Loggable):
         suite_instances = self._suites_by_class(tests)
 
         if rebuild_dependencies:
-            (
-                self._reload_dirs,
-                self._dep_graph,
-                self._watched_modules,
-            ) = self._build_dependencies()
+            self._dep_graph, self._watched_modules = self._build_dependencies()
 
         modified_modules = self._modified_modules
         if modified_modules:
@@ -192,8 +181,7 @@ class ModuleReloader(logger.Loggable):
 
     def _build_dependencies(self):
         """
-        Build a list of directories to reload code from and a tree of
-        dependencies.
+        Build the dependency graph and collect the modules to watch.
         """
         main_module_file = sys.modules["__main__"].__file__
         if not main_module_file:
@@ -202,80 +190,67 @@ class ModuleReloader(logger.Loggable):
                 "is a file."
             )
 
-        reload_dirs = {os.path.abspath(os.path.dirname(main_module_file))}
+        reload_dirs = {Path(main_module_file).parent.resolve()}
+        selected_paths = set()
+        for directory, selection in self._extra_reload_paths():
+            dirpath = path_utils.fix_home_prefix(os.path.abspath(directory))
+            if dirpath not in sys.path:
+                # The directory may have been removed after a temporary import.
+                sys.path.append(dirpath)
+                self.logger.debug("Adding extra import path: %s", dirpath)
+            reload_dirs.add(directory.resolve())
+            if selection is not None:
+                selected_paths.add(selection.resolve())
 
-        # Add extra reload source directories if required.
-        reload_dirs = reload_dirs.union(
-            self._extra_reload_dirs(
-                self._extra_deps + list(set(self._scheduled_modules.values()))
-            )
-        )
+        libraries = {
+            Path(sysconfig.get_path(key)).resolve()
+            for key in ("purelib", "platlib")
+        }
 
-        dep_graph, watched_modules = self._build_dep_graph(
-            main_module_file, reload_dirs
-        )
+        def should_watch(filename):
+            source = Path(filename).resolve()
+            # Only a selection *inside* the installed library overrides it.
+            # A checkout-wide watch (or a restored import path) does not.
+            for path in (source, *source.parents):
+                if path in selected_paths:
+                    return True
+                if path in libraries:
+                    return False
+            return any(source.is_relative_to(root) for root in reload_dirs)
 
-        return reload_dirs, dep_graph, watched_modules
+        return self._build_dep_graph(main_module_file, should_watch)
 
-    def _extra_reload_dirs(self, deps):
-        """
-        Build and return a set of reload directories used by extra
-        dependencies.
-
-        :param deps: Extra modules to add as dependencies of __main__.
-        :type deps ``Iterable[ModuleType]``
-        :return: Reload directories of extra dependencies
-        :rtype: ``set[str]``
-        """
-        reload_dirs = set()
-
-        for dep in deps:
+    def _extra_reload_paths(self):
+        """Yield (import directory, explicitly selected file or subtree)."""
+        for dep in self._extra_deps:
             if isinstance(dep, str):
-                dirpath = path_utils.fix_home_prefix(os.path.abspath(dep))
-                # Add it to `sys.path` for reloading
-                if dirpath not in sys.path:
-                    sys.path.append(dirpath)
-                self.logger.debug("Adding extra dependent path: %s", dirpath)
-                reload_dirs.add(dirpath)
+                path = Path(dep).absolute()
+                yield path.parent if path.is_file() else path, path
             else:
-                filepath = _module_filepath(dep)
-                dirpath = os.path.dirname(filepath) if filepath else None
+                selection = _module_watch_path(dep)
+                if selection is None:
+                    continue
+                directory = Path(dep.__file__).parent
+                if dep.__package__:
+                    top = sys.modules.get(dep.__package__.split(".")[0])
+                    filepath = _module_filepath(top)
+                    if filepath:
+                        directory = Path(filepath).parent.parent
+                yield directory, selection
 
-                # Find the path where module or package can be imported
-                if _has_package(dep):
-                    package = sys.modules.get(dep.__package__.split(".")[0])
-                    if package is not None:
-                        filepath = _module_filepath(package)
-                        if filepath:
-                            dirpath = os.path.dirname(
-                                os.path.dirname(filepath)
-                            )
-                if dirpath:
-                    # Even though this module has been imported, its directory
-                    # may have been removed from `sys.path`. In that case it
-                    # needs to be added back so the module can be reloaded.
-                    if dirpath not in sys.path:
-                        sys.path.append(dirpath)
-                    self.logger.debug(
-                        "Adding extra dependent path for module %s: %s",
-                        dep.__name__,
-                        dirpath,
-                    )
-                    reload_dirs.add(dirpath)
+        for name, directory in self._scheduled_modules.items():
+            yield Path(directory), _module_watch_path(sys.modules[name])
 
-        return reload_dirs
-
-    def _build_dep_graph(self, main_module_file, reload_dirs):
+    def _build_dep_graph(self, main_module_file, should_watch):
         """
         Build the graph of dependencies starting from the main module.
 
         :param main_module_file: File path to the python script being executed
             as __main__.
         :type main_module_file: ``str``
-        :param reload_dirs: Directories to reload modules from.
-        :type reload_dirs: ``Iterable[str]``
+        :param should_watch: Whether to scan a resolved module file.
         """
-        finder = _GraphModuleFinder(path=self._filtered_syspath(reload_dirs))
+        finder = _GraphModuleFinder(path=sys.path, should_watch=should_watch)
 
         try:
             with io.open(main_module_file, "r") as fp:
@@ -302,22 +277,6 @@ class ModuleReloader(logger.Loggable):
             )
 
         return finder.build_dep_graph()
-
-    def _filtered_syspath(self, reload_dirs):
-        """
-        :return: sys.path filtered by paths that are in a reload dir.
-        :rtype: ``List[str]``
-        """
-        return list(
-            {
-                path
-                for path in sys.path
-                if any(
-                    os.path.abspath(path).startswith(os.path.abspath(d))
-                    for d in reload_dirs
-                )
-            }
-        )
 
     @property
     def _modified_modules(self):
@@ -483,11 +442,15 @@ class _GraphModuleFinder(modulefinder.ModuleFinder, logger.Loggable):
     :param kwargs: passed to ModuleFinder
     """
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, should_watch=lambda path: True, **kwargs):
         # In the Python 2 stdlib, ModuleFinder is an old-style class that
         # does not inherit from object, therefore we cannot use super().
         modulefinder.ModuleFinder.__init__(self, *args, **kwargs)
         logger.Loggable.__init__(self)  # Enable logging via self.logger
+        self._should_watch = should_watch
+        # A rebuild must see newly created files, including in packages
+        # visited by the previous finder.
+        importlib.machinery.PathFinder.invalidate_caches()
 
         # Mapping of module object to a set of its dependencies. We store the
         # dependencies in a list instead of a set to preserve ordering. While
@@ -668,7 +631,9 @@ class _GraphModuleFinder(modulefinder.ModuleFinder, logger.Loggable):
 
             path = self.path
 
-        return _patched_find_module(name, path, logger=self.logger)
+        return _patched_find_module(
+            name, path, self.logger, self._should_watch
+        )
 
 
 class _ModuleNode:
@@ -765,15 +730,12 @@ def _has_file(mod):
     return hasattr(mod, "__file__") and mod.__file__ is not None
 
 
-def _has_package(mod):
-    """
-    :param mod: Module object. Can be any of the multiple types used to
-        represent a module, we just check for a __package__ attribute.
-    :type mod: ``Any``
-    :return: If given module has a valid __package__ attribute.
-    :rtype: ``bool``
-    """
-    return hasattr(mod, "__package__") and mod.__package__ != ""
+def _module_watch_path(mod):
+    filepath = _module_filepath(mod)
+    if filepath:
+        path = Path(filepath)
+        return path.parent if hasattr(mod, "__path__") else path
+    return None
 
 
 def _module_filepath(mod):

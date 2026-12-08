@@ -45,6 +45,7 @@ had their dependencies modified. For the sake of efficiency, Testplan only looks
 under the directory of the main script , as well as those directories where task
 targets are located. User can instruct testplan to look further by using
 ``extra_deps`` parameter of ``@test_plan`` decorator.
+Reload skips installed packages unless you list them in ``extra_deps``.
 
 The steps of the reload process are described below:
 

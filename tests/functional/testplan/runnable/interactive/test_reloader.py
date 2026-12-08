@@ -1,11 +1,14 @@
 """Interactive reload tests."""
 
 import importlib
+import io
 import os
 import shutil
 import subprocess
 import sys
+import sysconfig
 import tempfile
+import time
 from pathlib import Path
 from unittest import mock
 
@@ -14,8 +17,12 @@ from pytest_test_filters import skip_on_windows
 
 from testplan import runnable
 from testplan.runnable.interactive import base
-from testplan.runnable.interactive.reloader import _GraphModuleFinder
+from testplan.runnable.interactive.reloader import (
+    ModuleReloader,
+    _GraphModuleFinder,
+)
 from testplan.runners.local import LocalRunner
+from testplan.testing.multitest import MultiTest
 
 THIS_DIRECTORY = os.path.dirname(os.path.abspath(__file__))
 
@@ -629,6 +636,123 @@ def test_reload():
         [sys.executable, "interactive_executable.py"],
         cwd=os.path.dirname(os.path.abspath(__file__)),
     )
+
+
+@pytest.fixture
+def installed_libraries(tmp_path, monkeypatch):
+    libraries = {key: tmp_path / "env" / key for key in ("purelib", "platlib")}
+    for path in libraries.values():
+        path.mkdir(parents=True)
+    get_path = sysconfig.get_path
+
+    def install_path(name, *args, **kwargs):
+        if name in libraries:
+            return str(libraries[name])
+        return get_path(name, *args, **kwargs)
+
+    monkeypatch.setattr(sysconfig, "get_path", install_path)
+    monkeypatch.setattr(
+        sys.modules["__main__"], "__file__", str(tmp_path / "plan.py")
+    )
+    monkeypatch.setattr(
+        sys,
+        "path",
+        [*(str(p) for p in libraries.values()), str(tmp_path), *sys.path],
+    )
+    with mock.patch.dict(sys.modules):
+        yield libraries
+
+
+@pytest.mark.parametrize(
+    "selection", ["package", "package_path", "module", "file_path"]
+)
+def test_reload_selected_installed_source(
+    tmp_path, installed_libraries, selection
+):
+    vendor = installed_libraries["purelib"] / "reload_vendor"
+    chosen = vendor / "chosen"
+    chosen.mkdir(parents=True)
+    (vendor / "__init__.py").touch()
+    (vendor / "sibling.py").touch()
+    (chosen / "__init__.py").touch()
+    driver = chosen / "driver.py"
+    driver.write_text("VALUE = 1\n")
+    (tmp_path / "plan.py").write_text("import reload_suite\n")
+    (tmp_path / "reload_suite.py").write_text(
+        "import reload_vendor.sibling\n"
+        "from reload_vendor.chosen.driver import VALUE\n"
+        "from testplan.testing.multitest import testsuite, testcase\n"
+        "@testsuite\n"
+        "class Suite:\n"
+        "    @testcase\n"
+        "    def case(self, env, result): result.log(VALUE)\n"
+    )
+    suite = importlib.import_module("reload_suite").Suite()
+    test = MultiTest(name="Reload", suites=[suite])
+    result = mock.Mock()
+    suite.case(None, result)
+    result.log.assert_called_once_with(1)
+    selected = {
+        "package": sys.modules["reload_vendor.chosen"],
+        "package_path": str(chosen),
+        "module": sys.modules["reload_vendor.chosen.driver"],
+        "file_path": str(driver),
+    }[selection]
+
+    with mock.patch("io.open_code", wraps=io.open_code) as open_code:
+        watcher = ModuleReloader(extra_deps=[str(tmp_path), selected])
+        (tmp_path / "reload_helper.py").write_text("VALUE = 42\n")
+        driver.write_text("from reload_helper import VALUE\n")
+        later = time.time() + 2
+        os.utime(driver, (later, later))
+        watcher.reload([test], rebuild_dependencies=True)
+
+    suite.case(None, result)
+    result.log.assert_called_with(42)
+    assert "reload_helper" in {node.name for node in watcher._watched_modules}
+    opened = {
+        Path(call.args[0]).resolve() for call in open_code.call_args_list
+    }
+    allowed = (
+        {driver, chosen / "__init__.py"}
+        if selection.startswith("package")
+        else {driver}
+    )
+    assert {path for path in opened if path.is_relative_to(vendor)} == allowed
+
+
+def test_wide_watch_respects_import_order_and_symlinks(
+    tmp_path, installed_libraries, monkeypatch
+):
+    library = installed_libraries["platlib"]
+    installed = library / "shadowed.py"
+    installed.touch()
+    (tmp_path / "shadowed.py").touch()
+    source = tmp_path / "editable_source.py"
+    source.touch()
+    alias = tmp_path / "alias"
+    try:
+        alias.symlink_to(library, target_is_directory=True)
+        (library / "editable.py").symlink_to(source)
+    except OSError as exc:
+        pytest.skip(f"Cannot create symlinks: {exc}")
+    monkeypatch.syspath_prepend(str(alias))
+    (tmp_path / "plan.py").write_text("import shadowed\nimport editable\n")
+
+    assert (
+        Path(importlib.import_module("shadowed").__file__).resolve()
+        == installed
+    )
+    with mock.patch("io.open_code", wraps=io.open_code) as open_code:
+        watcher = ModuleReloader(extra_deps=[str(tmp_path)])
+
+    assert {node.name for node in watcher._watched_modules} == {
+        "__main__",
+        "editable",
+    }
+    assert {
+        Path(call.args[0]).resolve() for call in open_code.call_args_list
+    } == {source}
 
 
 def get_case_paths(case_num):
