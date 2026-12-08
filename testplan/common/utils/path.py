@@ -2,6 +2,7 @@
 
 import os
 import errno
+import pathlib
 import shutil
 import fnmatch
 import getpass
@@ -278,6 +279,28 @@ def is_subdir(child: str, parent: str) -> bool:
     return fix_home_prefix(os.path.abspath(child)).startswith(
         fix_home_prefix(os.path.abspath(parent))
     )
+
+
+def path_in_folder(folder: str, name: Any) -> Optional[str]:
+    """
+    Return the real path of ``name`` in ``folder``.
+
+    :param folder: folder that must hold the file
+    :param name: file name, or a path relative to ``folder``
+    :return: resolved path, or None if it is outside ``folder``,
+        missing, or cannot be resolved
+    """
+    if not isinstance(name, str) or not name:
+        return None
+    folder_path = pathlib.Path(folder)
+    try:
+        # Do not follow a linked folder
+        real_folder = folder_path.parent.resolve() / folder_path.name
+        path = (real_folder / name).resolve(strict=True)
+    except (OSError, RuntimeError, ValueError):
+        # Missing, NUL byte or link loop
+        return None
+    return str(path) if path.is_relative_to(real_folder) else None
 
 
 def hash_file(filepath: str) -> str:
