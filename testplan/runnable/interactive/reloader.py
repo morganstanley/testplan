@@ -6,6 +6,7 @@ import io
 import time
 import inspect
 import importlib
+import importlib.util
 import modulefinder
 import collections
 import functools
@@ -20,10 +21,8 @@ from testplan.common.utils.package import import_tmp_module
 from testplan.testing.multitest import suite, MultiTest
 
 
-def _patched_find_module(name, path, logger, should_watch):
-    """
-    modified from <3.13 branches, to handle namespace packages
-    """
+def _module_info_from_spec(spec, logger, should_watch):
+    """Translate an import spec into modulefinder's legacy file tuple."""
 
     # Old imp constants:
     _SEARCH_ERROR = 0
@@ -40,13 +39,6 @@ def _patched_find_module(name, path, logger, should_watch):
     import importlib.machinery
     import importlib._bootstrap_external
 
-    spec = importlib.machinery.PathFinder.find_spec(name, path)
-
-    if spec is None:
-        raise ImportError(
-            "No module named {name!r}".format(name=name), name=name
-        )
-
     # Some special cases:
 
     # ref: https://github.com/python/cpython/issues/84530
@@ -60,7 +52,7 @@ def _patched_find_module(name, path, logger, should_watch):
         ):
             # ModuleFinder.find_module is designed to only return one package dir,
             # while namespace packages can have multiple
-            logger.debug("Skipping namespace package %s under %s", name, path)
+            logger.debug("Skipping namespace package %s", spec.name)
             return None, None, ("", "", _IGNORED)
 
     if spec.loader is importlib.machinery.BuiltinImporter:
@@ -71,7 +63,7 @@ def _patched_find_module(name, path, logger, should_watch):
 
     file_path = spec.origin
 
-    if spec.loader.is_package(name):
+    if spec.loader.is_package(spec.name):
         # Retain the package search path even if its __init__ is not watched:
         # modulefinder resolves __init__ and any imported children separately.
         return None, os.path.dirname(file_path), ("", "", _PKG_DIRECTORY)
@@ -258,7 +250,11 @@ class ModuleReloader(logger.Loggable):
         :type main_module_file: ``str``
         :param should_watch: Whether to scan a resolved module file.
         """
-        finder = _GraphModuleFinder(path=sys.path, should_watch=should_watch)
+        finder = _GraphModuleFinder(
+            path=sys.path,
+            should_watch=should_watch,
+            loaded_modules=sys.modules,
+        )
 
         try:
             with io.open(main_module_file, "r") as fp:
@@ -450,12 +446,20 @@ class _GraphModuleFinder(modulefinder.ModuleFinder, logger.Loggable):
     :param kwargs: passed to ModuleFinder
     """
 
-    def __init__(self, *args, should_watch=lambda path: True, **kwargs):
+    def __init__(
+        self,
+        *args,
+        should_watch=lambda path: True,
+        loaded_modules=None,
+        **kwargs,
+    ):
         # In the Python 2 stdlib, ModuleFinder is an old-style class that
         # does not inherit from object, therefore we cannot use super().
         modulefinder.ModuleFinder.__init__(self, *args, **kwargs)
         logger.Loggable.__init__(self)  # Enable logging via self.logger
         self._should_watch = should_watch
+        self._loaded_modules = loaded_modules or {}
+        self._reload_specs = {}
         # A rebuild must see newly created files, including in packages
         # visited by the previous finder.
         importlib.machinery.PathFinder.invalidate_caches()
@@ -593,7 +597,9 @@ class _GraphModuleFinder(modulefinder.ModuleFinder, logger.Loggable):
             for dep in self._module_deps[mod]
             if dep not in new_processed
         ]
-        node = _ModuleNode(mod, dependencies)
+        node = _ModuleNode(
+            mod, dependencies, self._reload_specs.get(mod.__name__)
+        )
         self._module_nodes[mod] = node
         return node
 
@@ -622,8 +628,6 @@ class _GraphModuleFinder(modulefinder.ModuleFinder, logger.Loggable):
                         self._add_badmodule(fullname, caller)
 
     def find_module(self, name, path, parent=None):
-        # NOTE: modified from trunk to use _patched_find_module
-        # NOTE: we can drop this overriden method once upstream issue is fixed
         if parent is not None:
             # assert path is not None
             fullname = parent.__name__ + "." + name
@@ -633,15 +637,38 @@ class _GraphModuleFinder(modulefinder.ModuleFinder, logger.Loggable):
             self.msgout(3, "find_module -> Excluded", fullname)
             raise ImportError(name)
 
+        # load_package also calls find_module("__init__", package_path);
+        # that is not an import of a top-level module named "__init__".
+        loaded = None
+        if parent is not None or path is None:
+            module = self._loaded_modules.get(fullname)
+            if module is not None:
+                # Reading __spec__ normally can execute a lazy module.
+                loaded = inspect.getattr_static(module, "__spec__", None)
         if path is None:
             if name in sys.builtin_module_names:
                 return (None, None, ("", "", 6))  # _C_BUILTIN = 6
 
             path = self.path
 
-        return _patched_find_module(
-            name, path, self.logger, self._should_watch
-        )
+        spec = importlib.machinery.PathFinder.find_spec(name, path)
+        if (
+            isinstance(loaded, importlib.machinery.ModuleSpec)
+            and loaded.has_location
+            and hasattr(loaded.loader, "exec_module")
+            and (spec is None or spec.origin != loaded.origin)
+            and os.path.isfile(loaded.origin)
+        ):
+            # A temporary task import path may already have been removed.
+            actual = importlib.util.spec_from_file_location(
+                fullname, loaded.origin
+            )
+            if actual is not None:
+                spec = actual
+                self._reload_specs[fullname] = loaded
+        if spec is None:
+            raise ImportError(f"No module named {name!r}", name=name)
+        return _module_info_from_spec(spec, self.logger, self._should_watch)
 
 
 class _ModuleNode:
@@ -655,7 +682,7 @@ class _ModuleNode:
     :type dependencies: ``List[_ModuleNode]``
     """
 
-    def __init__(self, mod, dependencies):
+    def __init__(self, mod, dependencies, reload_spec=None):
         self.mod = mod
         if not all(isinstance(d, self.__class__) for d in dependencies):
             raise TypeError(
@@ -663,6 +690,7 @@ class _ModuleNode:
             )
         self.dependencies = dependencies
         self.filepath = _module_filepath(mod)
+        self._reload_spec = reload_spec
         self._native_mod = None
 
     def __repr__(self):
@@ -696,6 +724,11 @@ class _ModuleNode:
 
     def reload(self):
         """Reload this module from file."""
+        if self._reload_spec is not None:
+            # importlib.reload would repeat the lookup that found the wrong file.
+            self._reload_spec.loader.exec_module(sys.modules[self.name])
+            self._native_mod = sys.modules[self.name]
+            return
         try:
             if self._native_mod is None:
                 self._native_mod = sys.modules[self.mod.__name__]

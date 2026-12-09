@@ -740,6 +740,46 @@ def test_extra_file_does_not_expose_package_siblings(
     assert importlib.util.find_spec("reload_private_helper") is None
 
 
+def test_reload_extra_file_after_temporary_import(
+    tmp_path, installed_libraries, monkeypatch
+):
+    directory = tmp_path / "external"
+    directory.mkdir()
+    driver = directory / "reload_temp_driver.py"
+    driver.write_text("VALUE = 1\n")
+    (tmp_path / "plan.py").write_text("import reload_temp_driver\n")
+    with monkeypatch.context() as temporary:
+        temporary.syspath_prepend(str(directory))
+        module = importlib.import_module("reload_temp_driver")
+
+    watcher = ModuleReloader(extra_deps=[str(driver)])
+    driver.write_text("VALUE = 42\n")
+    later = time.time() + 2
+    os.utime(driver, (later, later))
+    watcher.reload([], rebuild_dependencies=True)
+
+    assert module.VALUE == 42
+    assert str(directory) not in sys.path
+
+
+def test_finder_leaves_lazy_installed_module_unexecuted(
+    tmp_path, installed_libraries
+):
+    name = "reload_lazy_vendor"
+    (installed_libraries["purelib"] / f"{name}.py").write_text(
+        "raise AssertionError('Reload executed a lazy import')\n"
+    )
+    spec = importlib.util.find_spec(name)
+    spec.loader = importlib.util.LazyLoader(spec.loader)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    (tmp_path / "plan.py").write_text(f"import {name}\n")
+
+    watcher = ModuleReloader()
+    assert name not in {node.name for node in watcher._watched_modules}
+
+
 def test_wide_watch_respects_import_order_and_symlinks(
     tmp_path, installed_libraries, monkeypatch
 ):
@@ -772,6 +812,35 @@ def test_wide_watch_respects_import_order_and_symlinks(
     assert {
         Path(call.args[0]).resolve() for call in open_code.call_args_list
     } == {source}
+
+
+@pytest.mark.parametrize("name", ["reload_job", "reload_jobs.suite"])
+def test_reload_uses_scheduled_source(tmp_path, installed_libraries, name):
+    tasks = tmp_path / "scheduled"
+    relative = Path(*name.split(".")).with_suffix(".py")
+    for root, value in [(installed_libraries["purelib"], -1), (tasks, 1)]:
+        source = root / relative
+        source.parent.mkdir(parents=True, exist_ok=True)
+        if "." in name:
+            (source.parent / "__init__.py").write_text(
+                "from .suite import VALUE\n"
+            )
+        source.write_text(f"VALUE = {value}\n")
+    (tmp_path / "plan.py").touch()
+    watcher = ModuleReloader(scheduled_modules={name: str(tasks)})
+    job = sys.modules[name]
+    source = tasks / relative
+    assert Path(job.__file__) == source
+    assert job.VALUE == 1
+
+    source.write_text("VALUE = 42\n")
+    later = time.time() + 2
+    os.utime(source, (later, later))
+    watcher.reload([], rebuild_dependencies=True)
+
+    assert job.VALUE == 42
+    if "." in name:
+        assert sys.modules["reload_jobs"].VALUE == 42
 
 
 def get_case_paths(case_num):
