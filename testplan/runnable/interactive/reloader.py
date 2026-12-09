@@ -213,7 +213,8 @@ class ModuleReloader(logger.Loggable):
                         installed_selections[source] = parent
 
         def should_watch(filename):
-            source = Path(filename).resolve()
+            imported = Path(filename).absolute()
+            source = imported.resolve()
             # Only a selection *inside* the installed library overrides it.
             # A checkout-wide watch (or a restored import path) does not.
             for path in (source, *source.parents):
@@ -221,7 +222,19 @@ class ModuleReloader(logger.Loggable):
                     return True
                 if path in libraries:
                     return False
-            return any(source.is_relative_to(root) for root in reload_dirs)
+            if any(source.is_relative_to(root) for root in reload_dirs):
+                return True
+            # A local import can reach shared source through a symlink.
+            if imported != source:
+                for parent in imported.parents:
+                    directory = parent.resolve()
+                    if any(directory.is_relative_to(lib) for lib in libraries):
+                        break
+                    if any(
+                        directory.is_relative_to(root) for root in reload_dirs
+                    ):
+                        return True
+            return False
 
         return self._build_dep_graph(
             main_module_file, should_watch, installed_selections

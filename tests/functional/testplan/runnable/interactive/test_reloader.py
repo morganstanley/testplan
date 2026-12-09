@@ -812,6 +812,33 @@ def test_finder_leaves_lazy_installed_module_unexecuted(
     assert name not in {node.name for node in watcher._watched_modules}
 
 
+def test_reload_local_symlink(tmp_path, installed_libraries, monkeypatch):
+    app = tmp_path / "app"
+    app.mkdir()
+    helper = tmp_path / "shared.py"
+    helper.write_text("VALUE = 1\n")
+    try:
+        (app / "reload_link.py").symlink_to(helper)
+    except OSError as exc:
+        pytest.skip(f"Cannot create symlinks: {exc}")
+    plan = app / "plan.py"
+    plan.write_text("import reload_link_suite\n")
+    (app / "reload_link_suite.py").write_text(
+        "from reload_link import VALUE\n"
+    )
+    monkeypatch.setattr(sys.modules["__main__"], "__file__", str(plan))
+    monkeypatch.syspath_prepend(str(app))
+    suite = importlib.import_module("reload_link_suite")
+
+    watcher = ModuleReloader()
+    helper.write_text("VALUE = 42\n")
+    later = time.time() + 2
+    os.utime(helper, (later, later))
+    watcher.reload([], rebuild_dependencies=True)
+
+    assert suite.VALUE == 42
+
+
 def test_wide_watch_respects_import_order_and_symlinks(
     tmp_path, installed_libraries, monkeypatch
 ):
