@@ -672,15 +672,18 @@ def test_reload_selected_installed_source(
     vendor = installed_libraries["purelib"] / "reload_vendor"
     chosen = vendor / "chosen"
     chosen.mkdir(parents=True)
-    (vendor / "__init__.py").touch()
+    (vendor / "__init__.py").write_text("from .chosen import VALUE\n")
     (vendor / "sibling.py").touch()
-    (chosen / "__init__.py").touch()
+    (chosen / "__init__.py").write_text(
+        "from . import other\nfrom .driver import VALUE\n"
+    )
+    (chosen / "other.py").touch()
     driver = chosen / "driver.py"
     driver.write_text("VALUE = 1\n")
     (tmp_path / "plan.py").write_text("import reload_suite\n")
     (tmp_path / "reload_suite.py").write_text(
         "import reload_vendor.sibling\n"
-        "from reload_vendor.chosen.driver import VALUE\n"
+        "from reload_vendor import VALUE\n"
         "from testplan.testing.multitest import testsuite, testcase\n"
         "@testsuite\n"
         "class Suite:\n"
@@ -713,12 +716,28 @@ def test_reload_selected_installed_source(
     opened = {
         Path(call.args[0]).resolve() for call in open_code.call_args_list
     }
-    allowed = (
-        {driver, chosen / "__init__.py"}
-        if selection.startswith("package")
-        else {driver}
-    )
+    allowed = {driver, vendor / "__init__.py", chosen / "__init__.py"}
+    if selection.startswith("package"):
+        allowed.add(chosen / "other.py")
     assert {path for path in opened if path.is_relative_to(vendor)} == allowed
+
+
+def test_extra_file_does_not_expose_package_siblings(
+    tmp_path, installed_libraries
+):
+    package = installed_libraries["purelib"] / "reload_driver_pkg"
+    package.mkdir()
+    (package / "__init__.py").touch()
+    driver = package / "driver.py"
+    driver.touch()
+    (package / "reload_private_helper.py").touch()
+    (tmp_path / "plan.py").write_text("import reload_driver_pkg.driver\n")
+
+    watcher = ModuleReloader(extra_deps=[str(driver)])
+    assert "reload_driver_pkg.driver" in {
+        node.name for node in watcher._watched_modules
+    }
+    assert importlib.util.find_spec("reload_private_helper") is None
 
 
 def test_wide_watch_respects_import_order_and_symlinks(

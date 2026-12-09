@@ -190,22 +190,30 @@ class ModuleReloader(logger.Loggable):
                 "is a file."
             )
 
-        reload_dirs = {Path(main_module_file).parent.resolve()}
-        selected_paths = set()
-        for directory, selection in self._extra_reload_paths():
-            dirpath = path_utils.fix_home_prefix(os.path.abspath(directory))
-            if dirpath not in sys.path:
-                # The directory may have been removed after a temporary import.
-                sys.path.append(dirpath)
-                self.logger.debug("Adding extra import path: %s", dirpath)
-            reload_dirs.add(directory.resolve())
-            if selection is not None:
-                selected_paths.add(selection.resolve())
-
         libraries = {
             Path(sysconfig.get_path(key)).resolve()
             for key in ("purelib", "platlib")
         }
+        reload_dirs = {Path(main_module_file).parent.resolve()}
+        selected_paths = set()
+        for directory, selection in self._extra_reload_paths():
+            if directory is not None:
+                dirpath = path_utils.fix_home_prefix(
+                    os.path.abspath(directory)
+                )
+                if dirpath not in sys.path:
+                    # The directory may have been removed after a temporary import.
+                    sys.path.append(dirpath)
+                    self.logger.debug("Adding extra import path: %s", dirpath)
+                reload_dirs.add(directory.resolve())
+            if selection is not None:
+                source = selection.resolve()
+                selected_paths.add(source)
+                # Installed package initializers can re-export the selection.
+                for parent in source.parents:
+                    if libraries.isdisjoint(parent.parents):
+                        break
+                    selected_paths.add((parent / "__init__.py").resolve())
 
         def should_watch(filename):
             source = Path(filename).resolve()
@@ -225,7 +233,7 @@ class ModuleReloader(logger.Loggable):
         for dep in self._extra_deps:
             if isinstance(dep, str):
                 path = Path(dep).absolute()
-                yield path.parent if path.is_file() else path, path
+                yield None if path.is_file() else path, path
             else:
                 selection = _module_watch_path(dep)
                 if selection is None:
