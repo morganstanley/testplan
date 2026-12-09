@@ -75,3 +75,60 @@ def test_change_directory_rlock(tmpdir):
     with path.change_directory(str(tmpdir)):
         with path.change_directory(cwd):
             pass
+
+
+needs_symlinks = pytest.mark.skipif(
+    os.name == "nt", reason="symlinks need admin on Windows"
+)
+
+
+@pytest.fixture
+def att_dir(tmp_path):
+    """Attachment folder, and a secret."""
+    folder = tmp_path / "run" / "_attachments"
+    folder.mkdir(parents=True)
+    (folder / "a.log").write_text("log")
+    (tmp_path / "secret").write_text("key")
+    return folder
+
+
+def test_folder_keeps_inside(att_dir):
+    expected = os.path.realpath(att_dir / "a.log")
+    assert path.path_in_folder(str(att_dir), "a.log") == expected
+    assert path.path_in_folder(f"{att_dir}{os.sep}", "a.log") == expected
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["../../secret", "../_attachments2/a.log", "/etc/passwd", "", None],
+)
+def test_folder_rejects_outside(att_dir, name):
+    assert path.path_in_folder(str(att_dir), name) is None
+
+
+@needs_symlinks
+def test_folder_rejects_links(att_dir, tmp_path):
+    (att_dir / "link.log").symlink_to(tmp_path / "secret")
+    assert path.path_in_folder(str(att_dir), "link.log") is None
+    # Folder that is itself a link
+    linked = tmp_path / "evil"
+    linked.symlink_to(tmp_path)
+    assert path.path_in_folder(str(linked), "secret") is None
+
+
+@needs_symlinks
+def test_folder_linked_parent(att_dir, tmp_path):
+    (tmp_path / "linked").symlink_to(att_dir.parent)
+    folder = str(tmp_path / "linked" / "_attachments")
+    expected = os.path.realpath(att_dir / "a.log")
+    assert path.path_in_folder(folder, "a.log") == expected
+
+
+def test_folder_rejects_nul(att_dir):
+    assert path.path_in_folder(str(att_dir), "a\x00.log") is None
+
+
+@needs_symlinks
+def test_folder_rejects_loop(att_dir):
+    (att_dir / "loop").symlink_to(att_dir / "loop")
+    assert path.path_in_folder(str(att_dir), "loop") is None
