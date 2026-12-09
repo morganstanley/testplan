@@ -21,7 +21,7 @@ from testplan.common.utils.package import import_tmp_module
 from testplan.testing.multitest import suite, MultiTest
 
 
-def _module_info_from_spec(spec, logger, should_watch):
+def _module_info_from_spec(spec, logger, should_watch, defer_source):
     """Translate an import spec into modulefinder's legacy file tuple."""
 
     # Old imp constants:
@@ -33,7 +33,7 @@ def _module_info_from_spec(spec, logger, should_watch):
     _C_BUILTIN = 6
     _PY_FROZEN = 7
 
-    # A fileless entry: modulefinder neither compiles it nor scans imports.
+    # modulefinder neither compiles this entry nor scans its imports.
     _IGNORED = 10
 
     import importlib.machinery
@@ -81,6 +81,8 @@ def _module_info_from_spec(spec, logger, should_watch):
         return None, None, ("", "", _SEARCH_ERROR)
 
     if not should_watch(file_path):
+        if kind == _PY_SOURCE and defer_source(file_path):
+            return None, file_path, ("", "", _IGNORED)
         return None, None, ("", "", _IGNORED)
 
     file = io.open_code(file_path)
@@ -188,6 +190,7 @@ class ModuleReloader(logger.Loggable):
         }
         reload_dirs = {Path(main_module_file).parent.resolve()}
         selected_paths = set()
+        installed_selections = {}
         for directory, selection in self._extra_reload_paths():
             if directory is not None:
                 dirpath = path_utils.fix_home_prefix(
@@ -206,6 +209,8 @@ class ModuleReloader(logger.Loggable):
                     if libraries.isdisjoint(parent.parents):
                         break
                     selected_paths.add((parent / "__init__.py").resolve())
+                    if parent.parent in libraries:
+                        installed_selections[source] = parent
 
         def should_watch(filename):
             source = Path(filename).resolve()
@@ -218,7 +223,9 @@ class ModuleReloader(logger.Loggable):
                     return False
             return any(source.is_relative_to(root) for root in reload_dirs)
 
-        return self._build_dep_graph(main_module_file, should_watch)
+        return self._build_dep_graph(
+            main_module_file, should_watch, installed_selections
+        )
 
     def _extra_reload_paths(self):
         """Yield (import directory, explicitly selected file or subtree)."""
@@ -241,7 +248,9 @@ class ModuleReloader(logger.Loggable):
         for name, directory in self._scheduled_modules.items():
             yield Path(directory), _module_watch_path(sys.modules[name])
 
-    def _build_dep_graph(self, main_module_file, should_watch):
+    def _build_dep_graph(
+        self, main_module_file, should_watch, installed_selections
+    ):
         """
         Build the graph of dependencies starting from the main module.
 
@@ -253,6 +262,7 @@ class ModuleReloader(logger.Loggable):
         finder = _GraphModuleFinder(
             path=sys.path,
             should_watch=should_watch,
+            installed_selections=installed_selections,
             loaded_modules=sys.modules,
         )
 
@@ -450,6 +460,7 @@ class _GraphModuleFinder(modulefinder.ModuleFinder, logger.Loggable):
         self,
         *args,
         should_watch=lambda path: True,
+        installed_selections=None,
         loaded_modules=None,
         **kwargs,
     ):
@@ -458,6 +469,9 @@ class _GraphModuleFinder(modulefinder.ModuleFinder, logger.Loggable):
         modulefinder.ModuleFinder.__init__(self, *args, **kwargs)
         logger.Loggable.__init__(self)  # Enable logging via self.logger
         self._should_watch = should_watch
+        self._installed_selections = installed_selections or {}
+        self._reexport_roots = set(self._installed_selections.values())
+        self._deferred_sources = set()
         self._loaded_modules = loaded_modules or {}
         self._reload_specs = {}
         # A rebuild must see newly created files, including in packages
@@ -546,9 +560,39 @@ class _GraphModuleFinder(modulefinder.ModuleFinder, logger.Loggable):
             graph.
         :rtype: ``Tuple[_ModuleNode, set[_ModuleNode]``
         """
+        if self._deferred_sources:
+            self._prune_unselected_sources()
         main_mod = self.modules["__main__"]
         root_node = self._produce_graph(main_mod, [])
         return root_node, set(self._module_nodes.values())
+
+    def _prune_unselected_sources(self):
+        """Keep a possible re-exporter only if its imports lead to a selection."""
+        importers = collections.defaultdict(list)
+        for caller, dependencies in self._module_deps.items():
+            for dep in dependencies:
+                importers[dep].append(caller)
+
+        pending = []
+        for mod in importers:
+            path = Path(mod.__file__).resolve()
+            if any(
+                path.is_relative_to(root)
+                for root in self._installed_selections
+            ):
+                pending.append(mod)
+        seen = set(pending)
+        while pending:
+            for caller in importers[pending.pop()]:
+                if caller not in seen:
+                    seen.add(caller)
+                    pending.append(caller)
+        for dependencies in self._module_deps.values():
+            dependencies[:] = [
+                dep
+                for dep in dependencies
+                if dep.__file__ not in self._deferred_sources or dep in seen
+            ]
 
     def _produce_graph(self, mod, processed):
         """
@@ -610,12 +654,17 @@ class _GraphModuleFinder(modulefinder.ModuleFinder, logger.Loggable):
             self._add_badmodule(name, caller)
             return
         try:
-            self.import_hook(name, caller, level=level)
+            head = self.import_hook(name, caller, level=level)
         except ImportError as msg:
             self.msg(2, "ImportError:", str(msg))
             self._add_badmodule(name, caller)
         else:
             if fromlist:
+                if self._deferred_sources:
+                    # import_hook returns the resolved head, not the full name.
+                    _, dot, tail = name.partition(".")
+                    fullname = head.__name__ + dot + tail
+                    self._scan_deferred_source(self.modules[fullname])
                 for sub in fromlist:
                     fullname = name + "." + sub
                     if fullname in self.badmodules:
@@ -626,6 +675,13 @@ class _GraphModuleFinder(modulefinder.ModuleFinder, logger.Loggable):
                     except ImportError as msg:
                         self.msg(2, "ImportError:", str(msg))
                         self._add_badmodule(fullname, caller)
+
+    def _scan_deferred_source(self, mod):
+        """Follow named imports without scanning plain sibling imports."""
+        if mod.__file__ in self._deferred_sources and mod.__code__ is None:
+            with io.open_code(mod.__file__) as fp:
+                mod.__code__ = compile(fp.read(), mod.__file__, "exec")
+            self.scan_code(mod.__code__, mod)
 
     def find_module(self, name, path, parent=None):
         if parent is not None:
@@ -668,7 +724,17 @@ class _GraphModuleFinder(modulefinder.ModuleFinder, logger.Loggable):
                 self._reload_specs[fullname] = loaded
         if spec is None:
             raise ImportError(f"No module named {name!r}", name=name)
-        return _module_info_from_spec(spec, self.logger, self._should_watch)
+        return _module_info_from_spec(
+            spec, self.logger, self._should_watch, self._defer_source
+        )
+
+    def _defer_source(self, filename):
+        if self._reexport_roots and not self._reexport_roots.isdisjoint(
+            Path(filename).resolve().parents
+        ):
+            self._deferred_sources.add(filename)
+            return True
+        return False
 
 
 class _ModuleNode:

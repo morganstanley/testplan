@@ -672,8 +672,12 @@ def test_reload_selected_installed_source(
     vendor = installed_libraries["purelib"] / "reload_vendor"
     chosen = vendor / "chosen"
     chosen.mkdir(parents=True)
-    (vendor / "__init__.py").write_text("from .chosen import VALUE\n")
-    (vendor / "sibling.py").touch()
+    (vendor / "__init__.py").write_text(
+        "from .api import public_value as VALUE\n"
+    )
+    api = vendor / "api.py"
+    api.write_text("from .chosen import VALUE as public_value\n")
+    (vendor / "sibling.py").write_text("VALUE = 1\n")
     (chosen / "__init__.py").write_text(
         "from . import other\nfrom .driver import VALUE\n"
     )
@@ -712,14 +716,42 @@ def test_reload_selected_installed_source(
 
     suite.case(None, result)
     result.log.assert_called_with(42)
-    assert "reload_helper" in {node.name for node in watcher._watched_modules}
+    watched = {node.name for node in watcher._watched_modules}
+    assert {"reload_helper", "reload_vendor.api"} <= watched
     opened = {
         Path(call.args[0]).resolve() for call in open_code.call_args_list
     }
-    allowed = {driver, vendor / "__init__.py", chosen / "__init__.py"}
+    allowed = {driver, api, vendor / "__init__.py", chosen / "__init__.py"}
     if selection.startswith("package"):
         allowed.add(chosen / "other.py")
     assert {path for path in opened if path.is_relative_to(vendor)} == allowed
+
+
+def test_find_installed_reexports_before_import(tmp_path, installed_libraries):
+    pkg = installed_libraries["platlib"] / "reload_cold"
+    pkg.mkdir()
+    (pkg / "__init__.py").touch()
+    (pkg / "api.py").write_text("from .bridge import VALUE\n")
+    (pkg / "bridge.py").write_text("from .driver import VALUE\n")
+    (pkg / "unrelated.py").write_text("VALUE = 1\n")
+    driver = pkg / "driver.py"
+    driver.write_text("VALUE = 1\n")
+    (tmp_path / "plan.py").write_text(
+        "import reload_cold.api\n"
+        "from reload_cold.api import VALUE\n"
+        "from reload_cold.unrelated import VALUE as OTHER\n"
+    )
+
+    watcher = ModuleReloader(extra_deps=[str(driver)])
+
+    assert {node.name for node in watcher._watched_modules} == {
+        "__main__",
+        "reload_cold",
+        "reload_cold.api",
+        "reload_cold.bridge",
+        "reload_cold.driver",
+    }
+    assert "reload_cold" not in sys.modules
 
 
 def test_extra_file_does_not_expose_package_siblings(
