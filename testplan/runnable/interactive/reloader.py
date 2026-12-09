@@ -667,17 +667,12 @@ class _GraphModuleFinder(modulefinder.ModuleFinder, logger.Loggable):
             self._add_badmodule(name, caller)
             return
         try:
-            head = self.import_hook(name, caller, level=level)
+            self.import_hook(name, caller, level=level)
         except ImportError as msg:
             self.msg(2, "ImportError:", str(msg))
             self._add_badmodule(name, caller)
         else:
             if fromlist:
-                if self._deferred_sources:
-                    # import_hook returns the resolved head, not the full name.
-                    _, dot, tail = name.partition(".")
-                    fullname = head.__name__ + dot + tail
-                    self._scan_deferred_source(self.modules[fullname])
                 for sub in fromlist:
                     fullname = name + "." + sub
                     if fullname in self.badmodules:
@@ -689,12 +684,26 @@ class _GraphModuleFinder(modulefinder.ModuleFinder, logger.Loggable):
                         self.msg(2, "ImportError:", str(msg))
                         self._add_badmodule(fullname, caller)
 
+    def load_module(self, fqname, fp, pathname, file_info):
+        mod = super().load_module(fqname, fp, pathname, file_info)
+        if pathname in self._deferred_sources:
+            self._scan_deferred_source(mod)
+        return mod
+
     def _scan_deferred_source(self, mod):
-        """Follow named imports without scanning plain sibling imports."""
-        if mod.__file__ in self._deferred_sources and mod.__code__ is None:
-            with io.open_code(mod.__file__) as fp:
+        """Check imports of a possible re-exporter without executing it."""
+        with io.open_code(mod.__file__) as fp:
+            try:
                 mod.__code__ = compile(fp.read(), mod.__file__, "exec")
-            self.scan_code(mod.__code__, mod)
+            except SyntaxError as exc:
+                if mod.__name__ in self._loaded_modules:
+                    raise
+                # A conditional import may target a different Python version.
+                self.logger.debug(
+                    "Skipping unimported %s: %s", mod.__file__, exc
+                )
+                return
+        self.scan_code(mod.__code__, mod)
 
     def find_module(self, name, path, parent=None):
         if parent is not None:
