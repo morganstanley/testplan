@@ -100,7 +100,13 @@ def test_folder_keeps_inside(att_dir):
 
 @pytest.mark.parametrize(
     "name",
-    ["../../secret", "../_attachments2/a.log", "/etc/passwd", "", None],
+    [
+        "../../secret",
+        "../_attachments2/a.log",
+        "/etc/passwd",
+        pytest.param("", id="empty"),
+        None,
+    ],
 )
 def test_folder_rejects_outside(att_dir, name):
     assert path.path_in_folder(str(att_dir), name) is None
