@@ -57,8 +57,8 @@ def test_runner_timeout():
         ):
             raise RuntimeError("Timeout information not found in log")
 
-        # Check that no extra child processes remain since before starting.
-        assert current_proc.children() == start_procs
+        # Pre-existing children may exit while this test runs.
+        assert set(current_proc.children()) <= set(start_procs)
 
     finally:
         os.remove(output_json)
