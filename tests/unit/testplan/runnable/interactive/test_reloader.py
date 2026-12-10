@@ -165,7 +165,11 @@ def mock_reload_env():
     def mock_open(file, mode="r", **kwargs):
         yield io.StringIO("")
 
-    def mock_stat(filepath):
+    real_stat = os.stat
+
+    def mock_stat(filepath, *args, **kwargs):
+        if filepath not in MOCK_MODULES.values():
+            return real_stat(filepath, *args, **kwargs)
         if filepath in mock_stat.modified_files:
             return modified_stat_result
         else:
