@@ -183,7 +183,12 @@ def test_capture_stdout(pytest_test_inst):
         )
     )
     assert all_results[0][0]["runtime_status"] == report.RuntimeStatus.RUNNING
-    assert all_results[1][0].entries[1]["message"] == "test output\n"
+    captured_stdout = [
+        entry["message"]
+        for entry in all_results[1][0].entries
+        if entry["description"] == "Captured Stdout"
+    ]
+    assert captured_stdout == ["test output\n"]
 
 
 def _check_attachements(report: TestCaseReport):
