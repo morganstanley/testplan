@@ -2,11 +2,21 @@ import os
 import uuid
 import shutil
 import tempfile
+from datetime import datetime
+from decimal import Decimal
 
 import pytest
 
 from testplan import defaults
 from testplan.web_ui.web_app import app as tp_web_app
+
+
+def test_report_json_response():
+    response = tp_web_app.json.response(
+        {17: [datetime(2026, 1, 2, 3, 4, 5), Decimal("1.20")]}
+    )
+    assert response.get_json() == {"17": ["2026-01-02T03:04:05+00:00", "1.20"]}
+
 
 STATIC_REPORTS = {
     "testing": {"uid": "static-uid", "contents": "Static content"}
