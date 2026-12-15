@@ -95,11 +95,8 @@ filelock==3.32.2
     #   virtualenv
 flask==3.1.3
     # via
-    #   flask-orjson
     #   flask-restx
     #   testplan
-flask-orjson==2.0.0
-    # via testplan
 flask-restx==1.3.2
     # via testplan
 fonttools==4.63.0
@@ -166,6 +163,12 @@ matplotlib==3.10.8
     # via testplan
 mccabe==0.7.0
     # via pylint
+meteorjson==3.13.0
+    # via
+    #   meteorjson-orjson
+    #   testplan
+meteorjson-orjson==0.1.0
+    # via meteorjson
 more-itertools==11.1.0
     # via
     #   cheroot
@@ -224,10 +227,6 @@ opentelemetry-semantic-conventions==0.59b0
     # via
     #   opentelemetry-instrumentation
     #   opentelemetry-sdk
-orjson==3.11.9
-    # via
-    #   flask-orjson
-    #   testplan
 packaging==26.3
     # via
     #   marshmallow
@@ -390,10 +389,12 @@ tomli==2.4.1
     #   sphinx
 tomlkit==0.15.1
     # via pylint
-tornado==6.5.10 ; sys_platform == 'win32'
+tornado==6.5.10 ; python_full_version < '3.11' and sys_platform == 'win32'
+    # via testplan
+tornado==6.6 ; python_full_version >= '3.11' and sys_platform == 'win32'
     # via testplan
 types-paramiko==4.0.0.20260518
-types-psutil==7.2.2.20260518
+types-psutil==7.2.2.20260906
 types-requests==2.33.0.20260712
 typing-extensions==4.16.0
     # via

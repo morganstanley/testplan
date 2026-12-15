@@ -16,7 +16,6 @@ try:
     import werkzeug.exceptions
     from cheroot import wsgi
     from flask import request
-    from flask_orjson import OrjsonProvider
 except ImportError as e:
     raise RuntimeError(
         "Certain packages failed to import, please consider installing Testplan "
@@ -35,6 +34,7 @@ from testplan.report import (
     TestGroupReport,
     TestReport,
 )
+from testplan.web_ui.json_provider import TestplanJSONProvider
 
 
 class OutOfOrderError(Exception):
@@ -64,8 +64,7 @@ def generate_interactive_api(ihandler):
     api_blueprint = flask.Blueprint("api", "testplan")
     api = flask_restx.Api(api_blueprint)
     app = flask.Flask("testplan", static_folder=static_dir)
-    app.json = OrjsonProvider(app)
-    app.json.default = str
+    app.json = TestplanJSONProvider(app)
     # flask_restx bypasses app.json, uses stdlib json.dumps directly
     app.config["RESTX_JSON"] = {"default": str}
     app.register_blueprint(api_blueprint, url_prefix=api_prefix)
