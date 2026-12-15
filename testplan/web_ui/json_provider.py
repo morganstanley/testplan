@@ -1,7 +1,13 @@
 """Flask JSON provider shared by the report and interactive apps."""
 
 import orjson
-from flask.json.provider import JSONProvider
+
+try:
+    from flask.json.provider import JSONProvider
+except ImportError as e:
+    raise RuntimeError(
+        "The Flask JSON provider requires Testplan's `interactive` extra."
+    ) from e
 
 
 class TestplanJSONProvider(JSONProvider):

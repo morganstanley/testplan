@@ -13,9 +13,8 @@ ignore=CVS
 # regex matches against base names, not paths.
 ignore-patterns=
 
-# Python code to execute, usually for sys.path manipulation such as
-# pygtk.require().
-#init-hook=
+# Pylint searches paths without using MeteorJSON's runtime import finder.
+init-hook=import sys, _meteorjson_orjson; sys.path.extend(_meteorjson_orjson.__path__)
 
 # Use multiple processes to speed up Pylint.
 jobs=4
