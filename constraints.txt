@@ -164,11 +164,7 @@ matplotlib==3.10.8
 mccabe==0.7.0
     # via pylint
 meteorjson==3.13.0
-    # via
-    #   meteorjson-orjson
-    #   testplan
-meteorjson-orjson==0.1.0
-    # via meteorjson
+    # via testplan
 more-itertools==11.1.0
     # via
     #   cheroot
