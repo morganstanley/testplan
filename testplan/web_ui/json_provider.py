@@ -1,6 +1,6 @@
 """Flask JSON provider shared by the report and interactive apps."""
 
-import orjson
+import meteorjson
 
 try:
     from flask.json.provider import JSONProvider
@@ -13,14 +13,14 @@ except ImportError as e:
 class TestplanJSONProvider(JSONProvider):
     """Use MeteorJSON through its orjson compatibility package."""
 
-    option = orjson.OPT_NAIVE_UTC
+    option = meteorjson.OPT_NAIVE_UTC
 
     def dumps(self, obj, *, option=None, default=None, **kwargs):
-        return orjson.dumps(
+        return meteorjson.dumps(
             obj,
             option=self.option if option is None else option,
             default=str if default is None else default,
         ).decode()
 
     def loads(self, s, **kwargs):
-        return orjson.loads(s)
+        return meteorjson.loads(s)
