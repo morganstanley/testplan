@@ -8,7 +8,7 @@ import os
 import pathlib
 from threading import Thread
 
-import orjson
+import meteorjson
 
 try:
     import werkzeug.exceptions
@@ -35,7 +35,7 @@ MONITOR_REPORT = "monitor_report.json"
 
 app = Flask(__name__)
 app.json = TestplanJSONProvider(app)
-app.json.option |= orjson.OPT_NON_STR_KEYS
+app.json.option |= meteorjson.OPT_NON_STR_KEYS
 # flask_restx bypasses app.json, uses stdlib json.dumps directly
 app.config["RESTX_JSON"] = {"default": str}
 _api = Api(app)

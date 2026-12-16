@@ -1,11 +1,11 @@
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional, Union
 
-import orjson
+import meteorjson
 
 
 def json_loads(data: str) -> Any:
-    return orjson.loads(data)
+    return meteorjson.loads(data)
 
 
 def json_dumps(
@@ -14,12 +14,12 @@ def json_dumps(
     default: Optional[Callable[[Any], Any]] = str,
 ) -> str:
     """Unserializable values fall back to str."""
-    return orjson.dumps(
+    return meteorjson.dumps(
         data,
         default=default,
-        option=(orjson.OPT_INDENT_2 if indent_2 else 0)
-        | orjson.OPT_SERIALIZE_NUMPY
-        | orjson.OPT_NON_STR_KEYS,
+        option=(meteorjson.OPT_INDENT_2 if indent_2 else 0)
+        | meteorjson.OPT_SERIALIZE_NUMPY
+        | meteorjson.OPT_NON_STR_KEYS,
     ).decode()
 
 
