@@ -109,23 +109,11 @@ class TestplanAssertions(Resource):
 class TestplanAttachment(Resource):
     def get(self, report_uid, attachment_path):
         """Get an attachment for a specific Testplan report given their uids."""
-        base_path = (
-            pathlib.Path(app.config["DATA_PATH"]) / defaults.ATTACHMENTS
-        ).resolve()
-
-        # security check for argument from url
-        if not str((base_path / attachment_path).resolve()).startswith(
-            str(base_path)
-        ):
-            raise werkzeug.exceptions.NotFound()
-
-        full_attachment_path = base_path / attachment_path
-        if not full_attachment_path.is_file():
-            raise werkzeug.exceptions.NotFound()
-
+        # send_from_directory rejects a path that leaves the directory.
         return send_from_directory(
-            directory=full_attachment_path.parent,
-            path=full_attachment_path.name,
+            directory=pathlib.Path(app.config["DATA_PATH"])
+            / defaults.ATTACHMENTS,
+            path=attachment_path,
         )
 
 
@@ -152,23 +140,11 @@ class TestplanResourceAttachment(Resource):
     """Get an attachment for a specific Testplan resource given their uids."""
 
     def get(self, resource_id, attachment_path):
-        base_path = (
-            pathlib.Path(app.config["DATA_PATH"]) / defaults.RESOURCE_DATA
-        ).resolve()
-
-        # security check for argument from url
-        full_attachment_path = base_path / attachment_path
-        try:
-            full_attachment_path.relative_to(base_path)
-        except ValueError:
-            raise werkzeug.exceptions.NotAcceptable()
-
-        if not full_attachment_path.is_file():
-            raise werkzeug.exceptions.NotFound()
-
+        # send_from_directory rejects a path that leaves the directory.
         return send_from_directory(
-            directory=full_attachment_path.parent,
-            path=full_attachment_path.name,
+            directory=pathlib.Path(app.config["DATA_PATH"])
+            / defaults.RESOURCE_DATA,
+            path=attachment_path,
         )
 
 

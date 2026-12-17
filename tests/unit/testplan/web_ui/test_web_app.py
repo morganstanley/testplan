@@ -85,6 +85,20 @@ def _create_tmp_data_files(base_dir):
     _create_tmp_file(
         tmp_file=attachment_file, contents=DATA_REPORTS["testplan"]["contents"]
     )
+    _create_tmp_file(
+        tmp_file=os.path.join(base_dir, defaults.RESOURCE_DATA, "host.csv"),
+        contents="Resource content",
+    )
+    # Files outside the attachment directories must never be served.
+    _create_tmp_file(
+        tmp_file=os.path.join(base_dir, "secret.txt"), contents="Secret"
+    )
+    _create_tmp_file(
+        tmp_file=os.path.join(
+            base_dir, defaults.ATTACHMENTS + "_old", "secret.txt"
+        ),
+        contents="Secret",
+    )
 
 
 @pytest.fixture
@@ -172,6 +186,28 @@ def test_testplan_attachment(webapp_test_client):
     expected_contents = str(DATA_REPORTS["testplan"]["contents"])
     assert response.status_code == 200
     assert expected_contents in str(response.data)
+
+
+def test_testplan_resource_attachment(webapp_test_client):
+    path = "/api/v1/testplan_monitor/123/attachments/host.csv"
+    response = webapp_test_client.get(path)
+    assert response.status_code == 200
+    assert response.data == b"Resource content"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/v1/reports/123/attachments/../secret.txt",
+        f"/api/v1/reports/123/attachments/../{defaults.ATTACHMENTS}_old/secret.txt",
+        "/api/v1/testplan_monitor/123/attachments/../secret.txt",
+        f"/api/v1/testplan_monitor/123/attachments/../{defaults.ATTACHMENTS}_old/secret.txt",
+    ],
+)
+def test_attachment_outside_directory(webapp_test_client, path):
+    response = webapp_test_client.get(path)
+    assert response.status_code == 404
+    assert b"Secret" not in response.data
 
 
 def test_testplan_fix_spec(webapp_test_client):
