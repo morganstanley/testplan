@@ -8,14 +8,13 @@ import os
 import pathlib
 from threading import Thread
 
-import orjson
+import meteorjson
 
 try:
     import werkzeug.exceptions
     from cheroot.wsgi import PathInfoDispatcher
     from cheroot.wsgi import Server as WSGIServer
     from flask import Flask, jsonify, redirect, send_from_directory
-    from flask_orjson import OrjsonProvider
     from flask_restx import Api, Resource
 except ImportError as e:
     raise RuntimeError(
@@ -27,6 +26,7 @@ from testplan import defaults
 from testplan.common.utils.path import pwd
 
 from .fix_spec import FIX_SPEC
+from .json_provider import TestplanJSONProvider
 
 TESTPLAN_UI_STATIC_DIR = os.path.abspath(os.path.dirname(__file__))
 INDEX_HTML = "index.html"
@@ -34,10 +34,8 @@ TESTPLAN_REPORT = os.path.basename(defaults.JSON_PATH)
 MONITOR_REPORT = "monitor_report.json"
 
 app = Flask(__name__)
-_provider = OrjsonProvider(app)
-_provider.option |= orjson.OPT_NON_STR_KEYS
-_provider.default = str
-app.json = _provider
+app.json = TestplanJSONProvider(app)
+app.json.option |= meteorjson.OPT_NON_STR_KEYS
 # flask_restx bypasses app.json, uses stdlib json.dumps directly
 app.config["RESTX_JSON"] = {"default": str}
 _api = Api(app)

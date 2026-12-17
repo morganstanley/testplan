@@ -18,6 +18,7 @@ import rpyc.core.protocol
 import rpyc.core.stream
 import rpyc.utils.factory
 from rpyc import Connection
+from rpyc.core.service import ClassicClient
 from schema import Use
 
 from testplan.common.config import ConfigOption
@@ -99,6 +100,10 @@ class RemoteService(Resource, RemoteResource):
         # sync_request_timeout and pass it for the Connection object implicitly
         self.rpyc_config = rpyc.core.protocol.DEFAULT_CONFIG.copy()
         self.rpyc_config["sync_request_timeout"] = None
+        # remote cfg reads controller parent cfg
+        self.rpyc_config["allow_public_attrs"] = True
+        # keep real classes of remote exceptions
+        self.rpyc_config["instantiate_custom_exceptions"] = True
         self.rpyc_connection: Optional[Connection] = None
         self.rpyc_port: Optional[int] = None
         self.rpyc_pid: Optional[int] = None
@@ -234,7 +239,8 @@ class RemoteService(Resource, RemoteResource):
 
         return rpyc.utils.factory.connect_stream(
             stream,
-            service=rpyc.classic.SlaveService,
+            # expose nothing to the remote peer
+            service=ClassicClient,
             config=self.rpyc_config,
         )
 
