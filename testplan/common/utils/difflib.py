@@ -31,7 +31,7 @@ import re
 import heapq
 from collections import namedtuple as _namedtuple
 from functools import reduce
-from datetime import datetime
+from testplan.common.utils.timing import utcnow
 
 
 __all__ = [
@@ -1587,7 +1587,7 @@ def unified_diff(
     ).get_grouped_opcodes(a, b, n):
         if not started:
             started = True
-            utc_time_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
+            utc_time_str = utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
             fromdate = todate = "\t{}".format(utc_time_str)
             yield "--- {}{}{}".format("a.text", fromdate, os.linesep)
             yield "+++ {}{}{}".format("b.text", todate, os.linesep)
@@ -1689,7 +1689,7 @@ def context_diff(
     ).get_grouped_opcodes(a, b, n):
         if not started:
             started = True
-            utc_time_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
+            utc_time_str = utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
             fromdate = todate = "\t{}".format(utc_time_str)
             yield "--- {}{}{}".format("a.text", fromdate, os.linesep)
             yield "+++ {}{}{}".format("b.text", todate, os.linesep)
