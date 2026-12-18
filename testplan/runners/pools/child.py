@@ -243,7 +243,7 @@ class ChildLoop:
                 if self._pool.results:
                     task_results = []
                     for uid in list(self._pool.results.keys()):
-                        task_results.append(self._pool.results[uid])
+                        task_results.append(self._pool.results[uid].for_pool())
                         self.logger.debug(
                             "Sending back result for %s",
                             self._pool.results[uid].task,

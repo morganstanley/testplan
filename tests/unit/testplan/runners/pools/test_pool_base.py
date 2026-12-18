@@ -317,6 +317,45 @@ class TestPoolIsolated:
             assert worker.transport.responses == []
 
 
+def test_loop_survives_failed_requests():
+    """
+    An exception from accept() or handle_request() is logged, the request
+    is answered with Stop and the loop goes on serving.
+    """
+    pool = pools_base.Pool(name="MyPool", size=1)
+    pool._start_monitor_thread = False
+    pool._exit_loop = False
+    pool.cfg.set_local("active_loop_sleep", 0)
+    good = communication.Message(index="0").make(
+        communication.Message.Heartbeat
+    )
+    events = iter([RuntimeError("accept failed"), good, good])
+
+    def accept():
+        event = next(events, None)
+        if event is None:
+            pool._exit_loop = True
+            return None
+        if isinstance(event, Exception):
+            raise event
+        return event
+
+    pool._conn = mock.MagicMock()
+    pool._conn.accept.side_effect = accept
+    handled = []
+
+    def handle_request(msg):
+        handled.append(msg)
+        if len(handled) == 1:
+            raise KeyError("unknown worker")
+
+    with mock.patch.object(pool, "handle_request", side_effect=handle_request):
+        pool._loop()
+
+    assert handled == [good, good]
+    assert pool._conn.abandon_request.call_count == 2
+
+
 def test_zmq_proxy_respond_disconnected_sends_stop():
     """
     Disconnected proxy: respond unwedges the REP by sending Stop on
