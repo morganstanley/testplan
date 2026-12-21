@@ -99,6 +99,56 @@ def test_unsendable_result_becomes_a_failure():
     deserialize_restricted(serialize(sent))
 
 
+class _BadText:
+    def __str__(self):
+        raise RuntimeError("no text")
+
+
+class _BadTextError(Exception):
+    def __str__(self):
+        raise RuntimeError("no text")
+
+
+class _FailsToSerialize:
+    def __reduce__(self):
+        raise ValueError("cannot reduce")
+
+    def __str__(self):
+        return "unserializable"
+
+
+def test_step_results_that_break_serialization_or_text_do_not_raise():
+    result = _test_result()
+    result.step_results = OrderedDict(
+        bad_text=_BadText(),
+        bad_error=_BadTextError("x"),
+        fails=_FailsToSerialize(),
+    )
+    original = TaskResult(task=_task(), result=result, status=True)
+
+    sent = original.for_pool()
+
+    steps = sent.result.step_results
+    assert steps["bad_text"] == "<_BadText object>"
+    assert type(steps["bad_error"]) is RuntimeError
+    assert str(steps["bad_error"]) == "_BadTextError: <_BadTextError object>"
+    assert steps["fails"] == "unserializable"
+    deserialize_restricted(serialize(sent))
+
+
+def test_result_that_fails_to_serialize_becomes_a_failure():
+    task = _task()
+    original = TaskResult(task=task, result=_FailsToSerialize(), status=True)
+
+    sent = original.for_pool()
+
+    assert sent.status is False
+    assert sent.result is None
+    assert "cannot be sent to the pool" in sent.reason
+    assert sent.task.uid() == task.uid()
+    deserialize_restricted(serialize(sent))
+
+
 def test_result_without_task():
     sent = TaskResult(status=False, reason="setup failed").for_pool()
 

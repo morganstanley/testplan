@@ -19,9 +19,7 @@ from typing import (
 
 from testplan.common.entity import Runnable, RunnableResult
 from testplan.common.serialization import (
-    DeserializationError,
     SelectiveSerializable,
-    SerializationError,
     deserialize_restricted,
     serialize,
 )
@@ -544,11 +542,11 @@ class TaskResult(SelectiveSerializable):
         copied._uid = self._uid
         try:
             deserialize_restricted(serialize(copied))
-        except (SerializationError, DeserializationError) as exc:
+        except Exception as exc:  # the worker loop must not stop here
             copied = TaskResult(
                 task=task,
                 status=False,
-                reason=f"Task result cannot be sent to the pool: {exc}",
+                reason=f"Task result cannot be sent to the pool: {_text(exc)}",
             )
             copied._uid = self._uid
         return copied
@@ -557,15 +555,22 @@ class TaskResult(SelectiveSerializable):
         return "TaskResult[{}, {}]".format(self.status, self.reason)
 
 
+def _text(value: Any) -> str:
+    try:
+        return str(value)
+    except Exception:
+        return f"<{type(value).__name__} object>"
+
+
 def _as_data(value: Any) -> Any:
     try:
         deserialize_restricted(serialize(value))
         return value
-    except (SerializationError, DeserializationError):
+    except Exception:
         pass
     if isinstance(value, BaseException):
-        return RuntimeError(f"{type(value).__name__}: {value}")
-    return str(value)
+        return RuntimeError(f"{type(value).__name__}: {_text(value)}")
+    return _text(value)
 
 
 @dataclass
