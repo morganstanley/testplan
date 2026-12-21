@@ -17,8 +17,12 @@ from typing import (
     Any,
 )
 
-from testplan.common.entity import Runnable
-from testplan.common.serialization import SelectiveSerializable
+from testplan.common.entity import Runnable, RunnableResult
+from testplan.common.serialization import (
+    SelectiveSerializable,
+    deserialize_restricted,
+    serialize,
+)
 from testplan.common.utils import strings
 from testplan.common.utils.package import import_tmp_module
 from testplan.common.utils.path import is_subdir, pwd, rebase_path
@@ -510,8 +514,63 @@ class TaskResult(SelectiveSerializable):
             "planned_cases",
         )
 
+    def for_pool(self) -> "TaskResult":
+        """
+        Copy of this result for a worker to send to its pool. The pool
+        keeps the task it sent, so only the task uid is included. Step
+        results the pool would not accept become text, or a RuntimeError
+        for exceptions. If the result still holds a type that the pool does
+        not accept, the copy reports the task as failed instead.
+        """
+        result = self._result
+        if isinstance(result, RunnableResult):
+            result = copy.copy(result)
+            result.step_results = OrderedDict(
+                (step, _as_data(value))
+                for step, value in result.step_results.items()
+            )
+            if isinstance(result.run, BaseException):
+                result.run = _as_data(result.run)
+        task = None if self._task is None else Task(uid=self._task.uid())
+        copied = TaskResult(
+            task=task,
+            result=result,
+            status=self._status,
+            reason=self._reason,
+            planned_cases=self.planned_cases,
+        )
+        copied._uid = self._uid
+        try:
+            deserialize_restricted(serialize(copied))
+        except Exception as exc:  # the worker loop must not stop here
+            copied = TaskResult(
+                task=task,
+                status=False,
+                reason=f"Task result cannot be sent to the pool: {_text(exc)}",
+            )
+            copied._uid = self._uid
+        return copied
+
     def __str__(self) -> str:
         return "TaskResult[{}, {}]".format(self.status, self.reason)
+
+
+def _text(value: Any) -> str:
+    try:
+        return str(value)
+    except Exception:
+        return f"<{type(value).__name__} object>"
+
+
+def _as_data(value: Any) -> Any:
+    try:
+        deserialize_restricted(serialize(value))
+        return value
+    except Exception:
+        pass
+    if isinstance(value, BaseException):
+        return RuntimeError(f"{type(value).__name__}: {_text(value)}")
+    return _text(value)
 
 
 @dataclass

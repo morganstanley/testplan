@@ -10,7 +10,12 @@ import zmq
 from zmq.auth.thread import ThreadAuthenticator
 
 from testplan.common import entity
-from testplan.common.serialization import deserialize, serialize
+from testplan.common.serialization import (
+    DeserializationError,
+    deserialize,
+    deserialize_restricted,
+    serialize,
+)
 from testplan.common.utils import logger
 from testplan.common.utils.zmq_security import CurveClientKeys, CurveServerKeys
 from testplan.runners.pools.communication import Message
@@ -340,6 +345,13 @@ class Server(entity.Resource, metaclass=abc.ABCMeta):
         """
         pass
 
+    def abandon_request(self) -> None:
+        """
+        Answer the last accepted request with Stop if it has not been
+        answered yet. Nothing to do for transports without a reply state.
+        """
+        pass
+
 
 class QueueServer(Server):
     """
@@ -471,13 +483,38 @@ class ZMQServer(Server):
         Accepts a new message from worker. Doesn't block if no message is
         queued for receiving.
 
+        A frame that cannot be loaded as a Message is answered with Stop
+        and dropped.
+
         :return: Message received from worker transport, or None.
         """
         try:
-            result: Message = deserialize(self._sock.recv(flags=zmq.NOBLOCK))  # type: ignore[union-attr]
-            return result
+            data = self._sock.recv(flags=zmq.NOBLOCK)  # type: ignore[union-attr]
         except zmq.Again:
             return None
+        try:
+            result = deserialize_restricted(data)
+            if not isinstance(result, Message):
+                raise DeserializationError(
+                    f"Expected a Message, got {type(result).__name__}."
+                )
+        except DeserializationError as exc:
+            self.logger.error("Dropped a worker request: %s", exc)
+            self.abandon_request()
+            return None
+        return result
+
+    def abandon_request(self) -> None:
+        """Answer the last accepted request with Stop if still unanswered."""
+        if self._sock is None:
+            return
+        try:
+            self._sock.send(
+                serialize(Message().make(Message.Stop)), flags=zmq.NOBLOCK
+            )
+        except zmq.ZMQError:
+            # Already answered: a REP socket refuses a second reply.
+            pass
 
     def __del__(self) -> None:
         """
