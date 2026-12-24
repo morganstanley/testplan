@@ -1,5 +1,6 @@
 """Test the interactive HTTP API."""
 
+import secrets
 from unittest import mock
 
 import pytest
@@ -124,8 +125,13 @@ def example_report():
     )
 
 
+@pytest.fixture
+def token():
+    return secrets.token_urlsafe(32)
+
+
 @pytest.fixture()
-def api_env(example_report):
+def api_env(example_report, token):
     """
     Set up and yield a client object for the API and the interactive handler.
     """
@@ -155,10 +161,11 @@ def api_env(example_report):
             "attached_image.png": "/path/to/attached_image.png",
         }
 
-        app, _ = http.generate_interactive_api(ihandler)
+        app, _ = http.generate_interactive_api(ihandler, auth_token=token)
         app.config["TESTING"] = True
 
         with app.test_client() as client:
+            client.environ_base["HTTP_AUTHORIZATION"] = f"Bearer {token}"
             yield client, ihandler
 
 
@@ -204,7 +211,7 @@ def unsafe_report():
 
 
 @pytest.fixture()
-def unsafe_api_env(unsafe_report):
+def unsafe_api_env(unsafe_report, token):
     """Client/handler pair backed by ``unsafe_report``."""
     mock_target = mock.MagicMock()
     mock_target.cfg.name = "Unsafe API Test"
@@ -217,11 +224,115 @@ def unsafe_api_env(unsafe_report):
         ihandler = TestRunnerIHandler(target=mock_target)
         ihandler._report = unsafe_report
 
-        app, _ = http.generate_interactive_api(ihandler)
+        app, _ = http.generate_interactive_api(ihandler, auth_token=token)
         app.config["TESTING"] = True
 
         with app.test_client() as client:
+            client.environ_base["HTTP_AUTHORIZATION"] = f"Bearer {token}"
             yield client, ihandler
+
+
+@pytest.mark.parametrize(
+    "method, path",
+    [
+        ("GET", "/interactive/"),
+        ("GET", "/api/v1/interactive/"),
+        ("GET", "/api/v1/interactive/report"),
+        ("PUT", "/api/v1/interactive/report"),
+        ("PUT", "/api/v1/interactive/report/tests/MTest1"),
+        ("POST", "/api/v1/interactive/reload"),
+        ("POST", "/api/v1/interactive/abort"),
+        ("POST", "/api/v1/interactive/report/export"),
+        ("GET", "/api/v1/interactive/report/export/file"),
+        ("GET", "/api/v1/interactive/attachments/attached_log.txt"),
+    ],
+)
+def test_authentication_required(api_env, method, path):
+    client = api_env[0].application.test_client()
+    response = client.open(path, method=method)
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"].startswith("Basic ")
+    assert response.headers["Cache-Control"] == "no-store"
+
+
+def test_session_credentials(api_env, token):
+    client = api_env[0].application.test_client()
+    url = "/api/v1/interactive/report"
+    assert client.get(url, auth=("testplan", token)).status_code == 200
+    assert client.get(url, auth=("other", token)).status_code == 401
+    other = secrets.token_urlsafe(32)
+    assert client.get(url, auth=("testplan", other)).status_code == 401
+    headers = {"Authorization": f"Bearer {other}"}
+    assert client.get(url, headers=headers).status_code == 401
+    assert client.get(url, query_string={"token": token}).status_code == 401
+
+
+@pytest.mark.parametrize(
+    "headers, status",
+    [
+        ({"Host": "untrusted.invalid"}, 400),
+        ({"Origin": "http://untrusted.invalid"}, 403),
+        ({"Origin": "http://localhost:9001"}, 403),
+        ({"Origin": "https://localhost"}, 403),
+        ({"Origin": "null"}, 403),
+        ({"Origin": "http://localhost"}, 200),
+    ],
+)
+def test_request_origin(api_env, headers, status):
+    client, _ = api_env
+    response = client.get("/api/v1/interactive/report", headers=headers)
+    assert response.status_code == status
+
+
+def test_explicit_bind_host(api_env, token):
+    _, handler = api_env
+    app, _ = http.generate_interactive_api(
+        handler, auth_token=token, host="runner.example.org"
+    )
+    client = app.test_client()
+    origin = "http://runner.example.org:8000"
+    response = client.get(
+        "/api/v1/interactive/report",
+        base_url=origin,
+        headers={"Authorization": f"Bearer {token}", "Origin": origin},
+    )
+    assert response.status_code == 200
+
+
+def test_wildcard_bind_limits_host_names(monkeypatch):
+    monkeypatch.setattr(http.socket, "gethostname", lambda: "runner")
+    monkeypatch.setattr(http.socket, "getfqdn", lambda: "runner.example.org")
+    monkeypatch.setattr(
+        http.socket,
+        "getaddrinfo",
+        lambda *args: [(0, 0, 0, "", ("192.0.2.1", 0))],
+    )
+    hosts = http._allowed_hosts("0.0.0.0")
+    assert {"localhost", "runner", "runner.example.org", "192.0.2.1"} <= hosts
+    assert "0.0.0.0" not in hosts
+
+
+@pytest.mark.parametrize("action", ["abort", "reload"])
+def test_control_requires_post(api_env, token, action):
+    client, handler = api_env
+    url = f"/api/v1/interactive/{action}"
+    auth = ("testplan", token)
+    with (
+        mock.patch.object(handler, action) as control,
+        mock.patch.object(handler, "reload_report"),
+    ):
+        assert client.get(url).status_code == 405
+        browser = client.application.test_client()
+        assert browser.post(url, auth=auth).status_code == 403
+        control.assert_not_called()
+        response = browser.post(
+            url, auth=auth, headers={"Origin": "http://localhost"}
+        )
+        assert response.status_code == 200
+        control.assert_called_once()
+        control.reset_mock()
+        assert client.post(url).status_code == 200
+        control.assert_called_once()
 
 
 class TestReport:

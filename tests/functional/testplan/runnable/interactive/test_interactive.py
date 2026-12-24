@@ -4,7 +4,6 @@ import json
 import os
 from pathlib import Path
 
-import requests
 from pytest_test_filters import skip_on_windows
 
 from testplan import TestplanMock
@@ -17,6 +16,7 @@ from testplan.environment import LocalEnvironment
 from testplan.testing.multitest import MultiTest, testcase, testsuite
 from testplan.testing.multitest.driver.tcp import TCPClient, TCPServer
 from tests.functional.testplan.runnable.interactive.interactive_helper import (
+    InteractiveSession,
     wait_for_interactive_start,
 )
 
@@ -292,11 +292,6 @@ def test_top_level_environment():
             assert resource.status == resource.STATUS.STOPPED
 
 
-def put_request(url, data):
-    headers = {"content-type": "application/json"}
-    return requests.put(url, headers=headers, json=data)
-
-
 @skip_on_windows(reason="Failing on windows, disable for now")
 def test_env_operate():
     with InteractivePlan(
@@ -311,78 +306,44 @@ def test_env_operate():
 
         plan.run()
         wait_for_interactive_start(plan)
-        addr = "http://{}:{}".format(*plan.interactive.http_handler_info)
+        with InteractiveSession(plan) as client:
+            response = client.get("/report/tests")
+            assert response.ok
 
-        response = requests.get(f"{addr}/api/v1/interactive/report/tests")
-        assert response.ok
+            current_report = response.json()
+            assert len(current_report) == 2
 
-        current_report = response.json()
-        assert len(current_report) == 2
+            for resource in plan.interactive.test("Test2").resources:
+                assert resource.status == resource.STATUS.NONE
 
-        for resource in plan.interactive.test("Test2").resources:
-            assert resource.status == resource.STATUS.NONE
+            test2_report = current_report[1].copy()
+            assert test2_report["name"] == "Test2"
 
-        test2_report = current_report[1].copy()
-        assert test2_report["name"] == "Test2"
+            status = entity.ResourceStatus
+            for transition, expected in (
+                (status.STARTING, status.STARTED),
+                (status.STOPPING, status.STOPPED),
+            ):
+                test2_report["env_status"] = transition
+                response = client.put("/report/tests/Test2", json=test2_report)
+                assert response.ok
+                assert plan.interactive.report["Test2"].env_status in (
+                    transition,
+                    expected,
+                )
 
-        # Start env
-        test2_report["env_status"] = entity.ResourceStatus.STARTING
-        response = put_request(
-            url=f"{addr}/api/v1/interactive/report/tests/Test2",
-            data=test2_report,
-        )
-        assert response.ok
+                wait(
+                    lambda target=expected: (
+                        plan.interactive.report["Test2"].env_status == target
+                    ),
+                    5,
+                    raise_on_timeout=True,
+                )
 
-        current_test2_report = plan.interactive.report["Test2"]
-        assert current_test2_report.env_status in (
-            entity.ResourceStatus.STARTING,
-            entity.ResourceStatus.STARTED,
-        )
-
-        wait(
-            lambda: (
-                plan.interactive.report["Test2"].env_status
-                == entity.ResourceStatus.STARTED
-            ),
-            5,
-            raise_on_timeout=True,
-        )
-
-        response = requests.get(
-            f"{addr}/api/v1/interactive/report/tests/Test2"
-        )
-        assert response.ok
-        test2_report = response.json()
-        assert test2_report["env_status"] == entity.ResourceStatus.STARTED
-
-        # Stop env
-        test2_report["env_status"] = entity.ResourceStatus.STOPPING
-        response = put_request(
-            url=f"{addr}/api/v1/interactive/report/tests/Test2",
-            data=test2_report,
-        )
-        assert response.ok
-
-        current_test2_report = plan.interactive.report["Test2"]
-        assert current_test2_report.env_status in (
-            entity.ResourceStatus.STOPPING,
-            entity.ResourceStatus.STOPPED,
-        )
-        wait(
-            lambda: (
-                plan.interactive.report["Test2"].env_status
-                == entity.ResourceStatus.STOPPED
-            ),
-            5,
-            raise_on_timeout=True,
-        )
-
-        response = requests.get(
-            f"{addr}/api/v1/interactive/report/tests/Test2"
-        )
-        assert response.ok
-        test2_report = response.json()
-        assert test2_report["env_status"] == entity.ResourceStatus.STOPPED
+                response = client.get("/report/tests/Test2")
+                assert response.ok
+                test2_report = response.json()
+                assert test2_report["env_status"] == expected
 
 
 def test_abort_handler():

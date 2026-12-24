@@ -16,6 +16,27 @@ from testplan.testing.listing import SimpleJsonLister
 from testplan.testing.multitest import MultiTest, suite
 
 
+@pytest.mark.parametrize("host", [None, "localhost"])
+def test_interactive_handler_host(mocker, host):
+    """Only explicitly configured hosts add a new handler argument."""
+    pytest.importorskip("flask_restx")
+    pytest.importorskip("cheroot")
+    handler = mocker.Mock()
+    runner = TestRunner(
+        name="plan",
+        interactive_port=0,
+        interactive_host=host,
+        interactive_handler=handler,
+        interactive_block=False,
+    )
+    mocker.patch("testplan.common.entity.base.threading.Thread")
+    runner.run()
+    options = {} if host is None else {"http_host": host}
+    handler.assert_called_once_with(
+        target=runner, http_port=0, pre_start_environments=None, **options
+    )
+
+
 def test_result_for_failed_task():
     task = Task(
         target="dummy_target",

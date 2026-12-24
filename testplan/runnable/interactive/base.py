@@ -19,6 +19,7 @@ from typing import (
     Union,
 )
 
+from testplan import defaults
 from testplan.common import config, entity
 from testplan.common.report import Report
 from testplan.common.utils.networking import get_hostname_access_url
@@ -52,6 +53,9 @@ class TestRunnerIHandlerConfig(config.Config):
             "target": lambda obj: isinstance(obj, entity.Runnable),
             config.ConfigOption("startup_timeout", default=10): int,
             config.ConfigOption("http_port", default=0): int,
+            config.ConfigOption(
+                "http_host", default=defaults.INTERACTIVE_HOST
+            ): str,
         }
 
 
@@ -70,9 +74,13 @@ class TestRunnerIHandler(entity.Entity):
         startup_timeout: int = 10,
         http_port: int = 0,
         pre_start_environments: Optional[List[str]] = None,
+        http_host: str = defaults.INTERACTIVE_HOST,
     ) -> None:
         super(TestRunnerIHandler, self).__init__(
-            target=target, startup_timeout=startup_timeout, http_port=http_port
+            target=target,
+            startup_timeout=startup_timeout,
+            http_port=http_port,
+            http_host=http_host,
         )
         self.cfg.parent = self.target.cfg
         self.parent = self.target
@@ -135,6 +143,13 @@ class TestRunnerIHandler(entity.Entity):
         else:
             return self._http_handler.bind_addr
 
+    @property
+    def auth_token(self) -> str:
+        """Bearer token for this interactive session."""
+        if self._http_handler is None:
+            raise RuntimeError("Interactive server is not running")
+        return self._http_handler.auth_token
+
     def setup(self) -> None:
         """Set up the task pool and HTTP handler."""
         self.target.make_runpath_dirs()
@@ -160,8 +175,8 @@ class TestRunnerIHandler(entity.Entity):
         if self.pre_start_environments is not None:
             for env in self.pre_start_environments:
                 self.start_test_resources(env, await_results=False)
-        self._display_connection_info()
         with self._pool:
+            self._display_connection_info()
             self._http_handler.run()
         self.status.change(entity.RunnableStatus.FINISHED)
 
@@ -830,11 +845,12 @@ class TestRunnerIHandler(entity.Entity):
         :return: Initialised HTTP handler.
         """
         self.logger.debug(
-            "Setting up interactive HTTP handler to listen on port %d",
+            "Setting up interactive HTTP handler to listen on %s:%d",
+            self.cfg.http_host,
             self.cfg.http_port,
         )
         http_handler = http.TestRunnerHTTPHandler(
-            ihandler=self, port=self.cfg.http_port
+            ihandler=self, host=self.cfg.http_host, port=self.cfg.http_port
         )
         http_handler.cfg.parent = self.cfg
 
@@ -846,20 +862,34 @@ class TestRunnerIHandler(entity.Entity):
         return http_handler
 
     def _display_connection_info(self) -> None:
-        """
-        Log information for how to connect to the interactive runner.
-        Currently only the API is implemented so we log how to access the
-        API schema. In future we will log how to access the UI page.
-        """
-        host, port = self.http_handler_info
-        if host is None or port is None:
+        """Show the browser login instructions without logging the token."""
+        _, port = self.http_handler_info
+        if port is None:
             raise RuntimeError(
                 "Interactive Testplan web service is not available"
             )
 
+        # Preserve a configured hostname even if the server resolved it.
+        host = self.cfg.http_host
+        if host not in http.LOOPBACK_HOSTS:
+            self.logger.warning(
+                "Interactive mode uses plain HTTP. Use a secure tunnel or "
+                "a TLS proxy for remote access."
+            )
+        if host in ("0.0.0.0", "::"):
+            url = get_hostname_access_url(port, "/interactive/")
+        else:
+            address = f"[{host}]" if ":" in host else host
+            url = f"http://{address}:{port}/interactive/"
         self.logger.user_info(
             "\nInteractive Testplan web UI is running. Access it at: %s",
-            get_hostname_access_url(port, "/interactive"),
+            url,
+        )
+        # Bypass the file logger so the session token stays out of run logs.
+        print(
+            "Sign in as testplan using this session token as the password.\n"
+            f"{self.auth_token}",
+            flush=True,
         )
 
     def _initial_report(self) -> TestReport:

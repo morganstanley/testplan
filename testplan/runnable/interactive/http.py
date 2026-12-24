@@ -4,9 +4,12 @@ Http handler for interactive mode.
 
 import copy
 import functools
+import hmac
 import os
+import secrets
+import socket
 from typing import Dict, Optional
-from urllib.parse import unquote_plus
+from urllib.parse import unquote_plus, urlsplit
 
 try:
     import flask
@@ -53,7 +56,68 @@ def decode_uri_component(func):
     return wrapper
 
 
-def generate_interactive_api(ihandler):
+LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
+def _allowed_hosts(host: str) -> set[str]:
+    """Accept local names and the configured interface, never a wildcard."""
+    if host not in ("0.0.0.0", "::"):
+        return LOOPBACK_HOSTS | {host.lower()}
+    names = {socket.gethostname().lower(), socket.getfqdn().lower()}
+    addresses: set[str] = set()
+    for name in names:
+        try:
+            addresses.update(
+                str(info[4][0]) for info in socket.getaddrinfo(name, 0)
+            )
+        except OSError:
+            continue
+    return LOOPBACK_HOSTS | names | addresses
+
+
+def _authenticate(
+    auth_token: str, allowed_hosts: set[str]
+) -> Optional[flask.Response]:
+    """Protect the UI, API, Swagger, attachments and exports together."""
+    try:
+        host = urlsplit("//" + request.host).hostname
+    except ValueError:
+        flask.abort(400)
+    if host not in allowed_hosts:
+        flask.abort(400)
+
+    origin = request.headers.get("Origin")
+    if origin is not None and origin != request.host_url.rstrip("/"):
+        flask.abort(403)
+
+    scheme, _, token = request.headers.get("Authorization", "").partition(" ")
+    if scheme.lower() == "basic":
+        # Browsers reuse HTTP Basic credentials for same-origin requests,
+        # including direct downloads. Require an origin for state changes.
+        if request.method not in ("GET", "HEAD", "OPTIONS") and not origin:
+            flask.abort(403)
+        auth = request.authorization
+        token = (
+            (auth.password or "")
+            if auth and auth.username == "testplan"
+            else ""
+        )
+    elif scheme.lower() != "bearer":
+        token = ""
+
+    if not token or not hmac.compare_digest(
+        token.encode(), auth_token.encode()
+    ):
+        return flask.Response(
+            status=401,
+            headers={"WWW-Authenticate": 'Basic realm="Testplan Interactive"'},
+        )
+    return None
+
+
+def generate_interactive_api(
+    ihandler, *, auth_token: str, host: str = defaults.INTERACTIVE_HOST
+):
     """Generates the interactive API using Flask."""
     build_directory = os.path.join(
         os.path.dirname(testplan.__file__), "web_ui", "testing", "build"
@@ -68,6 +132,9 @@ def generate_interactive_api(ihandler):
     # flask_restx bypasses app.json, uses stdlib json.dumps directly
     app.config["RESTX_JSON"] = {"default": str}
     app.register_blueprint(api_blueprint, url_prefix=api_prefix)
+    app.before_request(
+        functools.partial(_authenticate, auth_token, _allowed_hosts(host))
+    )
 
     post_export_model = api.model(
         "Save report",
@@ -78,7 +145,7 @@ def generate_interactive_api(ihandler):
         },
     )
 
-    export_history = []
+    export_history: list[dict] = []
 
     @app.route("/interactive/")
     @app.route("/interactive/<path:subpath>")
@@ -92,7 +159,8 @@ def generate_interactive_api(ihandler):
         """
         return flask.send_from_directory(build_directory, "index.html")
 
-    @app.route("/<path:filename>")
+    # Flask serves /static/ separately. Root assets must not match API paths.
+    @app.route("/<filename>")
     def serve_static(filename):
         """
         Serve all static files (HTML, JS, CSS, images etc.) at the root path.
@@ -105,7 +173,7 @@ def generate_interactive_api(ihandler):
         Disable browser caching for all HTTP requests, so that the most
         up-to-date data is always returned.
         """
-        response.headers["Cache-Control"] = "no-cache"
+        response.headers["Cache-Control"] = "no-store"
         return response
 
     @api.errorhandler(OutOfOrderError)
@@ -710,7 +778,7 @@ def generate_interactive_api(ihandler):
         Reload source code.
         """
 
-        def get(self):
+        def post(self):
             if ihandler.report.runtime_status in (
                 RuntimeStatus.RUNNING,
                 RuntimeStatus.RESETTING,
@@ -736,7 +804,7 @@ def generate_interactive_api(ihandler):
         Abort Testplan execution and notify client.
         """
 
-        def get(self):
+        def post(self):
             try:
                 ihandler.abort()
             except Exception as ex:
@@ -989,7 +1057,7 @@ class TestRunnerHTTPHandlerConfig(entity.EntityConfig):
     def get_options(cls):
         return {
             "ihandler": entity.Entity,
-            ConfigOption("host", default=defaults.WEB_SERVER_HOSTNAME): str,
+            ConfigOption("host", default=defaults.INTERACTIVE_HOST): str,
             ConfigOption("port", default=defaults.WEB_SERVER_PORT): int,
             ConfigOption(
                 "pool_size", default=defaults.INTERACTIVE_POOL_SIZE
@@ -1013,6 +1081,7 @@ class TestRunnerHTTPHandler(entity.Entity):
     """
 
     CONFIG = TestRunnerHTTPHandlerConfig
+    auth_token: str
 
     def __init__(self, **options):
         super(TestRunnerHTTPHandler, self).__init__(**options)
@@ -1026,8 +1095,8 @@ class TestRunnerHTTPHandler(entity.Entity):
         """
         if self._server is None:
             return None, None
-        else:
-            return self._server.bind_addr
+        # IPv6 addresses may include flow and scope identifiers.
+        return self._server.bind_addr[:2]
 
     def setup(self):
         """
@@ -1036,11 +1105,14 @@ class TestRunnerHTTPHandler(entity.Entity):
         :return: server host and port tuple
         :rtype: ``Tuple[str, int]``
         """
-        app, _ = generate_interactive_api(self.cfg.ihandler)
+        self.auth_token = secrets.token_urlsafe(32)
+        app, _ = generate_interactive_api(
+            self.cfg.ihandler, auth_token=self.auth_token, host=self.cfg.host
+        )
         self._server = wsgi.Server((self.cfg.host, self.cfg.port), app)
         self._server.prepare()
 
-        return self._server.bind_addr
+        return self.bind_addr
 
     def run(self):
         """

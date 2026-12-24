@@ -2,6 +2,7 @@
 
 import os
 from copy import deepcopy
+from pathlib import Path
 from unittest import mock
 
 import pytest
@@ -10,6 +11,7 @@ from testplan import defaults
 from testplan import report
 from testplan import runnable
 from testplan.common import entity
+from testplan.common.utils.logger import LOGFILE_NAME
 from testplan.report import RuntimeStatus, TestCaseReport
 from testplan.testing import filtering
 from testplan.testing import multitest
@@ -80,7 +82,7 @@ class FailedSetupSuite:
         result.fail("Failing for yet another reason.")
 
 
-def test_startup():
+def test_startup(capsys):
     """Test initializing and running the interactive runner."""
     target = runnable.TestRunner(
         name="TestRunner", runpath=default_runpath_mock
@@ -101,12 +103,22 @@ def test_startup():
         assert os.path.isdir(irunner.target.runpath)
 
         mock_server.prepare.assert_called_once()
-        mock_server.bind_addr = ("hostname", 1234)
+        mock_server.bind_addr = ("127.0.0.1", 1234)
         assert irunner.http_handler_info == mock_server.bind_addr
 
         irunner.run()
         mock_server.serve.assert_called_once()
+        output = capsys.readouterr()
+        assert output.out.splitlines().count(irunner.auth_token) == 1
+        assert irunner.auth_token not in output.err
+        log = (Path(target.runpath) / LOGFILE_NAME).read_text(encoding="utf-8")
+        assert "http://127.0.0.1:1234/interactive/" in log
+        assert irunner.auth_token not in log
 
+        first_token = irunner.auth_token
+        irunner.teardown()
+        irunner.setup()
+        assert irunner.auth_token and irunner.auth_token != first_token
         irunner.teardown()
 
 
