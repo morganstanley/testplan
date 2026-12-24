@@ -331,6 +331,49 @@ describe("InteractiveReport", () => {
     );
   });
 
+  describe("interactive controls", () => {
+    let interactiveReport;
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      jest.spyOn(window, "alert").mockImplementation(() => {});
+      interactiveReport = renderInteractiveReport();
+    });
+
+    afterEach(() => {
+      interactiveReport.unmount();
+      jest.restoreAllMocks();
+      jest.useRealTimers();
+    });
+
+    it("reloads code with POST", async () => {
+      const url = "/api/v1/interactive/reload";
+      moxios.stubRequest(url, { status: 200, response: {} });
+
+      await interactiveReport.instance().reloadCode();
+
+      const request = moxios.requests.mostRecent();
+      expect(request.url).toBe(url);
+      expect(request.config.method).toBe("post");
+      expect(window.alert).not.toHaveBeenCalled();
+    });
+
+    it("aborts Testplan with POST after confirmation", async () => {
+      const url = "/api/v1/interactive/abort";
+      moxios.stubRequest(url, { status: 200, response: {} });
+      jest.spyOn(window, "confirm").mockReturnValue(true);
+      jest.spyOn(window, "close").mockImplementation(() => {});
+
+      await interactiveReport.instance().abortTestplan();
+
+      const request = moxios.requests.mostRecent();
+      expect(window.confirm).toHaveBeenCalled();
+      expect(request.url).toBe(url);
+      expect(request.config.method).toBe("post");
+      expect(window.close).toHaveBeenCalled();
+    });
+  });
+
   it("Handles 'full' parameter for report serialization", (done) => {
     const interactiveReport = renderInteractiveReport(true);
     const report = initialReport();

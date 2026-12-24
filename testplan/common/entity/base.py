@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from testplan.runnable.interactive.base import TestRunnerIHandler
 
 import psutil
-from schema import Or
+from schema import And, Or
 
 from testplan.common.config import Config, ConfigOption
 from testplan.common.report import Status
@@ -909,6 +909,9 @@ class RunnableConfig(EntityConfig):
         return {
             # IHandler explicitly enables interactive mode of runnable
             ConfigOption("interactive_port", default=None): Or(None, int),
+            ConfigOption("interactive_host", default=None): Or(
+                None, And(str, lambda host: bool(host.strip()))
+            ),
             ConfigOption("pre_start_environments", default=None): Or(
                 None, list
             ),
@@ -948,6 +951,8 @@ class Runnable(Entity):
 
     :param interactive_port: Enable interactive execution mode on a port.
     :type interactive_port: ``int`` or ``NoneType``
+    :param interactive_host: Override the interactive handler's bind address.
+    :type interactive_host: ``str`` or ``NoneType``
     :param interactive_block: Block on run() on interactive mode.
     :type interactive_block: ``bool``
 
@@ -1271,10 +1276,15 @@ class Runnable(Entity):
                 handler_class = (
                     self.cfg.interactive_handler or TestRunnerIHandler
                 )
+                # Existing custom handlers may not accept http_host.
+                handler_options: Dict[str, Any] = {}
+                if self.cfg.interactive_host is not None:
+                    handler_options["http_host"] = self.cfg.interactive_host
                 self._ihandler = handler_class(
                     target=self,
                     http_port=self.cfg.interactive_port,
                     pre_start_environments=self.cfg.pre_start_environments,
+                    **handler_options,
                 )
                 thread = threading.Thread(target=self._ihandler)
                 # Testplan should exit even if interactive handler thread stuck

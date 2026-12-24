@@ -22,9 +22,9 @@ The basic usage is to run your testplan as normal but with a "-i" flag:
 
     $ python test_plan.py -i
     ...
-    Interactive Testplan web UI is running. Access it at:
-        Local: http://localhost:39514/interactive/
-        On Your Network: http://10.2.3.4:39514/interactive/
+    Interactive Testplan web UI is running. Access it at: http://127.0.0.1:39514/interactive/
+    Sign in as testplan using this session token as the password.
+    <session-token>
 
 Why is this useful? The idea is that, while running all tests in a big batch is
 fine for fast unit tests or for running longer-running tests on a CI server,
@@ -97,13 +97,10 @@ circumstances.
 Web UI
 ======
 
-The main intended way to control Testplan in the interactive mode is via a web
-UI provided as part of the Testplan package. When a Testplan is run
-interactively, a local web server will be started to serve the UI page and
-links to access will be printed. The UI server listens on all IP addresses
-owned by your host, so may be accessed via localhost or over your LAN - useful
-if you run your Testplan on a Linux server but want to access the web UI from
-your Windows desktop for example.
+Open the URL printed at startup. When your browser prompts for credentials,
+enter ``testplan`` as the username and paste the token printed in the terminal
+as the password. Each interactive session generates a new random token.
+Keep it private, including when sharing or redirecting terminal output.
 
 Once loaded, the UI should look something like this:
 
@@ -140,9 +137,19 @@ option on the command-line:
 
     $ python test_plan.py -i 4000
     ...
-    Interactive Testplan web UI is running. Access it at:
-        Local: http://localhost:4000/interactive/
-        On Your Network: http://10.2.3.4:4000/interactive/
+    Interactive Testplan web UI is running. Access it at: http://127.0.0.1:4000/interactive/
+
+The server listens on ``127.0.0.1`` by default. To use a remote Testplan,
+forward the port over SSH from your workstation, then open the local URL
+and use the token printed in the remote terminal.
+
+.. code-block:: bash
+
+    ssh -L 4000:127.0.0.1:4000 user@server
+
+Use ``--interactive-host HOST`` or the ``interactive_host`` Python option
+to bind to a different interface. The server uses plain HTTP. Keep the
+connection private because anyone with the token can control the run.
 
 Alternatively, a testplan may be programmed to always run in interactive mode.
 You may do this by setting the `interactive_port` parameter to any valid port
@@ -174,17 +181,24 @@ your testcases in Java using JUnit but make API calls to a Testplan process to
 control your test environment before and after running tests. There are many
 similar possibilities!
 
-When Testplan is started in interactive mode with debug logging enabled, as
-well as displaying a link to the web UI it will also display a link to view and
-interact with the API schema, using a generated Swagger UI. Take a look at the
-schema if you would like to learn more.
+To explore the API, open ``/api/v1/interactive/`` on the same server and
+use the browser login described above. API clients must send the session
+token in the ``Authorization`` header on every request, including attachment
+and report downloads. For a plan running in the same process the token is
+available as ``plan.interactive.auth_token`` once the server starts.
 
-.. code-block:: bash
+.. code-block:: python
 
-    $ python test_plan.py -di
-    ...
-    Interactive Testplan API is running. View the API schema:
-        Local: http://localhost:36718/api/v1/interactive/
-        On Your Network: http://10.174.117.110:36718/api/v1/interactive/
-    ...
+    from getpass import getpass
+    import requests
+
+    token = getpass("Session token: ")
+    api = "http://127.0.0.1:4000/api/v1/interactive"
+    response = requests.get(
+        f"{api}/report", headers={"Authorization": f"Bearer {token}"}
+    )
+    response.raise_for_status()
+
+Use ``POST`` for the ``/reload`` and ``/abort`` endpoints. Browser requests
+that change state must come from the same origin as the interactive server.
 

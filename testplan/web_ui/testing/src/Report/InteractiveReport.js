@@ -603,7 +603,7 @@ class InteractiveReportComponent extends BaseReport {
     this.setState({ reloading: true });
     this.resetAssertionStatus();
     return axios
-      .get(`${api_prefix}/reload`)
+      .post(`${api_prefix}/reload`)
       .then((response) => {
         if (response.data.errmsg) {
           alert(response.data.errmsg);
@@ -639,7 +639,7 @@ class InteractiveReportComponent extends BaseReport {
     }
     this.setState({ aborting: true });
     return axios
-      .get(`${api_prefix}/abort`)
+      .post(`${api_prefix}/abort`)
       .then((response) => {
         if (response.data.errmsg) {
           alert(response.data.errmsg);

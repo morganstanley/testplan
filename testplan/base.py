@@ -125,6 +125,8 @@ class Testplan(entity.RunnableManager):
     :param parse_cmdline: Parse command line arguments.
     :param parser: Command line parser.
     :param interactive_port: Enable interactive execution mode on a port.
+    :param interactive_host: Address for the interactive server to bind to.
+        The built-in handler defaults to loopback (127.0.0.1).
     :param abort_signals: Signals to catch and trigger abort. By default,
         SIGINT and SIGTERM will trigger Testplan to abort.
     :param logger_level: Logger level for stdout.
@@ -243,6 +245,7 @@ class Testplan(entity.RunnableManager):
         rerun_limit: int = 0,
         rerun_entire_task: bool = False,
         rerun_on_different_runner: bool = False,
+        interactive_host: Optional[str] = None,
         **options: Any,
     ) -> None:
         # Set mutable defaults.
@@ -279,6 +282,7 @@ class Testplan(entity.RunnableManager):
             parse_cmdline=parse_cmdline,
             parser=parser,
             interactive_port=interactive_port,
+            interactive_host=interactive_host,
             abort_signals=abort_signals,
             logger_level=logger_level,
             file_log_level=file_log_level,
@@ -504,6 +508,7 @@ class Testplan(entity.RunnableManager):
         rerun_limit: int = 0,
         rerun_entire_task: bool = False,
         rerun_on_different_runner: bool = False,
+        interactive_host: Optional[str] = None,
         **options: Any,
     ) -> Callable[..., Callable[..., TestplanResult]]:
         """
@@ -531,6 +536,7 @@ class Testplan(entity.RunnableManager):
                     parse_cmdline=parse_cmdline,
                     parser=parser,
                     interactive_port=interactive_port,
+                    interactive_host=interactive_host,
                     abort_signals=abort_signals,
                     logger_level=logger_level,
                     file_log_level=file_log_level,
