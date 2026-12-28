@@ -4,7 +4,6 @@ import json
 import os
 from pathlib import Path
 
-import requests
 from pytest_test_filters import skip_on_windows
 
 from testplan import TestplanMock
@@ -17,6 +16,7 @@ from testplan.environment import LocalEnvironment
 from testplan.testing.multitest import MultiTest, testcase, testsuite
 from testplan.testing.multitest.driver.tcp import TCPClient, TCPServer
 from tests.functional.testplan.runnable.interactive.interactive_helper import (
+    authenticate,
     wait_for_interactive_start,
 )
 
@@ -292,13 +292,8 @@ def test_top_level_environment():
             assert resource.status == resource.STATUS.STOPPED
 
 
-def put_request(url, data):
-    headers = {"content-type": "application/json"}
-    return requests.put(url, headers=headers, json=data)
-
-
 @skip_on_windows(reason="Failing on windows, disable for now")
-def test_env_operate():
+def test_env_operate(session):
     with InteractivePlan(
         name="InteractivePlan",
         interactive_port=0,
@@ -311,9 +306,10 @@ def test_env_operate():
 
         plan.run()
         wait_for_interactive_start(plan)
-        addr = "http://{}:{}".format(*plan.interactive.http_handler_info)
+        api_url = authenticate(session, plan)
+        test_url = f"{api_url}/report/tests/Test2"
 
-        response = requests.get(f"{addr}/api/v1/interactive/report/tests")
+        response = session.get(f"{api_url}/report/tests")
         assert response.ok
 
         current_report = response.json()
@@ -327,10 +323,7 @@ def test_env_operate():
 
         # Start env
         test2_report["env_status"] = entity.ResourceStatus.STARTING
-        response = put_request(
-            url=f"{addr}/api/v1/interactive/report/tests/Test2",
-            data=test2_report,
-        )
+        response = session.put(test_url, json=test2_report)
         assert response.ok
 
         current_test2_report = plan.interactive.report["Test2"]
@@ -348,19 +341,14 @@ def test_env_operate():
             raise_on_timeout=True,
         )
 
-        response = requests.get(
-            f"{addr}/api/v1/interactive/report/tests/Test2"
-        )
+        response = session.get(test_url)
         assert response.ok
         test2_report = response.json()
         assert test2_report["env_status"] == entity.ResourceStatus.STARTED
 
         # Stop env
         test2_report["env_status"] = entity.ResourceStatus.STOPPING
-        response = put_request(
-            url=f"{addr}/api/v1/interactive/report/tests/Test2",
-            data=test2_report,
-        )
+        response = session.put(test_url, json=test2_report)
         assert response.ok
 
         current_test2_report = plan.interactive.report["Test2"]
@@ -377,9 +365,7 @@ def test_env_operate():
             raise_on_timeout=True,
         )
 
-        response = requests.get(
-            f"{addr}/api/v1/interactive/report/tests/Test2"
-        )
+        response = session.get(test_url)
         assert response.ok
         test2_report = response.json()
         assert test2_report["env_status"] == entity.ResourceStatus.STOPPED

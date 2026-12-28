@@ -1,5 +1,6 @@
 """Test the interactive HTTP API."""
 
+import secrets
 from unittest import mock
 
 import pytest
@@ -124,8 +125,13 @@ def example_report():
     )
 
 
+@pytest.fixture
+def token():
+    return secrets.token_urlsafe(32)
+
+
 @pytest.fixture()
-def api_env(example_report):
+def api_env(example_report, token):
     """
     Set up and yield a client object for the API and the interactive handler.
     """
@@ -155,10 +161,11 @@ def api_env(example_report):
             "attached_image.png": "/path/to/attached_image.png",
         }
 
-        app, _ = http.generate_interactive_api(ihandler)
+        app, _ = http.generate_interactive_api(ihandler, auth_token=token)
         app.config["TESTING"] = True
 
         with app.test_client() as client:
+            client.environ_base["HTTP_AUTHORIZATION"] = f"Bearer {token}"
             yield client, ihandler
 
 
@@ -204,7 +211,7 @@ def unsafe_report():
 
 
 @pytest.fixture()
-def unsafe_api_env(unsafe_report):
+def unsafe_api_env(unsafe_report, token):
     """Client/handler pair backed by ``unsafe_report``."""
     mock_target = mock.MagicMock()
     mock_target.cfg.name = "Unsafe API Test"
@@ -217,11 +224,157 @@ def unsafe_api_env(unsafe_report):
         ihandler = TestRunnerIHandler(target=mock_target)
         ihandler._report = unsafe_report
 
-        app, _ = http.generate_interactive_api(ihandler)
+        app, _ = http.generate_interactive_api(ihandler, auth_token=token)
         app.config["TESTING"] = True
 
         with app.test_client() as client:
+            client.environ_base["HTTP_AUTHORIZATION"] = f"Bearer {token}"
             yield client, ihandler
+
+
+@pytest.fixture
+def browser(api_env):
+    """A fresh browser with no Authorization header."""
+    return api_env[0].application.test_client()
+
+
+@pytest.mark.parametrize(
+    "method, path",
+    [
+        ("GET", "/"),
+        ("GET", "/report"),
+        ("PUT", "/report"),
+        ("PUT", "/report/tests/MTest1"),
+        ("GET", "/attachments/attached_log.txt"),
+        ("GET", "/report/export/file"),
+        ("POST", "/report/export"),
+        ("POST", "/reload"),
+        ("POST", "/abort"),
+    ],
+)
+def test_api_requires_authentication(browser, method, path):
+    response = browser.open("/api/v1/interactive" + path, method=method)
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+    assert response.is_json
+
+
+def test_browser_sign_in(browser, token):
+    path = "/interactive/plan/suite?expand=true"
+    form = browser.get(path)
+    assert form.status_code == 200
+    assert form.headers["Cache-Control"] == "no-store"
+    assert "WWW-Authenticate" not in form.headers
+    assert form.text.count("<input") == 1
+    assert 'name="token"' in form.text
+    assert token not in form.text
+
+    origin = {"Origin": "http://localhost"}
+    invalid = browser.post(path, data={"token": "wrong"}, headers=origin)
+    assert invalid.status_code == 401
+    assert "Invalid token" in invalid.text
+    assert "Set-Cookie" not in invalid.headers
+    assert browser.get("/api/v1/interactive/report").status_code == 401
+
+    response = browser.post(path, data={"token": token}, headers=origin)
+    assert response.status_code == 303
+    assert response.location == "http://localhost" + path
+    with browser.session_transaction() as session:
+        assert dict(session) == {"authenticated": True}
+    assert browser.get("/api/v1/interactive/report").status_code == 200
+
+
+def test_only_current_bearer_token_authenticates(browser, token):
+    url = "/api/v1/interactive/report"
+    assert browser.get(url, query_string={"token": token}).status_code == 401
+    other = secrets.token_urlsafe(32)
+    headers = {"Authorization": f"Bearer {other}"}
+    assert browser.get(url, headers=headers).status_code == 401
+    headers = {"Authorization": f"Bearer {token}"}
+    response = browser.get(url, headers=headers)
+    assert response.status_code == 200
+    assert "Set-Cookie" not in response.headers
+
+
+def test_session_expires_on_restart(api_env, browser, token):
+    response = browser.post(
+        "/interactive/",
+        data={"token": token},
+        headers={"Origin": "http://localhost"},
+    )
+    cookie = response.headers["Set-Cookie"].split(";", 1)[0]
+    app, _ = http.generate_interactive_api(
+        api_env[1], auth_token=secrets.token_urlsafe(32)
+    )
+    client = app.test_client(use_cookies=False)
+    response = client.get(
+        "/api/v1/interactive/report", headers={"Cookie": cookie}
+    )
+    assert response.status_code == 401
+
+
+@pytest.mark.parametrize(
+    "headers, status",
+    [
+        ({"Host": "untrusted.invalid"}, 400),
+        ({}, 403),
+        ({"Origin": "http://other.invalid"}, 403),
+        ({"Origin": "http://localhost:9001"}, 403),
+        ({"Origin": "https://localhost"}, 403),
+        ({"Origin": "null"}, 403),
+    ],
+)
+def test_login_requires_same_origin(browser, token, headers, status):
+    response = browser.post(
+        "/interactive/", data={"token": token}, headers=headers
+    )
+    assert response.status_code == status
+    assert "Set-Cookie" not in response.headers
+
+
+@pytest.mark.parametrize(
+    "host, address",
+    [
+        ("127.0.0.1", "localhost"),
+        ("::1", "[::1]"),
+        ("runner.example.org", "runner.example.org"),
+    ],
+)
+def test_configured_host(api_env, token, host, address):
+    app, _ = http.generate_interactive_api(
+        api_env[1], auth_token=token, host=host
+    )
+    origin = f"http://{address}:8000"
+    response = app.test_client().post(
+        "/interactive/",
+        base_url=origin,
+        headers={"Origin": origin},
+        data={"token": token},
+    )
+    assert response.status_code == 303
+
+
+@pytest.mark.parametrize("action", ["reload", "abort"])
+def test_controls_require_authenticated_post(api_env, browser, token, action):
+    client, handler = api_env
+    url = f"/api/v1/interactive/{action}"
+    origin = {"Origin": "http://localhost"}
+    browser.post("/interactive/", data={"token": token}, headers=origin)
+    with (
+        mock.patch.object(handler, action) as control,
+        mock.patch.object(handler, "reload_report"),
+    ):
+        assert client.get(url).status_code == 405
+        assert browser.post(url).status_code == 403
+        other = {"Origin": "http://localhost:9001"}
+        assert browser.post(url, headers=other).status_code == 403
+        assert client.post(url, headers=other).status_code == 403
+        control.assert_not_called()
+        assert browser.post(url, headers=origin).status_code == 200
+        control.assert_called_once()
+        control.reset_mock()
+        assert client.post(url).status_code == 200
+        control.assert_called_once()
 
 
 class TestReport:

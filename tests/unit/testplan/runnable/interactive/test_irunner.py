@@ -2,6 +2,7 @@
 
 import os
 from copy import deepcopy
+from pathlib import Path
 from unittest import mock
 
 import pytest
@@ -10,6 +11,7 @@ from testplan import defaults
 from testplan import report
 from testplan import runnable
 from testplan.common import entity
+from testplan.common.utils.logger import LOGFILE_NAME
 from testplan.report import RuntimeStatus, TestCaseReport
 from testplan.testing import filtering
 from testplan.testing import multitest
@@ -80,15 +82,16 @@ class FailedSetupSuite:
         result.fail("Failing for yet another reason.")
 
 
-def test_startup():
+def test_startup(capsys):
     """Test initializing and running the interactive runner."""
     target = runnable.TestRunner(
         name="TestRunner", runpath=default_runpath_mock
     )
     mock_server = mock.MagicMock()
+    mock_server.bind_addr = ("127.0.0.1", 1234)
 
     with (
-        mock.patch("cheroot.wsgi.Server", return_value=mock_server),
+        mock.patch("cheroot.wsgi.Server", return_value=mock_server) as server,
         mock.patch(
             "testplan.runnable.interactive.reloader.ModuleReloader"
         ) as MockReloader,
@@ -101,12 +104,25 @@ def test_startup():
         assert os.path.isdir(irunner.target.runpath)
 
         mock_server.prepare.assert_called_once()
-        mock_server.bind_addr = ("hostname", 1234)
         assert irunner.http_handler_info == mock_server.bind_addr
+        addr, app = server.call_args.args
+        assert addr == ("127.0.0.1", 0)
+        assert app.config["SESSION_COOKIE_NAME"] == "testplan_1234"
 
         irunner.run()
         mock_server.serve.assert_called_once()
+        token = irunner.auth_token
+        assert token and capsys.readouterr().out.count(token) == 1
+        log = (Path(target.runpath) / LOGFILE_NAME).read_text(encoding="utf-8")
+        assert "http://127.0.0.1:1234/interactive/" in log
+        assert token not in log
+        irunner.teardown()
 
+        mock_server.bind_addr = ("127.0.0.1", 5678)
+        irunner.setup()
+        assert irunner.auth_token != token
+        _, other_app = server.call_args.args
+        assert other_app.config["SESSION_COOKIE_NAME"] == "testplan_5678"
         irunner.teardown()
 
 

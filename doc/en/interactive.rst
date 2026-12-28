@@ -22,9 +22,8 @@ The basic usage is to run your testplan as normal but with a "-i" flag:
 
     $ python test_plan.py -i
     ...
-    Interactive Testplan web UI is running. Access it at:
-        Local: http://localhost:39514/interactive/
-        On Your Network: http://10.2.3.4:39514/interactive/
+    Interactive Testplan web UI is running. Access it at: http://127.0.0.1:39514/interactive/
+    Session token: <session-token>
 
 Why is this useful? The idea is that, while running all tests in a big batch is
 fine for fast unit tests or for running longer-running tests on a CI server,
@@ -97,13 +96,14 @@ circumstances.
 Web UI
 ======
 
-The main intended way to control Testplan in the interactive mode is via a web
-UI provided as part of the Testplan package. When a Testplan is run
-interactively, a local web server will be started to serve the UI page and
-links to access will be printed. The UI server listens on all IP addresses
-owned by your host, so may be accessed via localhost or over your LAN - useful
-if you run your Testplan on a Linux server but want to access the web UI from
-your Windows desktop for example.
+Open the URL printed in the terminal. Paste the **Session token** into the
+sign-in form and select **Sign in**. The browser uses a signed session cookie
+for subsequent requests, including attachment and report downloads.
+
+Testplan generates a new token each time the interactive server starts.
+If the server restarts, reload the page and enter the new token.
+Anyone with the token can control the run. Keep terminal output private
+and remove the token before sharing logs.
 
 Once loaded, the UI should look something like this:
 
@@ -132,17 +132,23 @@ found only on top-level Test environments:
 Configuration
 =============
 
-By default, the interactive web server will listen on an ephemeral port,
-however you may override that by passing a port number after the "-i"
-option on the command-line:
+The interactive server listens on ``127.0.0.1`` and selects an available
+port by default. To choose a port, specify it after ``-i``.
 
 .. code-block:: bash
 
     $ python test_plan.py -i 4000
-    ...
-    Interactive Testplan web UI is running. Access it at:
-        Local: http://localhost:4000/interactive/
-        On Your Network: http://10.2.3.4:4000/interactive/
+
+For a remote run, forward the port over SSH from your workstation.
+
+.. code-block:: bash
+
+    $ ssh -L 4000:127.0.0.1:4000 user@server
+
+Open ``http://127.0.0.1:4000/interactive/`` locally and enter the token
+from the remote terminal. To bind to another interface, set
+``--interactive-host HOST`` or the Python option ``interactive_host``.
+The server uses plain HTTP, so use an encrypted connection for remote access.
 
 Alternatively, a testplan may be programmed to always run in interactive mode.
 You may do this by setting the `interactive_port` parameter to any valid port
@@ -174,17 +180,23 @@ your testcases in Java using JUnit but make API calls to a Testplan process to
 control your test environment before and after running tests. There are many
 similar possibilities!
 
-When Testplan is started in interactive mode with debug logging enabled, as
-well as displaying a link to the web UI it will also display a link to view and
-interact with the API schema, using a generated Swagger UI. Take a look at the
-schema if you would like to learn more.
+After signing in, open ``/api/v1/interactive/`` on the same server to view
+the Swagger UI. API clients can send the token as a Bearer credential on
+each request. Clients in the same process can read
+``plan.interactive.auth_token`` once the server starts.
 
-.. code-block:: bash
+.. code-block:: python
 
-    $ python test_plan.py -di
-    ...
-    Interactive Testplan API is running. View the API schema:
-        Local: http://localhost:36718/api/v1/interactive/
-        On Your Network: http://10.174.117.110:36718/api/v1/interactive/
-    ...
+    from getpass import getpass
+    import requests
+
+    token = getpass("Session token: ")
+    api = "http://127.0.0.1:4000/api/v1/interactive"
+    response = requests.get(
+        f"{api}/report", headers={"Authorization": f"Bearer {token}"}
+    )
+    response.raise_for_status()
+
+Use ``POST`` for ``/reload`` and ``/abort``. Browser requests that change
+state must come from the same origin as the interactive server.
 

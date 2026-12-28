@@ -331,6 +331,66 @@ describe("InteractiveReport", () => {
     );
   });
 
+  describe("interactive session", () => {
+    let interactiveReport;
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      jest.spyOn(window, "alert").mockImplementation(() => {});
+      interactiveReport = renderInteractiveReport();
+    });
+
+    afterEach(() => {
+      interactiveReport.unmount();
+      jest.restoreAllMocks();
+      jest.useRealTimers();
+    });
+
+    it("stops polling and explains how to sign in again on 401", async () => {
+      interactiveReport.instance().setReport(initialReport());
+      moxios.stubRequest("/api/v1/interactive/report", {
+        status: 401,
+        response: {},
+      });
+
+      await interactiveReport.instance().getReport();
+
+      expect(interactiveReport.state("error").message).toBe(
+        "Reload the page and enter the new session token."
+      );
+      const requestCount = moxios.requests.count();
+      jest.runOnlyPendingTimers();
+      expect(moxios.requests.count()).toBe(requestCount);
+    });
+
+    it("reloads code with POST", async () => {
+      const url = "/api/v1/interactive/reload";
+      moxios.stubRequest(url, { status: 200, response: {} });
+
+      await interactiveReport.instance().reloadCode();
+
+      const request = moxios.requests.mostRecent();
+      expect(request.url).toBe(url);
+      expect(request.config.method).toBe("post");
+      expect(window.alert).not.toHaveBeenCalled();
+    });
+
+    it("aborts Testplan with POST after confirmation", async () => {
+      const url = "/api/v1/interactive/abort";
+      moxios.stubRequest(url, { status: 200, response: {} });
+      jest.spyOn(window, "confirm").mockReturnValue(true);
+      jest.spyOn(window, "close").mockImplementation(() => {});
+
+      await interactiveReport.instance().abortTestplan();
+
+      const request = moxios.requests.mostRecent();
+      expect(window.confirm).toHaveBeenCalled();
+      expect(request.url).toBe(url);
+      expect(request.config.method).toBe("post");
+      expect(window.close).toHaveBeenCalled();
+    });
+  });
+
   it("Handles 'full' parameter for report serialization", (done) => {
     const interactiveReport = renderInteractiveReport(true);
     const report = initialReport();
