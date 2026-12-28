@@ -138,8 +138,10 @@ class InteractiveReportComponent extends BaseReport {
     } else {
       const url = "/api/v1/interactive/report";
       const params = this.firstGet ? { full: true } : {};
+      const poll = () =>
+        setTimeout(this.getReport, this.props.poll_intervall || POLL_MS);
 
-      axios
+      return axios
         .get(url, { params, transformResponse: parseToJson })
         .then((response) => {
           if (
@@ -161,19 +163,21 @@ class InteractiveReportComponent extends BaseReport {
             !this.state.report ||
             this.state.report.hash !== response.data.hash
           ) {
-            this.getTests().then((tests) => {
+            return this.getTests().then((tests) => {
               const rawReport = { ...response.data, entries: tests };
               this.setReport(rawReport);
             });
           }
         })
-        .catch(this.setError)
-        .finally(() => {
-          // We poll for updates to the report every second.
-          setTimeout(
-            () => this.getReport(),
-            this.props.poll_intervall || POLL_MS
-          );
+        .then(poll, (error) => {
+          if (error.response?.status === 401) {
+            this.setError({
+              message: "Reload the page and enter the new session token.",
+            });
+            return;
+          }
+          this.setError(error);
+          poll();
         });
     }
   }
@@ -603,7 +607,7 @@ class InteractiveReportComponent extends BaseReport {
     this.setState({ reloading: true });
     this.resetAssertionStatus();
     return axios
-      .get(`${api_prefix}/reload`)
+      .post(`${api_prefix}/reload`)
       .then((response) => {
         if (response.data.errmsg) {
           alert(response.data.errmsg);
@@ -639,7 +643,7 @@ class InteractiveReportComponent extends BaseReport {
     }
     this.setState({ aborting: true });
     return axios
-      .get(`${api_prefix}/abort`)
+      .post(`${api_prefix}/abort`)
       .then((response) => {
         if (response.data.errmsg) {
           alert(response.data.errmsg);

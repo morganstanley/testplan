@@ -5,6 +5,8 @@ Http handler for interactive mode.
 import copy
 import functools
 import os
+import secrets
+import socket
 from typing import Dict, Optional
 from urllib.parse import unquote_plus
 
@@ -16,6 +18,7 @@ try:
     import werkzeug.exceptions
     from cheroot import wsgi
     from flask import request
+    from werkzeug.sansio.utils import host_is_trusted
 except ImportError as e:
     raise RuntimeError(
         "Certain packages failed to import, please consider installing Testplan "
@@ -35,6 +38,32 @@ from testplan.report import (
     TestReport,
 )
 from testplan.web_ui.json_provider import TestplanJSONProvider
+from testplan.runnable.interactive.login import login_page, token_matches
+
+
+LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
+def format_host(host: str) -> str:
+    """Bracket IPv6 literals for URLs and HTTP Host headers."""
+    return f"[{host}]" if ":" in host else host
+
+
+def _allowed_hosts(host: str) -> set[str]:
+    """Resolve wildcard binds to local names and addresses for Host checks."""
+    allowed = {format_host(name) for name in LOOPBACK_HOSTS}
+    if host not in ("0.0.0.0", "::"):
+        return allowed | {format_host(host.lower())}
+
+    names = {socket.gethostname().lower(), socket.getfqdn().lower()}
+    allowed.update(names)
+    for name in names:
+        try:
+            for info in socket.getaddrinfo(name, 0):
+                allowed.add(format_host(str(info[4][0])))
+        except OSError:
+            continue
+    return allowed
 
 
 class OutOfOrderError(Exception):
@@ -53,7 +82,9 @@ def decode_uri_component(func):
     return wrapper
 
 
-def generate_interactive_api(ihandler):
+def generate_interactive_api(
+    ihandler, *, auth_token: str, host: str = defaults.INTERACTIVE_HOST
+):
     """Generates the interactive API using Flask."""
     build_directory = os.path.join(
         os.path.dirname(testplan.__file__), "web_ui", "testing", "build"
@@ -64,10 +95,52 @@ def generate_interactive_api(ihandler):
     api_blueprint = flask.Blueprint("api", "testplan")
     api = flask_restx.Api(api_blueprint)
     app = flask.Flask("testplan", static_folder=static_dir)
+    # A separate signing key invalidates all browser sessions on restart.
+    app.config.update(
+        SECRET_KEY=secrets.token_bytes(32),
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Strict",
+    )
     app.json = TestplanJSONProvider(app)
     # flask_restx bypasses app.json, uses stdlib json.dumps directly
     app.config["RESTX_JSON"] = {"default": str}
     app.register_blueprint(api_blueprint, url_prefix=api_prefix)
+    allowed_hosts = _allowed_hosts(host)
+
+    @app.before_request
+    def authenticate():
+        """Protect the UI, API, Swagger and downloads with the same token."""
+        if not host_is_trusted(request.host, allowed_hosts):
+            flask.abort(400)
+        origin = request.headers.get("Origin")
+        if origin is not None and origin != request.host_url.rstrip("/"):
+            flask.abort(403)
+
+        unauthorized = (
+            {"message": "Authentication required"},
+            401,
+            {"WWW-Authenticate": "Bearer"},
+        )
+        authorization = request.headers.get("Authorization")
+        if authorization is not None:
+            scheme, _, value = authorization.partition(" ")
+            if scheme.lower() == "bearer" and token_matches(value, auth_token):
+                return None
+            return unauthorized
+
+        signed_in = flask.session.get("authenticated", False)
+        if not signed_in and request.endpoint != "interactive":
+            return unauthorized
+
+        # Browsers send cookies automatically. Require a matching Origin
+        # for the login form and all session-based writes.
+        if request.method not in ("GET", "HEAD", "OPTIONS") and not origin:
+            flask.abort(403)
+        if not signed_in or (
+            request.endpoint == "interactive" and request.method == "POST"
+        ):
+            return login_page(auth_token)
+        return None
 
     post_export_model = api.model(
         "Save report",
@@ -78,10 +151,10 @@ def generate_interactive_api(ihandler):
         },
     )
 
-    export_history = []
+    export_history: list[dict] = []
 
-    @app.route("/interactive/")
-    @app.route("/interactive/<path:subpath>")
+    @app.route("/interactive/", methods=["GET", "POST"], strict_slashes=False)
+    @app.route("/interactive/<path:subpath>", methods=["GET", "POST"])
     def interactive(subpath=None):
         """
         Main entry point for the interactive mode UI page. Serves the static
@@ -92,7 +165,8 @@ def generate_interactive_api(ihandler):
         """
         return flask.send_from_directory(build_directory, "index.html")
 
-    @app.route("/<path:filename>")
+    # Flask serves /static/ separately. Root assets must not match API paths.
+    @app.route("/<filename>")
     def serve_static(filename):
         """
         Serve all static files (HTML, JS, CSS, images etc.) at the root path.
@@ -105,7 +179,7 @@ def generate_interactive_api(ihandler):
         Disable browser caching for all HTTP requests, so that the most
         up-to-date data is always returned.
         """
-        response.headers["Cache-Control"] = "no-cache"
+        response.headers["Cache-Control"] = "no-store"
         return response
 
     @api.errorhandler(OutOfOrderError)
@@ -710,7 +784,7 @@ def generate_interactive_api(ihandler):
         Reload source code.
         """
 
-        def get(self):
+        def post(self):
             if ihandler.report.runtime_status in (
                 RuntimeStatus.RUNNING,
                 RuntimeStatus.RESETTING,
@@ -736,7 +810,7 @@ def generate_interactive_api(ihandler):
         Abort Testplan execution and notify client.
         """
 
-        def get(self):
+        def post(self):
             try:
                 ihandler.abort()
             except Exception as ex:
@@ -989,7 +1063,7 @@ class TestRunnerHTTPHandlerConfig(entity.EntityConfig):
     def get_options(cls):
         return {
             "ihandler": entity.Entity,
-            ConfigOption("host", default=defaults.WEB_SERVER_HOSTNAME): str,
+            ConfigOption("host", default=defaults.INTERACTIVE_HOST): str,
             ConfigOption("port", default=defaults.WEB_SERVER_PORT): int,
             ConfigOption(
                 "pool_size", default=defaults.INTERACTIVE_POOL_SIZE
@@ -1013,6 +1087,7 @@ class TestRunnerHTTPHandler(entity.Entity):
     """
 
     CONFIG = TestRunnerHTTPHandlerConfig
+    auth_token: str
 
     def __init__(self, **options):
         super(TestRunnerHTTPHandler, self).__init__(**options)
@@ -1027,7 +1102,7 @@ class TestRunnerHTTPHandler(entity.Entity):
         if self._server is None:
             return None, None
         else:
-            return self._server.bind_addr
+            return self._server.bind_addr[:2]
 
     def setup(self):
         """
@@ -1036,11 +1111,16 @@ class TestRunnerHTTPHandler(entity.Entity):
         :return: server host and port tuple
         :rtype: ``Tuple[str, int]``
         """
-        app, _ = generate_interactive_api(self.cfg.ihandler)
+        self.auth_token = secrets.token_urlsafe(32)
+        app, _ = generate_interactive_api(
+            self.cfg.ihandler, auth_token=self.auth_token, host=self.cfg.host
+        )
         self._server = wsgi.Server((self.cfg.host, self.cfg.port), app)
         self._server.prepare()
 
-        return self._server.bind_addr
+        # Cookies on the same host share a namespace across ports.
+        app.config["SESSION_COOKIE_NAME"] = f"testplan_{self.bind_addr[1]}"
+        return self.bind_addr
 
     def run(self):
         """

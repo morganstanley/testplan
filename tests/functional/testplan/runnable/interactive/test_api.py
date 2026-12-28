@@ -2,9 +2,9 @@
 
 import functools
 from unittest import mock
+from urllib.parse import urljoin
 
 import pytest
-import requests
 
 import testplan
 from testplan.common import entity
@@ -14,6 +14,7 @@ from testplan.report import RuntimeStatus, Status
 from testplan.testing import multitest
 from testplan.testing.multitest import driver
 from tests.functional.testplan.runnable.interactive.interactive_helper import (
+    authenticate,
     wait_for_interactive_start,
 )
 from tests.unit.testplan.runnable.interactive import test_api
@@ -606,41 +607,64 @@ EXPECTED_PARAM_TESTCASE_RESULTS = [
 ]
 
 
-def test_initial_get(plan):
+def test_browser_token_login(plan, session):
+    """A browser can use the API with only the cookie issued at login."""
+    host, port = plan.interactive.http_handler_info
+    assert host == "127.0.0.1"
+    origin = f"http://{host}:{port}"
+    login_url = f"{origin}/interactive/"
+    report_url = f"{origin}/api/v1/interactive/report"
+
+    assert session.get(report_url, allow_redirects=False).status_code == 401
+    form = session.get(login_url, allow_redirects=False)
+    assert form.status_code == 200
+    assert form.headers["Content-Type"].startswith("text/html")
+    assert "<form" in form.text
+    assert 'name="token"' in form.text
+
+    # Check the redirect without fetching the compiled UI.
+    response = session.post(
+        login_url,
+        headers={"Origin": origin},
+        data={"token": plan.interactive.auth_token},
+        allow_redirects=False,
+    )
+    assert response.status_code == 303
+    assert urljoin(login_url, response.headers["Location"]) == login_url
+    cookie = response.headers["Set-Cookie"]
+    assert "HttpOnly" in cookie
+    assert "SameSite=Strict" in cookie
+    assert plan.interactive.auth_token not in cookie
+
+    report = session.get(report_url)
+    assert report.status_code == 200
+    assert report.json()["category"] == "testplan"
+
+
+def test_initial_get(plan, session):
     """
     Test GETting the report state through each of the API resources at the
     start of day, i.e. before any tests have been run.
     """
-    host, port = plan.interactive.http_handler_info
-    assert host == "0.0.0.0"
-
+    api_url = authenticate(session, plan)
     for resource_path, expected_json in EXPECTED_INITIAL_GET:
-        rsp = requests.get(
-            "http://localhost:{port}/api/v1/interactive{resource}".format(
-                port=port, resource=resource_path
-            )
-        )
+        rsp = session.get(f"{api_url}{resource_path}")
         assert rsp.status_code == 200
         test_api.compare_json(rsp.json(), expected_json)
 
 
-def test_environment_control(plan):
+def test_environment_control(plan, session):
     """Test starting and stopping the environment."""
-    host, port = plan.interactive.http_handler_info
-    assert host == "0.0.0.0"
-
-    mtest_url = (
-        "http://localhost:{}/api/v1/interactive/report/tests/"
-        "ExampleMTest".format(port)
-    )
-    rsp = requests.get(mtest_url)
+    api_url = authenticate(session, plan)
+    mtest_url = f"{api_url}/report/tests/ExampleMTest"
+    rsp = session.get(mtest_url)
     assert rsp.status_code == 200
     mtest_json = rsp.json()
 
     # Trigger the environment to start by setting the env_status to STARTING
     # and PUTting back the data.
     mtest_json["env_status"] = entity.ResourceStatus.STARTING
-    rsp = requests.put(mtest_url, json=mtest_json)
+    rsp = session.put(mtest_url, json=mtest_json)
     assert rsp.status_code == 200
     updated_json = rsp.json()
     test_api.compare_json(updated_json, mtest_json)
@@ -650,6 +674,7 @@ def test_environment_control(plan):
     timing.wait(
         functools.partial(
             _check_env_status,
+            session,
             mtest_url,
             entity.ResourceStatus.STARTED,
             updated_json["hash"],
@@ -663,7 +688,7 @@ def test_environment_control(plan):
     # and PUTting back the data.
     mtest_json = updated_json
     mtest_json["env_status"] = entity.ResourceStatus.STOPPING
-    rsp = requests.put(mtest_url, json=mtest_json)
+    rsp = session.put(mtest_url, json=mtest_json)
     assert rsp.status_code == 200
     updated_json = rsp.json()
     test_api.compare_json(updated_json, mtest_json, ignored_keys=["timer"])
@@ -673,6 +698,7 @@ def test_environment_control(plan):
     timing.wait(
         functools.partial(
             _check_env_status,
+            session,
             mtest_url,
             entity.ResourceStatus.STOPPED,
             updated_json["hash"],
@@ -683,15 +709,13 @@ def test_environment_control(plan):
     )
 
 
-def test_run_all_tests(plan):
+def test_run_all_tests(plan, session):
     """
     Test running all tests.
     """
-    host, port = plan.interactive.http_handler_info
-    assert host == "0.0.0.0"
-
-    report_url = "http://localhost:{}/api/v1/interactive/report".format(port)
-    rsp = requests.get(report_url)
+    api_url = authenticate(session, plan)
+    report_url = f"{api_url}/report"
+    rsp = session.get(report_url)
     assert rsp.status_code == 200
     report_json = rsp.json()
     last_hash = report_json["hash"]
@@ -699,7 +723,7 @@ def test_run_all_tests(plan):
     # Trigger all tests to run by updating the report status to RUNNING
     # and PUTting back the data.
     report_json["runtime_status"] = RuntimeStatus.RUNNING.to_json_compatible()
-    rsp = requests.put(report_url, json=report_json)
+    rsp = session.put(report_url, json=report_json)
     assert rsp.status_code == 200
 
     updated_json = rsp.json()
@@ -715,6 +739,7 @@ def test_run_all_tests(plan):
     timing.wait(
         functools.partial(
             _check_test_status,
+            session,
             report_url,
             Status.FAILED.to_json_compatible(),
             RuntimeStatus.FINISHED.to_json_compatible(),
@@ -726,26 +751,21 @@ def test_run_all_tests(plan):
     )
 
     # After running all tests, check that we can retrieve the attached file.
-    _test_attachments(port)
+    _test_attachments(session, api_url)
 
 
-def test_run_and_reset_mtest(plan):
+def test_run_and_reset_mtest(plan, session):
     """Test running a single MultiTest and then reset the test report."""
-    host, port = plan.interactive.http_handler_info
-    assert host == "0.0.0.0"
-
-    mtest_url = (
-        "http://localhost:{}/api/v1/interactive/report/tests/"
-        "ExampleMTest".format(port)
-    )
-    rsp = requests.get(mtest_url)
+    api_url = authenticate(session, plan)
+    mtest_url = f"{api_url}/report/tests/ExampleMTest"
+    rsp = session.get(mtest_url)
     assert rsp.status_code == 200
     mtest_json = rsp.json()
 
     # Trigger multitest to run by updating the report status to RUNNING
     # and PUTting back the data.
     mtest_json["runtime_status"] = RuntimeStatus.RUNNING.to_json_compatible()
-    rsp = requests.put(mtest_url, json=mtest_json)
+    rsp = session.put(mtest_url, json=mtest_json)
     assert rsp.status_code == 200
     updated_json = rsp.json()
     assert updated_json["hash"] != mtest_json["hash"]
@@ -760,6 +780,7 @@ def test_run_and_reset_mtest(plan):
     timing.wait(
         functools.partial(
             _check_test_status,
+            session,
             mtest_url,
             Status.FAILED.to_json_compatible(),
             RuntimeStatus.FINISHED.to_json_compatible(),
@@ -771,14 +792,14 @@ def test_run_and_reset_mtest(plan):
     )
 
     # Get the updated report
-    rsp = requests.get(mtest_url)
+    rsp = session.get(mtest_url)
     assert rsp.status_code == 200
     mtest_json = rsp.json()
 
     # Trigger multitest to run by updating the report status to RESETTING
     # and PUTting back the data.
     mtest_json["runtime_status"] = RuntimeStatus.RESETTING.to_json_compatible()
-    rsp = requests.put(mtest_url, json=mtest_json)
+    rsp = session.put(mtest_url, json=mtest_json)
     assert rsp.status_code == 200
     updated_json = rsp.json()
     assert updated_json["hash"] != mtest_json["hash"]
@@ -793,6 +814,7 @@ def test_run_and_reset_mtest(plan):
     timing.wait(
         functools.partial(
             _check_test_status,
+            session,
             mtest_url,
             Status.UNKNOWN.to_json_compatible(),
             RuntimeStatus.READY.to_json_compatible(),
@@ -803,7 +825,7 @@ def test_run_and_reset_mtest(plan):
         raise_on_timeout=True,
     )
 
-    rsp = requests.get(mtest_url)
+    rsp = session.get(mtest_url)
     assert rsp.status_code == 200
     mtest_json = rsp.json()
     assert (
@@ -813,23 +835,18 @@ def test_run_and_reset_mtest(plan):
     assert mtest_json["env_status"] == entity.ResourceStatus.STOPPED
 
 
-def test_run_suite(plan):
+def test_run_suite(plan, session):
     """Test running a single test suite."""
-    host, port = plan.interactive.http_handler_info
-    assert host == "0.0.0.0"
-
-    suite_url = (
-        "http://localhost:{}/api/v1/interactive/report/tests/ExampleMTest/"
-        "suites/ExampleSuite".format(port)
-    )
-    rsp = requests.get(suite_url)
+    api_url = authenticate(session, plan)
+    suite_url = f"{api_url}/report/tests/ExampleMTest/suites/ExampleSuite"
+    rsp = session.get(suite_url)
     assert rsp.status_code == 200
     suite_json = rsp.json()
 
     # Trigger test suite to run by updating the report status to RUNNING
     # and PUTting back the data.
     suite_json["runtime_status"] = RuntimeStatus.RUNNING.to_json_compatible()
-    rsp = requests.put(suite_url, json=suite_json)
+    rsp = session.put(suite_url, json=suite_json)
     assert rsp.status_code == 200
     updated_json = rsp.json()
     assert updated_json["hash"] != suite_json["hash"]
@@ -844,6 +861,7 @@ def test_run_suite(plan):
     timing.wait(
         functools.partial(
             _check_test_status,
+            session,
             suite_url,
             Status.FAILED.to_json_compatible(),
             RuntimeStatus.FINISHED.to_json_compatible(),
@@ -855,24 +873,20 @@ def test_run_suite(plan):
     )
 
 
-def test_run_testcase(plan):
+def test_run_testcase(plan, session):
     """Test running a single testcase."""
-    host, port = plan.interactive.http_handler_info
-    assert host == "0.0.0.0"
-
+    api_url = authenticate(session, plan)
     for (
         testcase_name,
         expected_status,
         expected_runtime_status,
     ) in EXPECTED_TESTCASE_RESULTS:
         testcase_url = (
-            "http://localhost:{port}/api/v1/interactive/report/tests/"
-            "ExampleMTest/suites/ExampleSuite/testcases/{testcase}".format(
-                port=port, testcase=testcase_name
-            )
+            f"{api_url}/report/tests/ExampleMTest/suites/ExampleSuite/"
+            f"testcases/{testcase_name}"
         )
 
-        rsp = requests.get(testcase_url)
+        rsp = session.get(testcase_url)
         assert rsp.status_code == 200
         testcase_json = rsp.json()
 
@@ -883,7 +897,7 @@ def test_run_testcase(plan):
         )
         if "entries" in testcase_json:
             del testcase_json["entries"]
-        rsp = requests.put(testcase_url, json=testcase_json)
+        rsp = session.put(testcase_url, json=testcase_json)
         assert rsp.status_code == 200
         updated_json = rsp.json()
         assert updated_json["hash"] != testcase_json["hash"]
@@ -898,6 +912,7 @@ def test_run_testcase(plan):
         timing.wait(
             functools.partial(
                 _check_test_status,
+                session,
                 testcase_url,
                 expected_status,
                 expected_runtime_status,
@@ -909,23 +924,20 @@ def test_run_testcase(plan):
         )
 
 
-def test_run_param_testcase(plan):
+def test_run_param_testcase(plan, session):
     """Test running a single parametrized testcase."""
-    host, port = plan.interactive.http_handler_info
-    assert host == "0.0.0.0"
-
+    api_url = authenticate(session, plan)
     for (
         param_name,
         expected_status,
         expected_runtime_status,
     ) in EXPECTED_PARAM_TESTCASE_RESULTS:
         testcase_url = (
-            "http://localhost:{port}/api/v1/interactive/report/tests/"
-            "ExampleMTest/suites/ExampleSuite/testcases/test_parametrized/"
-            "parametrizations/{param}".format(port=port, param=param_name)
+            f"{api_url}/report/tests/ExampleMTest/suites/ExampleSuite/"
+            f"testcases/test_parametrized/parametrizations/{param_name}"
         )
 
-        rsp = requests.get(testcase_url)
+        rsp = session.get(testcase_url)
         assert rsp.status_code == 200
         testcase_json = rsp.json()
 
@@ -934,7 +946,7 @@ def test_run_param_testcase(plan):
         testcase_json["runtime_status"] = (
             RuntimeStatus.RUNNING.to_json_compatible()
         )
-        rsp = requests.put(testcase_url, json=testcase_json)
+        rsp = session.put(testcase_url, json=testcase_json)
         assert rsp.status_code == 200
         updated_json = rsp.json()
         assert updated_json["hash"] != testcase_json["hash"]
@@ -949,6 +961,7 @@ def test_run_param_testcase(plan):
         timing.wait(
             functools.partial(
                 _check_test_status,
+                session,
                 testcase_url,
                 expected_status,
                 expected_runtime_status,
@@ -960,44 +973,34 @@ def test_run_param_testcase(plan):
         )
 
 
-def test_export_report(plan):
+def test_export_report(plan, session):
     """Test exporting report."""
-    host, port = plan.interactive.http_handler_info
-    assert host == "0.0.0.0"
-    export_url = (
-        "http://localhost:{port}/api/v1/interactive/report/export".format(
-            port=port
-        )
-    )
-    rsp = requests.get(export_url)
+    api_url = authenticate(session, plan)
+    export_url = f"{api_url}/report/export"
+    rsp = session.get(export_url)
     assert rsp.status_code == 200
     result = rsp.json()
     assert len(result["history"]) == 0
     assert "XML exporter" in result["available"]
 
-    rsp = requests.post(export_url, json={"exporters": ["XML exporter"]})
+    rsp = session.post(export_url, json={"exporters": ["XML exporter"]})
     assert rsp.status_code == 200
     result = rsp.json()
     assert len(result["history"]) == 1
 
 
-def test_cannot_start_environment(plan2):
+def test_cannot_start_environment(plan2, session):
     """Test starting the environment but fails."""
-    host, port = plan2.interactive.http_handler_info
-    assert host == "0.0.0.0"
-
-    mtest_url = (
-        "http://localhost:{}/api/v1/interactive/report/tests/"
-        "BrokenMTest".format(port)
-    )
-    rsp = requests.get(mtest_url)
+    api_url = authenticate(session, plan2)
+    mtest_url = f"{api_url}/report/tests/BrokenMTest"
+    rsp = session.get(mtest_url)
     assert rsp.status_code == 200
     mtest_json = rsp.json()
 
     # Trigger the environment to start by setting the env_status to STARTING
     # and PUTting back the data.
     mtest_json["env_status"] = entity.ResourceStatus.STARTING
-    rsp = requests.put(mtest_url, json=mtest_json)
+    rsp = session.put(mtest_url, json=mtest_json)
     assert rsp.status_code == 200
     updated_json = rsp.json()
     test_api.compare_json(updated_json, mtest_json)
@@ -1007,6 +1010,7 @@ def test_cannot_start_environment(plan2):
     timing.wait(
         functools.partial(
             _check_env_status,
+            session,
             mtest_url,
             entity.ResourceStatus.STOPPED,
             updated_json["hash"],
@@ -1017,12 +1021,9 @@ def test_cannot_start_environment(plan2):
     )
 
     # Check the error message
-    mtest_url = (
-        "http://localhost:{}/api/v1/interactive/report/tests/"
-        "BrokenMTest/suites/Environment%2520Start/testcases"
-    ).format(port)
+    mtest_url = f"{mtest_url}/suites/Environment%2520Start/testcases"
 
-    rsp = requests.get(mtest_url)
+    rsp = session.get(mtest_url)
     assert rsp.status_code == 200
     mtest_json = rsp.json()
     assert len(mtest_json[0]["logs"]) == 1
@@ -1031,23 +1032,18 @@ def test_cannot_start_environment(plan2):
     )
 
 
-def test_cannot_run_mtest(plan2):
+def test_cannot_run_mtest(plan2, session):
     """Test running a single MultiTest and then reset the test report."""
-    host, port = plan2.interactive.http_handler_info
-    assert host == "0.0.0.0"
-
-    mtest_url = (
-        "http://localhost:{}/api/v1/interactive/report/tests/"
-        "BrokenMTest".format(port)
-    )
-    rsp = requests.get(mtest_url)
+    api_url = authenticate(session, plan2)
+    mtest_url = f"{api_url}/report/tests/BrokenMTest"
+    rsp = session.get(mtest_url)
     assert rsp.status_code == 200
     mtest_json = rsp.json()
 
     # Trigger multitest to run by updating the report status to RUNNING
     # and PUTting back the data.
     mtest_json["runtime_status"] = RuntimeStatus.RUNNING.to_json_compatible()
-    rsp = requests.put(mtest_url, json=mtest_json)
+    rsp = session.put(mtest_url, json=mtest_json)
     assert rsp.status_code == 200
     updated_json = rsp.json()
     assert updated_json["hash"] != mtest_json["hash"]
@@ -1062,6 +1058,7 @@ def test_cannot_run_mtest(plan2):
     timing.wait(
         functools.partial(
             _check_test_status,
+            session,
             mtest_url,
             Status.ERROR.to_json_compatible(),
             RuntimeStatus.READY.to_json_compatible(),
@@ -1073,35 +1070,20 @@ def test_cannot_run_mtest(plan2):
     )
 
     # Check the error message
-    ts_url = (
-        "http://localhost:{}/api/v1/interactive/report/tests/"
-        "BrokenMTest/suites/Environment%2520Start/testcases"
-    ).format(port)
-    rsp = requests.get(ts_url)
+    ts_url = f"{mtest_url}/suites/Environment%2520Start/testcases"
+    rsp = session.get(ts_url)
     assert rsp.status_code == 200
     ts_json = rsp.json()
     assert len(ts_json[0]["logs"]) == 1
     assert "Failed to start with no reason" in ts_json[0]["logs"][0]["message"]
 
 
-def test_run_testcases_sequentially(plan3):
+def test_run_testcases_sequentially(plan3, session):
     """Test running a single testcase."""
-    host, port = plan3.interactive.http_handler_info
-    assert host == "0.0.0.0"
-
-    suite_url = (
-        "http://localhost:{}/api/v1/interactive/report/tests/"
-        "ExampleMTest2/suites/StrictOrderSuite".format(port)
-    )
-    case_url = (
-        "http://localhost:{port}/api/v1/interactive/report/tests/"
-        "ExampleMTest2/suites/StrictOrderSuite/testcases/{testcase}"
-    )
-    param_case_url = (
-        "http://localhost:{port}/api/v1/interactive/report/tests/"
-        "ExampleMTest2/suites/StrictOrderSuite/testcases/test_parametrized/"
-        "parametrizations/{param}"
-    )
+    api_url = authenticate(session, plan3)
+    suite_url = f"{api_url}/report/tests/ExampleMTest2/suites/StrictOrderSuite"
+    case_url = f"{suite_url}/testcases"
+    param_case_url = f"{case_url}/test_parametrized/parametrizations"
 
     # Run the 1st and 2nd testcases
     for (
@@ -1109,8 +1091,8 @@ def test_run_testcases_sequentially(plan3):
         expected_status,
         expected_runtime_status,
     ) in EXPECTED_TESTCASE_RESULTS[:2]:
-        testcase_url = case_url.format(port=port, testcase=testcase_name)
-        rsp = requests.get(testcase_url)
+        testcase_url = f"{case_url}/{testcase_name}"
+        rsp = session.get(testcase_url)
         assert rsp.status_code == 200
         testcase_json = rsp.json()
         testcase_json["runtime_status"] = (
@@ -1118,13 +1100,14 @@ def test_run_testcases_sequentially(plan3):
         )
         if "entries" in testcase_json:
             del testcase_json["entries"]
-        rsp = requests.put(testcase_url, json=testcase_json)
+        rsp = session.put(testcase_url, json=testcase_json)
         assert rsp.status_code == 200
         updated_json = rsp.json()
 
         timing.wait(
             functools.partial(
                 _check_test_status,
+                session,
                 testcase_url,
                 expected_status,
                 expected_runtime_status,
@@ -1137,14 +1120,14 @@ def test_run_testcases_sequentially(plan3):
 
     # Skip the 3rd testcase and run the 4th, it is not allowed
     testcase_name, _, _ = EXPECTED_TESTCASE_RESULTS[3]
-    testcase_url = case_url.format(port=port, testcase=testcase_name)
-    rsp = requests.get(testcase_url)
+    testcase_url = f"{case_url}/{testcase_name}"
+    rsp = session.get(testcase_url)
     assert rsp.status_code == 200
     testcase_json = rsp.json()
     testcase_json["runtime_status"] = (
         RuntimeStatus.RUNNING.to_json_compatible()
     )
-    rsp = requests.put(testcase_url, json=testcase_json)
+    rsp = session.put(testcase_url, json=testcase_json)
     assert rsp.status_code == 200
     testcase_json = rsp.json()
     assert (
@@ -1158,8 +1141,8 @@ def test_run_testcases_sequentially(plan3):
         expected_status,
         expected_runtime_status,
     ) in EXPECTED_TESTCASE_RESULTS[2:4]:
-        testcase_url = case_url.format(port=port, testcase=testcase_name)
-        rsp = requests.get(testcase_url)
+        testcase_url = f"{case_url}/{testcase_name}"
+        rsp = session.get(testcase_url)
         assert rsp.status_code == 200
         testcase_json = rsp.json()
         testcase_json["runtime_status"] = (
@@ -1167,13 +1150,14 @@ def test_run_testcases_sequentially(plan3):
         )
         if "entries" in testcase_json:
             del testcase_json["entries"]
-        rsp = requests.put(testcase_url, json=testcase_json)
+        rsp = session.put(testcase_url, json=testcase_json)
         assert rsp.status_code == 200
         updated_json = rsp.json()
 
         timing.wait(
             functools.partial(
                 _check_test_status,
+                session,
                 testcase_url,
                 expected_status,
                 expected_runtime_status,
@@ -1190,20 +1174,21 @@ def test_run_testcases_sequentially(plan3):
         expected_status,
         expected_runtime_status,
     ) in EXPECTED_PARAM_TESTCASE_RESULTS[:1]:
-        testcase_url = param_case_url.format(port=port, param=param_name)
-        rsp = requests.get(testcase_url)
+        testcase_url = f"{param_case_url}/{param_name}"
+        rsp = session.get(testcase_url)
         assert rsp.status_code == 200
         testcase_json = rsp.json()
         testcase_json["runtime_status"] = (
             RuntimeStatus.RUNNING.to_json_compatible()
         )
-        rsp = requests.put(testcase_url, json=testcase_json)
+        rsp = session.put(testcase_url, json=testcase_json)
         assert rsp.status_code == 200
         updated_json = rsp.json()
 
         timing.wait(
             functools.partial(
                 _check_test_status,
+                session,
                 testcase_url,
                 expected_status,
                 expected_runtime_status,
@@ -1220,14 +1205,14 @@ def test_run_testcases_sequentially(plan3):
         expected_status,
         expected_runtime_status,
     ) = EXPECTED_PARAM_TESTCASE_RESULTS[2]
-    testcase_url = param_case_url.format(port=port, param=param_name)
-    rsp = requests.get(testcase_url)
+    testcase_url = f"{param_case_url}/{param_name}"
+    rsp = session.get(testcase_url)
     assert rsp.status_code == 200
     testcase_json = rsp.json()
     testcase_json["runtime_status"] = (
         RuntimeStatus.RUNNING.to_json_compatible()
     )
-    rsp = requests.put(testcase_url, json=testcase_json)
+    rsp = session.put(testcase_url, json=testcase_json)
     assert rsp.status_code == 200
     testcase_json = rsp.json()
     assert (
@@ -1241,20 +1226,21 @@ def test_run_testcases_sequentially(plan3):
         expected_status,
         expected_runtime_status,
     ) in EXPECTED_PARAM_TESTCASE_RESULTS[1:]:
-        testcase_url = param_case_url.format(port=port, param=param_name)
-        rsp = requests.get(testcase_url)
+        testcase_url = f"{param_case_url}/{param_name}"
+        rsp = session.get(testcase_url)
         assert rsp.status_code == 200
         testcase_json = rsp.json()
         testcase_json["runtime_status"] = (
             RuntimeStatus.RUNNING.to_json_compatible()
         )
-        rsp = requests.put(testcase_url, json=testcase_json)
+        rsp = session.put(testcase_url, json=testcase_json)
         assert rsp.status_code == 200
         updated_json = rsp.json()
 
         timing.wait(
             functools.partial(
                 _check_test_status,
+                session,
                 testcase_url,
                 expected_status,
                 expected_runtime_status,
@@ -1267,11 +1253,11 @@ def test_run_testcases_sequentially(plan3):
 
     # The testcases in that "strict_order" test suite already run so we
     # cannot run this suite again.
-    rsp = requests.get(suite_url.format(port))
+    rsp = session.get(suite_url)
     assert rsp.status_code == 200
     suite_json = rsp.json()
     suite_json["runtime_status"] = RuntimeStatus.RUNNING.to_json_compatible()
-    rsp = requests.put(suite_url, json=suite_json)
+    rsp = session.put(suite_url, json=suite_json)
     assert rsp.status_code == 200
     suite_json = rsp.json()
     assert (
@@ -1280,18 +1266,14 @@ def test_run_testcases_sequentially(plan3):
     )
 
 
-def _test_attachments(port):
+def _test_attachments(session, api_url):
     """
     Test retrieving an attached file. The test_attach testcase needs to have
     been run first.
     """
-    all_attachments_url = (
-        "http://localhost:{port}/api/v1/interactive/attachments".format(
-            port=port
-        )
-    )
+    all_attachments_url = f"{api_url}/attachments"
 
-    rsp = requests.get(all_attachments_url)
+    rsp = session.get(all_attachments_url)
     assert rsp.status_code == 200
     attachments = rsp.json()
     assert len(attachments) == 1
@@ -1300,20 +1282,20 @@ def _test_attachments(port):
     attachment_uid = attachments[0]
     single_attachment_url = all_attachments_url + "/" + attachment_uid
 
-    rsp = requests.get(single_attachment_url)
+    rsp = session.get(single_attachment_url)
     assert rsp.status_code == 200
     assert rsp.text == "This text will be written into the attached file."
 
 
 def _check_test_status(
-    test_url, expected_status, expected_runtime_status, last_hash
+    session, test_url, expected_status, expected_runtime_status, last_hash
 ):
     """
     Check the test status by polling the report resource. If the test is
     still running, return False. Otherwise assert that the status matches
     the expected status and return True.
     """
-    rsp = requests.get(test_url)
+    rsp = session.get(test_url)
     assert rsp.status_code == 200
     report_json = rsp.json()
 
@@ -1332,12 +1314,12 @@ def _check_test_status(
         return True
 
 
-def _check_env_status(test_url, expected_status, last_hash):
+def _check_env_status(session, test_url, expected_status, last_hash):
     """
     Check the environment status by polling the report resource. Return
     True if the status matches the expected status, False otherwise.
     """
-    rsp = requests.get(test_url)
+    rsp = session.get(test_url)
     assert rsp.status_code == 200
     report_json = rsp.json()
 

@@ -174,6 +174,15 @@ class TestplanParser:
         )
 
         general_group.add_argument(
+            "--interactive-host",
+            metavar="HOST",
+            default=self._default_options.get("interactive_host"),
+            help="Bind the interactive server to this address "
+            f"(default {defaults.INTERACTIVE_HOST}). "
+            "Use -i to enable interactive mode.",
+        )
+
+        general_group.add_argument(
             "--pre-start-environments",
             dest="pre_start_environments",
             type=str,
