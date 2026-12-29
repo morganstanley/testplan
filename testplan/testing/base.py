@@ -470,7 +470,8 @@ class Test(Runnable):
             drivers = self.cfg.environment
         for driver in drivers:
             driver.parent = self
-            driver.cfg.parent = self.cfg
+            if not isinstance(driver, RemoteDriver):
+                driver.cfg.parent = self.cfg
             self.resources.add(driver)
 
         self._env_built = True

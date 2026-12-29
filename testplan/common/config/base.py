@@ -191,6 +191,15 @@ class Config:
         options = self.__getattribute__("_options")
         options[name] = value
 
+    def effective_options(self) -> Dict[str, Any]:
+        options: Dict[str, Any] = (
+            self.parent.effective_options() if self.parent else {}
+        )
+        options.update(
+            {k: v for k, v in self._options.items() if v is not ABSENT}
+        )
+        return options
+
     @property
     def parent(self) -> "Config | None":
         """Returns the parent configuration."""
