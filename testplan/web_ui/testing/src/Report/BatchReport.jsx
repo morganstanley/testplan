@@ -196,7 +196,7 @@ class BatchReportComponent extends BaseReport {
                       structureRes.data,
                     );
                   this.setReport(this.updateReportUID(mergedReport, uid));
-                });
+                }).catch(this.setError);
             } else {
               this.setReport(this.updateReportUID(rawReport, uid));
             }

@@ -633,7 +633,12 @@ const CenterPane = ({
 };
 
 /** TODO */
-const getAssertions = (selectedEntries, assertions, displayTime, UTCTime) => {
+const getAssertions = (
+  selectedEntries,
+  assertions = [],
+  displayTime,
+  UTCTime
+) => {
   // get timezone from nearest (test-level) report (defaults to utc)
   const IANAtz = selectedEntries.find((e) => e.timezone)?.timezone || "UTC";
 
@@ -767,20 +772,14 @@ const GetSelectedEntries = (selectedUIDs, report) => {
  * @return {Array[string]} List of UIDs of the currently selected entries.
  */
 const findFirstFailure = (reportEntry) => {
-  if (isReportLeaf(reportEntry) || reportEntry.entries.length === 0) {
-    return [reportEntry.uid];
-  } else {
-    for (let entry in reportEntry.entries) {
-      if (
-        reportEntry.entries[entry].status === "failed" ||
-        reportEntry.entries[entry].status === "error"
-      ) {
-        return [reportEntry.uid].concat(
-          findFirstFailure(reportEntry.entries[entry])
-        );
+  if (!isReportLeaf(reportEntry)) {
+    for (const entry of reportEntry.entries) {
+      if (entry.status === "failed" || entry.status === "error") {
+        return [reportEntry.uid, ...findFirstFailure(entry)];
       }
     }
   }
+  return [reportEntry.uid];
 };
 
 const filterReport = (report, filter) => {
