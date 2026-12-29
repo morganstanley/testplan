@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, type ReactNode } from "react";
 import { useRouteMatch } from "react-router-dom";
 import axios from "axios";
 import {
@@ -13,14 +13,14 @@ import {
   PointElement,
   TimeSeriesScale,
   Filler,
+  type ChartDataset,
 } from "chart.js";
 import { format as dateFormat, addMinutes as dateAddMinutes } from "date-fns";
 import { Line, Bar } from "react-chartjs-2";
 import annotationPlugin from "chartjs-plugin-annotation";
 import "chartjs-adapter-date-fns";
 import _ from "lodash";
-import PropTypes from "prop-types";
-import prettyBytes from "pretty-bytes";
+import prettyBytes, { type Options } from "pretty-bytes";
 import { getResourceUrl, timeToTimestamp } from "../Common/utils";
 import {
   ORANGE,
@@ -40,6 +40,91 @@ import {
   LOCALHOST,
   STATUS_CATEGORY,
 } from "../Common/defaults";
+import type {
+  Interval,
+  Status,
+  TestplanReport,
+  Timer,
+} from "../Common/types";
+
+type OldTimer = Partial<Record<string, Interval>>;
+
+type TimeRange = [start: number, end: number];
+
+interface Stage {
+  start?: number | null;
+  end?: number | null;
+}
+
+type NormalizedTimer = Record<"setup" | "run" | "teardown", Stage>;
+
+interface TimerEntry {
+  name: string;
+  uid: string;
+  status: Status;
+  timer: NormalizedTimer[];
+}
+
+type TimerEntries = Record<string, TimerEntry[]>;
+
+interface HostMeta {
+  uid: string;
+  hostname?: string;
+  is_local?: boolean;
+  resource_file?: string | null;
+  cpu_count?: number | null;
+  memory_size?: number;
+  disk_size?: number | null;
+  disk_path?: string | null;
+  max_cpu?: number | null;
+  max_memory?: number | null;
+  max_disk?: number | null;
+  max_iops?: number | null;
+  extra_info?: (string | string[])[];
+}
+
+interface ResourceEntry {
+  metaData: HostMeta;
+  timer: TimerEntry[];
+}
+
+interface HostUsage {
+  time: number[];
+  cpu: number[];
+  memory: number[];
+  disk: number[];
+  iops: number[];
+  system_load?: number[];
+}
+
+interface GraphPoint {
+  x: number;
+  y: number;
+}
+
+interface ValueTicks {
+  format?: Intl.NumberFormatOptions;
+  callback?: (value: string | number) => string;
+}
+
+interface TestTimes {
+  startTime?: number;
+  endTime?: number;
+}
+
+type ResourceReport = Pick<
+  TestplanReport,
+  "entries" | "timer" | "resource_meta_path"
+>;
+
+interface PanelProps {
+  timerEntries: TimerEntries;
+  resourceEntries: Record<string, ResourceEntry> | null;
+  testStartTime?: number;
+  testEndTime?: number;
+  showSummary: boolean;
+  setShowSummary: (show: boolean) => void;
+}
 
 ChartJS.register(
   ArcElement,
@@ -58,7 +143,7 @@ ChartJS.register(
 const hostEntryPrefix = "hostEntry";
 const anchorPrefix = "anchor";
 
-const percentageTicks = () => {
+const percentageTicks = (): ValueTicks => {
   return {
     format: {
       style: "percent",
@@ -66,7 +151,7 @@ const percentageTicks = () => {
   };
 };
 
-const defaultTicks = () => {
+const defaultTicks = (): ValueTicks => {
   return {
     format: {
       style: "decimal",
@@ -74,31 +159,27 @@ const defaultTicks = () => {
   };
 };
 
-const prettySizeTicks = (options) => {
+const prettySizeTicks = (options?: Options): ValueTicks => {
   return {
-    callback: (val, index) => {
-      return prettyBytes(val, options);
+    callback: (val) => {
+      return prettyBytes(Number(val), options);
     },
   };
 };
 
-const normalizeStartEndTime = (timer) => {
+const normalizeStartEndTime = (timer: NormalizedTimer[]): TimeRange | null => {
   const start = timer[0]?.setup?.start || timer[0]?.run?.start;
   const end = timer[0]?.teardown?.end || timer[0]?.run?.end;
   return start && end ? [start, end] : null;
 };
 
-const AnchorDiv = ({ elementIds }) => {
-  const anchorDiv = [];
-  for (let uid of elementIds) {
-    anchorDiv.push(<div key={uid} id={`${anchorPrefix}${uid}`}></div>);
-  }
-  return anchorDiv;
-};
-
-AnchorDiv.propTypes = {
-  elementIds: PropTypes.array,
-};
+const AnchorDiv = ({ elementIds }: { elementIds: string[] }) => (
+  <>
+    {elementIds.map((uid) => (
+      <div key={uid} id={`${anchorPrefix}${uid}`}></div>
+    ))}
+  </>
+);
 
 const ResourceGraph = ({
   data,
@@ -109,6 +190,13 @@ const ResourceGraph = ({
   lineColor,
   fillColor,
   cap,
+}: TestTimes & {
+  data: GraphPoint[];
+  label: string;
+  valueTicks: () => ValueTicks;
+  lineColor: string;
+  fillColor: string;
+  cap?: number;
 }) => {
   const ticks = valueTicks();
   const ticksCallback = ticks.callback;
@@ -116,7 +204,7 @@ const ResourceGraph = ({
     ? {
         annotations: {
           total: {
-            type: "line",
+            type: "line" as const,
             yMin: cap,
             yMax: cap,
             borderColor: "rgb(255, 99, 132)",
@@ -172,7 +260,7 @@ const ResourceGraph = ({
                 callback: (value, index) => {
                   if (index % tickInterval === 0) {
                     return `${dateFormat(
-                      dateAddMinutes(value, timezoneOffset),
+                      dateAddMinutes(Number(value), timezoneOffset),
                       "HH:mm:ss"
                     )}Z`;
                   }
@@ -191,13 +279,18 @@ const ResourceGraph = ({
               callbacks: {
                 title: (context) => {
                   return `${dateFormat(
-                    dateAddMinutes(context[0].raw.x, timezoneOffset),
+                    dateAddMinutes(
+                      (context[0].raw as GraphPoint).x,
+                      timezoneOffset
+                    ),
                     "HH:mm:ss"
                   )}Z`;
                 },
                 label: (context) => {
                   if (ticksCallback) {
-                    return `${label}: ${ticksCallback(context.raw.y)}`;
+                    return `${label}: ${ticksCallback(
+                      (context.raw as GraphPoint).y
+                    )}`;
                   } else {
                     return `${label}: ${context.formattedValue}`;
                   }
@@ -212,24 +305,24 @@ const ResourceGraph = ({
   );
 };
 
-ResourceGraph.propTypes = {
-  data: PropTypes.array,
-  label: PropTypes.string,
-  startTime: PropTypes.number,
-  endTime: PropTypes.number,
-  valueTicks: PropTypes.func,
-  lineColor: PropTypes.string,
-  fillColor: PropTypes.string,
-};
-
-const TimerGraph = ({ timerEntries, startTime, endTime }) => {
-  const labels = [];
+const TimerGraph = ({
+  timerEntries,
+  startTime,
+  endTime,
+}: TestTimes & { timerEntries: TimerEntry[] }) => {
+  const labels = timerEntries.map((entity) => entity.name);
   const timezoneOffset = new Date().getTimezoneOffset();
-  const datasets = [
+  const isPassed = ({ status }: TimerEntry) =>
+    status === STATUS_CATEGORY.passed;
+  const datasets: ChartDataset<"bar", (TimeRange | null)[]>[] = [
     {
-      data: [],
-      backgroundColor: [],
-      borderColor: [],
+      data: timerEntries.map((entity) => normalizeStartEndTime(entity.timer)),
+      backgroundColor: timerEntries.map((entity) =>
+        isPassed(entity) ? LIGHT_GREEN : LIGHT_RED
+      ),
+      borderColor: timerEntries.map((entity) =>
+        isPassed(entity) ? GREEN : RED
+      ),
       borderWidth: 2,
       borderRadius: Number.MAX_VALUE,
       borderSkipped: false,
@@ -238,17 +331,6 @@ const TimerGraph = ({ timerEntries, startTime, endTime }) => {
     },
   ];
 
-  timerEntries.forEach((entity) => {
-    labels.push(entity.name);
-    datasets[0].backgroundColor.push(
-      entity.status === STATUS_CATEGORY.passed ? LIGHT_GREEN : LIGHT_RED
-    );
-    datasets[0].borderColor.push(
-      entity.status === STATUS_CATEGORY.passed ? GREEN : RED
-    );
-    const normalizedTime = normalizeStartEndTime(entity.timer);
-    datasets[0].data.push(normalizedTime);
-  });
   const height = 10 + timerEntries.length * 5;
   return (
     <div
@@ -267,7 +349,6 @@ const TimerGraph = ({ timerEntries, startTime, endTime }) => {
           scales: {
             x: {
               type: "time",
-              beginAtZero: false,
               min: startTime,
               max: endTime,
               time: {
@@ -278,7 +359,7 @@ const TimerGraph = ({ timerEntries, startTime, endTime }) => {
                 maxTicksLimit: 10,
                 callback: (value, index) => {
                   return `${dateFormat(
-                    dateAddMinutes(value, timezoneOffset),
+                    dateAddMinutes(Number(value), timezoneOffset),
                     "HH:mm:ss"
                   )}Z`;
                 },
@@ -297,19 +378,17 @@ const TimerGraph = ({ timerEntries, startTime, endTime }) => {
             tooltip: {
               callbacks: {
                 label: (context) => {
+                  const [start, end] = context.raw as TimeRange;
                   return [
                     `From: ${dateFormat(
-                      dateAddMinutes(context.raw[0], timezoneOffset),
+                      dateAddMinutes(start, timezoneOffset),
                       "HH:mm:ss"
                     )}Z`,
                     `To: ${dateFormat(
-                      dateAddMinutes(context.raw[1], timezoneOffset),
+                      dateAddMinutes(end, timezoneOffset),
                       "HH:mm:ss"
                     )}Z`,
-                    `Duration: ${(
-                      (context.raw[1] - context.raw[0]) /
-                      1000
-                    ).toFixed(2)}s`,
+                    `Duration: ${((end - start) / 1000).toFixed(2)}s`,
                   ];
                 },
               },
@@ -325,12 +404,6 @@ const TimerGraph = ({ timerEntries, startTime, endTime }) => {
   );
 };
 
-TimerGraph.propTypes = {
-  timerEntries: PropTypes.array,
-  startTime: PropTypes.number,
-  endTime: PropTypes.number,
-};
-
 const HostResourceGraphContainer = ({
   time,
   cpu,
@@ -341,12 +414,12 @@ const HostResourceGraphContainer = ({
   endTime,
   memorySize,
   system_load,
-}) => {
-  const cpuData = [];
-  const memoryData = [];
-  const diskData = [];
-  const iopsData = [];
-  const systemLoadData = [];
+}: TestTimes & HostUsage & { memorySize?: number }) => {
+  const cpuData: GraphPoint[] = [];
+  const memoryData: GraphPoint[] = [];
+  const diskData: GraphPoint[] = [];
+  const iopsData: GraphPoint[] = [];
+  const systemLoadData: GraphPoint[] = [];
 
   for (let t in time) {
     // cpu is on the "one busy core equals 100%" scale, dividing by 100 turns
@@ -444,6 +517,15 @@ const HostMetaTitle = ({
   memorySize,
   extraInfo,
   isLocal,
+}: {
+  uid: string;
+  hostname?: string;
+  cpuCount?: number | null;
+  diskSize?: number | null;
+  diskPath?: string | null;
+  memorySize?: number;
+  extraInfo?: (string | string[])[];
+  isLocal?: boolean;
 }) => {
   let uidDiv;
   if (isLocal) {
@@ -488,7 +570,7 @@ const HostMetaTitle = ({
       <div style={{ fontSize: "12px", color: "gray" }}>
         {cpuInfo} {memoryInfo} {diskInfo} {diskPathInfo}
       </div>
-      {!_.isEmpty(extraInfo) ? (
+      {extraInfo?.length ? (
         <div style={{ fontSize: "12px", color: "gray" }}>
           {extraInfo.map((item, index) => {
             return _.isArray(item) ? (
@@ -512,41 +594,27 @@ const HostMetaTitle = ({
   );
 };
 
-HostMetaTitle.propTypes = {
-  uid: PropTypes.string,
-  hostname: PropTypes.string,
-  cpuCount: PropTypes.number,
-  diskSize: PropTypes.number,
-  diskPath: PropTypes.string,
-  memorySize: PropTypes.number,
-  extraInfo: PropTypes.arrayOf(
-    PropTypes.oneOfType([
-      PropTypes.arrayOf(PropTypes.string),
-      PropTypes.string,
-    ])
-  ),
-  isLocal: PropTypes.bool,
-};
-
 const HostResource = ({
   entryTag,
   resourceMetaPath,
   resourceEntry,
   startTime,
   endTime,
+}: TestTimes & {
+  entryTag: string;
+  resourceMetaPath?: string | null;
+  resourceEntry: ResourceEntry;
 }) => {
-  const [hostResourceGraph, setHostResourceGraph] = useState(null);
+  const [hostResourceGraph, setHostResourceGraph] = useState<ReactNode>(null);
 
   useEffect(() => {
-    if (_.isEmpty(resourceEntry.metaData.resource_file)) {
+    const resourceFile = resourceEntry.metaData.resource_file;
+    if (!resourceMetaPath || !resourceFile) {
       setHostResourceGraph(<>{null}</>);
     } else {
-      const hostResourceUrl = getResourceUrl(
-        resourceMetaPath,
-        resourceEntry.metaData.resource_file
-      );
+      const hostResourceUrl = getResourceUrl(resourceMetaPath, resourceFile);
       axios
-        .get(hostResourceUrl)
+        .get<HostUsage>(hostResourceUrl)
         .then((response) => {
           setHostResourceGraph(
             <>
@@ -610,14 +678,6 @@ const HostResource = ({
   );
 };
 
-HostResource.propTypes = {
-  entryTag: PropTypes.string,
-  resourceMetaPath: PropTypes.string,
-  resourceEntry: PropTypes.object,
-  startTime: PropTypes.number,
-  endTime: PropTypes.number,
-};
-
 const TopBanner = ({
   maxCPU,
   maxMemory,
@@ -625,6 +685,11 @@ const TopBanner = ({
   maxIOPS,
   showSummary,
   setShowSummary,
+}: Pick<PanelProps, "showSummary" | "setShowSummary"> & {
+  maxCPU?: number | null;
+  maxMemory?: number | null;
+  maxDisk?: number | null;
+  maxIOPS?: number | null;
 }) => {
   const itemStyle = {
     padding: "8px",
@@ -646,27 +711,27 @@ const TopBanner = ({
     color: "#0a5b19",
   };
 
-  const cpuDiv = _.isNil(maxCPU?.value, true) ? null : (
-    <div style={itemBlueStyle} title={maxCPU.uid}>
-      Max CPU Usage: {maxCPU.value.toFixed(2)}%
+  const cpuDiv = _.isNil(maxCPU) ? null : (
+    <div style={itemBlueStyle}>
+      Max CPU Usage: {maxCPU.toFixed(2)}%
     </div>
   );
 
-  const memDiv = _.isNil(maxMemory?.value) ? null : (
-    <div style={itemBlueStyle} title={maxMemory.uid}>
-      Max Memory Usage: {prettyBytes(maxMemory.value, { binary: true })}
+  const memDiv = _.isNil(maxMemory) ? null : (
+    <div style={itemBlueStyle}>
+      Max Memory Usage: {prettyBytes(maxMemory, { binary: true })}
     </div>
   );
 
-  const diskDiv = _.isNil(maxDisk?.value) ? null : (
-    <div style={itemBlueStyle} title={maxDisk.uid}>
-      Max Disk Usage: {prettyBytes(maxDisk.value)}
+  const diskDiv = _.isNil(maxDisk) ? null : (
+    <div style={itemBlueStyle}>
+      Max Disk Usage: {prettyBytes(maxDisk)}
     </div>
   );
 
-  const iopsDiv = _.isNil(maxIOPS?.value) ? null : (
-    <div style={itemBlueStyle} title={maxIOPS.uid}>
-      Max IOPS: {maxIOPS.value.toFixed(2)}
+  const iopsDiv = _.isNil(maxIOPS) ? null : (
+    <div style={itemBlueStyle}>
+      Max IOPS: {maxIOPS.toFixed(2)}
     </div>
   );
   const showSummaryDiv = (
@@ -700,43 +765,6 @@ const TopBanner = ({
   );
 };
 
-const TopResourceShap = {
-  value: PropTypes.number,
-  uid: PropTypes.string,
-};
-
-TopBanner.propTypes = {
-  maxCPU: PropTypes.shape(TopResourceShap),
-  maxMemory: PropTypes.shape(TopResourceShap),
-  maxDisk: PropTypes.shape(TopResourceShap),
-  maxIOPS: PropTypes.shape(TopResourceShap),
-  onClickCallBack: PropTypes.func,
-  showSummary: PropTypes.bool,
-  setShowSummary: PropTypes.func,
-};
-
-const maxVal = (meta, maxRef, hostTag) => {
-  const keyMap = {
-    max_cpu: "maxCPU",
-    max_memory: "maxMemory",
-    max_disk: "maxDisk",
-    max_iops: "maxIOPS",
-  };
-  for (let key in keyMap) {
-    if (maxRef[keyMap[key]] === undefined) {
-      maxRef[keyMap[key]] = {};
-    }
-
-    if (
-      maxRef[keyMap[key]].value === undefined ||
-      meta[key] > maxRef[keyMap[key]].value
-    ) {
-      maxRef[keyMap[key]].value = meta[key];
-      maxRef[keyMap[key]].tag = hostTag;
-    }
-  }
-};
-
 const HeaderPanelMargin = () => {
   return (
     <div
@@ -754,8 +782,8 @@ const ResourceContainer = ({
   testEndTime,
   showSummary,
   setShowSummary,
-}) => {
-  const routeMatch = useRouteMatch();
+}: PanelProps & { resourceMetaPath?: string | null }) => {
+  const routeMatch = useRouteMatch<{ selection?: string }>();
 
   useEffect(() => {
     const selection = routeMatch.params?.selection;
@@ -769,16 +797,16 @@ const ResourceContainer = ({
     }
   }, [routeMatch]);
 
-  const hostContent = [];
+  const hostContent: ReactNode[] = [];
   let hostIndex = 0;
-  const maxRes = {};
+  const maxOf = (key: "max_cpu" | "max_memory" | "max_disk" | "max_iops") =>
+    _.max(_.map(resourceEntries, ({ metaData }) => metaData[key]));
 
-  if (!_.isEmpty(resourceEntries)) {
+  if (resourceEntries) {
     for (let host in resourceEntries) {
       hostIndex++;
       const hostMeta = resourceEntries[host].metaData;
       const hostTag = `${hostEntryPrefix}${hostIndex}`;
-      maxVal(hostMeta, maxRes, hostTag);
       const hostDiv = (
         <HostResource
           key={hostMeta.uid}
@@ -797,10 +825,17 @@ const ResourceContainer = ({
     }
   }
   const usageBanner = (
-    <TopBanner {...{ ...maxRes, showSummary, setShowSummary }} />
+    <TopBanner
+      maxCPU={maxOf("max_cpu")}
+      maxMemory={maxOf("max_memory")}
+      maxDisk={maxOf("max_disk")}
+      maxIOPS={maxOf("max_iops")}
+      showSummary={showSummary}
+      setShowSummary={setShowSummary}
+    />
   );
 
-  const timerContent = [];
+  const timerContent: ReactNode[] = [];
   if (!_.isEmpty(timerEntries)) {
     for (let hostId in timerEntries) {
       hostIndex++;
@@ -831,16 +866,6 @@ const ResourceContainer = ({
   );
 };
 
-ResourceContainer.propTypes = {
-  resourceMetaPath: PropTypes.string,
-  resourceEntries: PropTypes.object,
-  timerEntries: PropTypes.object,
-  testStartTime: PropTypes.number,
-  testEndTime: PropTypes.number,
-  showSummary: PropTypes.bool,
-  setShowSummary: PropTypes.func,
-};
-
 const SummaryContainer = ({
   resourceEntries,
   timerEntries,
@@ -848,9 +873,9 @@ const SummaryContainer = ({
   testEndTime,
   showSummary,
   setShowSummary,
-}) => {
-  const labels = [];
-  const datasets = [];
+}: PanelProps) => {
+  const labels: (string | undefined)[] = [];
+  const datasets: ChartDataset<"bar", (TimeRange | null)[]>[] = [];
   for (const hostId in resourceEntries) {
     resourceEntries[hostId].timer.forEach((entity) => {
       const timeInfo = normalizeStartEndTime(entity.timer);
@@ -906,7 +931,6 @@ const SummaryContainer = ({
         scales: {
           x: {
             type: "time",
-            beginAtZero: false,
             min: testStartTime,
             max: testEndTime,
             time: {
@@ -917,7 +941,7 @@ const SummaryContainer = ({
               maxTicksLimit: 10,
               callback: (value, index) => {
                 return `${dateFormat(
-                  dateAddMinutes(value, timezoneOffset),
+                  dateAddMinutes(Number(value), timezoneOffset),
                   "HH:mm:ss"
                 )}Z`;
               },
@@ -934,19 +958,17 @@ const SummaryContainer = ({
           tooltip: {
             callbacks: {
               label: (context) => {
+                const [start, end] = context.raw as TimeRange;
                 return [
-                  context.dataset.label,
+                  context.dataset.label ?? "",
                   `From: ${dateFormat(
-                    dateAddMinutes(context.raw[0], timezoneOffset),
+                    dateAddMinutes(start, timezoneOffset),
                     "HH:mm:ss"
                   )}Z To: ${dateFormat(
-                    dateAddMinutes(context.raw[1], timezoneOffset),
+                    dateAddMinutes(end, timezoneOffset),
                     "HH:mm:ss"
                   )}Z`,
-                  `Duration: ${(
-                    (context.raw[1] - context.raw[0]) /
-                    1000
-                  ).toFixed(2)}s`,
+                  `Duration: ${((end - start) / 1000).toFixed(2)}s`,
                 ];
               },
             },
@@ -979,19 +1001,10 @@ const SummaryContainer = ({
   );
 };
 
-SummaryContainer.propTypes = {
-  resourceEntries: PropTypes.object,
-  timerEntries: PropTypes.object,
-  testStartTime: PropTypes.number,
-  testEndTime: PropTypes.number,
-  showSummary: PropTypes.bool,
-  setShowSummary: PropTypes.func,
-};
-
-const normalizeTimer = (timer) => {
+const normalizeTimer = (timer: Timer | OldTimer | null): NormalizedTimer[] => {
   const run = timer?.run;
   const count = Array.isArray(run) ? run.length : run ? 1 : 0;
-  const stageAt = (name, index) => {
+  const stageAt = (name: keyof NormalizedTimer, index: number) => {
     const stage = timer?.[name];
     const interval = Array.isArray(stage) ? stage[index] : stage;
     return {
@@ -1006,8 +1019,8 @@ const normalizeTimer = (timer) => {
   }));
 };
 
-const extractTimeInfo = (report) => {
-  const timeInfo = {};
+const extractTimeInfo = (report: ResourceReport) => {
+  const timeInfo: TimerEntries = {};
   if (Array.isArray(report.entries)) {
     for (let mtIndex in report.entries) {
       const timer = normalizeTimer(report.entries[mtIndex].timer);
@@ -1031,9 +1044,12 @@ const extractTimeInfo = (report) => {
 /**
  * Render the Resource monitor and event data.
  */
-const ResourcePanel = ({ report }) => {
-  const [resourceMeta, setResourceMeta] = useState(null);
-  const [errorInfo, setErrorInfo] = useState(null);
+const ResourcePanel = ({ report }: { report: ResourceReport }) => {
+  const [resourceMeta, setResourceMeta] = useState<Pick<
+    PanelProps,
+    "resourceEntries" | "timerEntries"
+  > | null>(null);
+  const [errorInfo, setErrorInfo] = useState<string | null>(null);
   const [showSummary, setShowSummary] = useState(false);
 
   useEffect(() => {
@@ -1043,7 +1059,7 @@ const ResourcePanel = ({ report }) => {
 
     const timerEntries = extractTimeInfo(report);
 
-    if (_.isEmpty(report.resource_meta_path)) {
+    if (!report.resource_meta_path) {
       setResourceMeta({
         resourceEntries: null,
         timerEntries: timerEntries,
@@ -1052,9 +1068,9 @@ const ResourcePanel = ({ report }) => {
     } else {
       const resourceUrl = getResourceUrl(report.resource_meta_path);
       axios
-        .get(resourceUrl)
+        .get<{ entries: HostMeta[] }>(resourceUrl)
         .then((response) => {
-          const resourceEntries = {};
+          const resourceEntries: Record<string, ResourceEntry> = {};
           for (let resourceIndex in response.data.entries) {
             const hostEntry = response.data.entries[resourceIndex];
             if (hostEntry.is_local && !_.isNil(timerEntries[LOCALHOST])) {
@@ -1088,9 +1104,9 @@ const ResourcePanel = ({ report }) => {
 
   if (errorInfo) {
     content = <div style={{ color: RED }}>{errorInfo}</div>;
-  } else if (_.isEmpty(resourceMeta)) {
+  } else if (!resourceMeta) {
     content = <div>Resource data was not collected for this test report.</div>;
-  } else if (resourceMeta) {
+  } else {
     const { resourceEntries, timerEntries } = resourceMeta;
     const testRun = normalizeTimer(report.timer)[0]?.run;
     const testStartTime = testRun?.start ?? undefined;
@@ -1121,8 +1137,6 @@ const ResourcePanel = ({ report }) => {
         />
       );
     }
-  } else {
-    content = <div>Loading</div>;
   }
 
   return (
@@ -1137,10 +1151,6 @@ const ResourcePanel = ({ report }) => {
       {content}
     </div>
   );
-};
-
-ResourcePanel.propTypes = {
-  report: PropTypes.object,
 };
 
 export default ResourcePanel;

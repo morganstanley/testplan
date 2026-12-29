@@ -1,7 +1,6 @@
 import React from "react";
-import PropTypes from "prop-types";
 
-const DescriptionPane = (props) => {
+const DescriptionPane = (props: { descriptionEntries: string[] }) => {
   let description = null;
   if (props.descriptionEntries && props.descriptionEntries.length !== 0) {
     description = props.descriptionEntries.map((element, index) => {
@@ -14,11 +13,6 @@ const DescriptionPane = (props) => {
   }
 
   return <div className="description">{description}</div>;
-};
-
-DescriptionPane.propTypes = {
-  /** Selected entries' description list to be displayed */
-  descriptionEntries: PropTypes.arrayOf(PropTypes.string),
 };
 
 export default DescriptionPane;

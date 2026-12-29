@@ -1,9 +1,9 @@
 import React from "react";
-import PropTypes from "prop-types";
 import { StyleSheet, css } from "aphrodite";
 import { RED, ORANGE, BLACK, LOG_TYPE } from "../Common/defaults";
+import type { ReportLog } from "../Common/types";
 
-function getLogColor(logType) {
+function getLogColor(logType: string) {
   switch (logType) {
     case LOG_TYPE.error:
       return css(styles.logERROR);
@@ -14,7 +14,7 @@ function getLogColor(logType) {
   }
 }
 
-const LogGroup = (props) => {
+const LogGroup = (props: { logs?: ReportLog[] }) => {
   if (props.logs && props.logs.length !== 0) {
     const logInfos = props.logs.map((element) => {
       return (
@@ -29,11 +29,6 @@ const LogGroup = (props) => {
   } else {
     return null;
   }
-};
-
-LogGroup.propTypes = {
-  /** Log list entries to be displayed */
-  logs: PropTypes.arrayOf(PropTypes.object),
 };
 
 const styles = StyleSheet.create({

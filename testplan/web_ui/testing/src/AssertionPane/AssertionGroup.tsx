@@ -1,15 +1,23 @@
 import React, { useContext } from "react";
-import PropTypes from "prop-types";
 import { AssertionContext } from "../Common/context";
-import { EXPAND_STATUS } from "../Common/defaults";
+import { EXPAND_STATUS, type ExpandStatus } from "../Common/defaults";
 import Assertion from "./Assertion";
 import { ErrorBoundary } from "../Common/ErrorBoundary";
+import type { Assertion as AssertionData } from "../Common/types";
+
+interface AssertionGroupProps {
+  entries: AssertionData[];
+  assertionGroupUid: string;
+  filter?: string[] | null;
+  displayPath?: boolean;
+  reportUid?: string | null;
+}
 
 /**
  * A component that wraps the rendered assertions. It is also the point where
  * recursion begins for grouped assertions.
  */
-const AssertionGroup = (props) => {
+const AssertionGroup = (props: AssertionGroupProps) => {
   const assertionStatus = useContext(AssertionContext);
 
   const filter = props.filter || [];
@@ -17,16 +25,16 @@ const AssertionGroup = (props) => {
   const showFailed = filter.some((s) => s === "failed" || s === "error");
   const assertionPassFilter =
     showPassed && !showFailed
-      ? (a) => a.passed !== false
+      ? (a: AssertionData) => a.passed !== false
       : showFailed && !showPassed
-      ? (a) => a.passed !== true
+      ? (a: AssertionData) => a.passed !== true
       : () => true;
 
-  return props.entries
+  const assertions = props.entries
     .filter((assertion) => assertionPassFilter(assertion))
     .map((assertion, index) => {
       // Determine expand status for one assertion
-      let expand;
+      let expand: ExpandStatus;
       const assertionKey = `${props.assertionGroupUid}_${index}`;
       if (
         typeof assertionStatus.assertions[assertionKey] !== "undefined" &&
@@ -69,17 +77,7 @@ const AssertionGroup = (props) => {
         </ErrorBoundary>
       );
     });
-};
-
-AssertionGroup.propTypes = {
-  /** Array of assertions to be rendered */
-  entries: PropTypes.arrayOf(PropTypes.object),
-  /** Assertion group unique id */
-  assertionGroupUid: PropTypes.string,
-  /** Assertion filter */
-  filter: PropTypes.string,
-  /** ReportUid */
-  reportUid: PropTypes.string,
+  return <>{assertions}</>;
 };
 
 export default AssertionGroup;

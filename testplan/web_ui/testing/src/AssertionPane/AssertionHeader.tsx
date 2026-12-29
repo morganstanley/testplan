@@ -1,8 +1,10 @@
 import { useState } from "react";
-import PropTypes from "prop-types";
 import { css, StyleSheet } from "aphrodite";
 import { CardHeader, Tooltip } from "reactstrap";
-import { library } from "@fortawesome/fontawesome-svg-core";
+import {
+  library,
+  type IconDefinition,
+} from "@fortawesome/fontawesome-svg-core";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faLayerGroup,
@@ -14,10 +16,20 @@ import Button from "@material-ui/core/Button";
 import Linkify from "linkify-react";
 import _ from "lodash";
 import { getWorkspacePath } from "../Common/utils";
+import type { Assertion } from "../Common/types";
+
+interface AssertionHeaderProps {
+  assertion: Assertion;
+  uid: string;
+  toggleExpand: () => void;
+  displayPath?: boolean;
+  showStatusIcons?: boolean;
+  hideType?: boolean;
+}
 
 library.add(faLayerGroup);
 
-const STATUS_ICONS = {
+const STATUS_ICONS: Record<string, IconDefinition> = {
   false: faTimes,
   true: faCheck,
   undefined: faInfo,
@@ -33,7 +45,7 @@ function AssertionHeader({
   toggleExpand,
   showStatusIcons,
   hideType,
-}) {
+}: AssertionHeaderProps) {
   const [isUTCTooltipOpen, setIsUTCTooltipOpen] = useState(false);
   const [isPathTooltipOpen, setIsPathTooltipOpen] = useState(false);
   const [isDurationTooltipOpen, setIsDurationTooltipOpen] = useState(false);
@@ -146,20 +158,21 @@ function AssertionHeader({
       </>
     );
 
+  const path = getPath(assertion);
   const pathButton =
-    assertion.file_path && assertion.line_no ? (
+    path ? (
       <>
         <Button
           className={css(styles.pathButton)}
           onClick={() => {
-            navigator.clipboard.writeText(getPath(assertion));
+            navigator.clipboard.writeText(path);
           }}
         >
           <span
             id={`tooltip_path_${uid}`}
             className={css(cardHeaderColorStyle)}
           >
-            {renderPath(assertion)}
+            {renderPath(path)}
           </span>
         </Button>
         <Tooltip
@@ -168,7 +181,7 @@ function AssertionHeader({
           toggle={togglePathTooltip}
           style={{ maxWidth: "400px" }}
         >
-          {getPath(assertion)}
+          {path}
         </Tooltip>
         <br></br>
       </>
@@ -223,7 +236,7 @@ function AssertionHeader({
         options={{
           target: "_blank",
           validate: {
-            url: (value) => /^https?:\/\//.test(value),
+            url: (value: string) => /^https?:\/\//.test(value),
           },
         }}
       >
@@ -241,7 +254,7 @@ function AssertionHeader({
       <FontAwesomeIcon
         title={assertion.passed ? "passed" : "failed"}
         size="sm"
-        icon={STATUS_ICONS[assertion.passed]}
+        icon={STATUS_ICONS[String(assertion.passed)]}
         className={css(styles.icon)}
       />
     </span>
@@ -277,40 +290,20 @@ function AssertionHeader({
   );
 }
 
-AssertionHeader.propTypes = {
-  /** Assertion being rendered */
-  assertion: PropTypes.object,
-  /** whether to display code context info */
-  displayPath: PropTypes.bool,
-  /** parent's (testcase's) uid */
-  uid: PropTypes.string,
-  /** triggered callback when clicking header */
-  toggleExpand: PropTypes.func,
-  /** whether to display status icon */
-  showStatusIcons: PropTypes.bool,
-  /** whether to hide the assertion type */
-  hideType: PropTypes.bool,
-};
+const renderPath = (path: string) => (
+  <>
+    <span className={css(styles.icon)}>
+      <i className="fa fa-copy fa-s"></i>
+    </span>
+    <div className={css(styles.cardHeaderPath)}>
+      <span className={css(styles.cardHeaderPathInner)}>
+        {getWorkspacePath(path)}
+      </span>
+    </div>
+  </>
+);
 
-const renderPath = (assertion) => {
-  if (assertion.file_path && assertion.line_no) {
-    return (
-      <>
-        <span className={css(styles.icon)}>
-          <i className="fa fa-copy fa-s"></i>
-        </span>
-        <div className={css(styles.cardHeaderPath)}>
-          <span className={css(styles.cardHeaderPathInner)}>
-            {getWorkspacePath(getPath(assertion))}
-          </span>
-        </div>
-      </>
-    );
-  }
-  return null;
-};
-
-const getPath = (assertion) => {
+const getPath = (assertion: Assertion) => {
   if (assertion.file_path && assertion.line_no) {
     return assertion.file_path + ":" + assertion.line_no;
   }

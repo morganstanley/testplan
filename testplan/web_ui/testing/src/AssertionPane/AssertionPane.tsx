@@ -1,5 +1,4 @@
 import React from "react";
-import PropTypes from "prop-types";
 import { css, StyleSheet } from "aphrodite";
 
 import DescriptionPane from "./DescriptionPane";
@@ -7,14 +6,24 @@ import AssertionGroup from "./AssertionGroup";
 import LogGroup from "./LogGroup";
 import { useAtomValue } from "jotai";
 import { displayPathPreference } from "../UserSettings/UserSettings";
+import type { Assertion, ReportLog } from "../Common/types";
+
+interface AssertionPaneProps {
+  assertions: Assertion[];
+  logs: ReportLog[];
+  descriptionEntries: string[];
+  testcaseUid: string;
+  filter?: string[] | null;
+  reportUid?: string | null;
+}
 
 /**
  * Render the assertions of the selected test case.
  */
-const AssertionPane = (props) => {
+const AssertionPane = (props: AssertionPaneProps) => {
   const displayPath = useAtomValue(displayPathPreference);
 
-  let assertionPaneStyle = {
+  let assertionPaneStyle: React.CSSProperties = {
     paddingLeft: "20px",
     flex: "1",
     overflowY: "auto",
@@ -43,23 +52,6 @@ const AssertionPane = (props) => {
   } else {
     return null;
   }
-};
-
-AssertionPane.propTypes = {
-  /** List of assertions to be rendered */
-  assertions: PropTypes.arrayOf(PropTypes.object),
-  /** List of error log to be rendered */
-  logs: PropTypes.arrayOf(PropTypes.object),
-  /** Unique identifier of the test case */
-  testcaseUid: PropTypes.string,
-  /** Left positional value */
-  left: PropTypes.string,
-  /** Assertion filter */
-  filter: PropTypes.string,
-  /** Report UID */
-  reportUid: PropTypes.string,
-  /** Selected entries' description list to be displayed */
-  descriptionEntries: PropTypes.arrayOf(PropTypes.string),
 };
 
 const styles = StyleSheet.create({

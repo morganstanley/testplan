@@ -1,19 +1,28 @@
-import PropTypes from "prop-types";
 import { Col, Row } from "reactstrap";
 import AssertionGroup from "./AssertionGroup";
+import type { Assertion } from "../Common/types";
+
 /**
  * Component used to render a large test case when summarize = true
  */
 
 function SummaryBaseAssertion({
-    assertion, assertionGroupUid, displayPath, filter
-  }) {
+  assertion,
+  assertionGroupUid,
+  displayPath,
+  filter,
+}: {
+  assertion: Assertion;
+  assertionGroupUid: string;
+  displayPath?: boolean;
+  filter?: string[] | null;
+}) {
   // Go through categories e.g Category: DEFAULT
-  return assertion.entries.map((category) => {
+  const categories = assertion.entries?.map((category) => {
     let category_description = category.description;
 
     // Go through assertion types e.g Assertion type: Equal
-    let assertions_types = category.entries.map((assertions_types) => {
+    let assertions_types = category.entries?.map((assertions_types) => {
       let description = (
         <Row>
           <Col sm={{ offset: 1 }} style={{ fontSize: "small" }}>
@@ -25,7 +34,7 @@ function SummaryBaseAssertion({
       // State how many assertions are being displayed e.g 5 of 500
       // Create an AssertionGroup for each grouped type of assertion
       // e.g all result.Equal() in Category: DEFAULT
-      let entries = assertions_types.entries.map((single_assertion_group) => (
+      let entries = assertions_types.entries?.map((single_assertion_group) => (
         <div key={single_assertion_group.description}>
           <Row>
             <Col sm={{ offset: 1 }}>{single_assertion_group.description}</Col>
@@ -34,7 +43,7 @@ function SummaryBaseAssertion({
             <Col sm={{ offset: 2 }}>
               <AssertionGroup
                 assertionGroupUid={assertionGroupUid}
-                entries={single_assertion_group.entries}
+                entries={single_assertion_group.entries ?? []}
                 filter={filter}
                 displayPath={displayPath}
               />
@@ -64,16 +73,7 @@ function SummaryBaseAssertion({
       </div>
     );
   });
+  return <>{categories}</>;
 }
-
-SummaryBaseAssertion.propTypes = {
-  assertion: PropTypes.object,
-  /** Array of assertions to be rendered */
-  entries: PropTypes.arrayOf(PropTypes.object),
-  /** Assertion group unique id */
-  assertionGroupUid: PropTypes.string,
-  /** Assertion filter */
-  filter: PropTypes.string,
-};
 
 export default SummaryBaseAssertion;

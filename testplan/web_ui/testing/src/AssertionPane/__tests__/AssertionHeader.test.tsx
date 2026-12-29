@@ -47,7 +47,7 @@ describe("AssertionHeader", () => {
       <AssertionHeader {...{ ...props, showStatusIcons: true }} />
     );
     expect(
-      component.container.querySelector("svg").getAttribute("data-icon")
+      component.container.querySelector("svg")?.getAttribute("data-icon")
     ).toEqual("check");
     expect(component.asFragment()).toMatchSnapshot();
   });

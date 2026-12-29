@@ -1,4 +1,4 @@
-import PropTypes from "prop-types";
+import type { ComponentType, ReactElement } from "react";
 import { Card, CardBody, Collapse } from "reactstrap";
 import { css, StyleSheet } from "aphrodite";
 import { useAtomValue } from "jotai";
@@ -32,10 +32,13 @@ import {
   RegexMatchLineAssertion,
 } from "./AssertionTypes/RegexAssertions";
 import LogfileMatchAssertion from "./AssertionTypes/LogfileMatchAssertion";
-import { EXPAND_STATUS } from "../Common/defaults";
+import { EXPAND_STATUS, type ExpandStatus } from "../Common/defaults";
 import XMLCheckAssertion from "./AssertionTypes/XMLCheckAssertion";
 import FlowChartAssertion from "./AssertionTypes/FlowChartAssertion";
 import { showStatusIconsPreference } from "../UserSettings/UserSettings";
+import type { AssertionProps } from "./types";
+
+type AssertionComponent = ComponentType<AssertionProps>;
 
 /**
  * Component to render one assertion.
@@ -50,15 +53,19 @@ function Assertion({
   reportUid,
   toggleExpand,
   hideType,
+}: AssertionProps & {
+  uid: string;
+  expand: ExpandStatus;
+  toggleExpand: () => void;
+  hideType?: boolean;
 }) {
   /**
    * Get the component object of the assertion.
-   * @param {String} props - Assertion type props.
-   * @returns {Object|null} - Return the assertion component class if the
-   * assertion is implemented.
-   * @public
+   * Returns null if the assertion is not implemented.
    */
-  const assertionComponent = (assertionType) => {
+  const assertionComponent = (
+    assertionType: string
+  ): AssertionComponent | null => {
     let graphAssertion;
     if (assertion.graph_type === "Timeline") {
       graphAssertion = TimelineChartAssertion;
@@ -95,24 +102,24 @@ function Assertion({
       XMLCheck: XMLCheckAssertion,
       LogfileMatch: LogfileMatchAssertion,
       FlowChart: FlowChartAssertion,
-    };
+    } as Record<string, AssertionComponent>;
     if (assertionMap[assertionType]) {
       return assertionMap[assertionType];
     } else if (BASIC_ASSERTION_TYPES.indexOf(assertionType) >= 0) {
-      return BasicAssertion;
+      return BasicAssertion as AssertionComponent;
     }
     return null;
   };
 
   let isAssertionGroup = false;
-  let assertionType = assertion.type;
-  switch (assertionType) {
+  let content: ReactElement;
+  switch (assertion.type) {
     case "Group":
       isAssertionGroup = true;
-      assertionType = (
+      content = (
         <AssertionGroup
           assertionGroupUid={uid}
-          entries={assertion.entries}
+          entries={assertion.entries ?? []}
           filter={filter}
           reportUid={reportUid}
           displayPath={displayPath}
@@ -120,7 +127,7 @@ function Assertion({
       );
       break;
     case "Summary":
-      assertionType = (
+      content = (
         <SummaryBaseAssertion
           assertion={assertion}
           assertionGroupUid={uid}
@@ -129,9 +136,9 @@ function Assertion({
       );
       break;
     default: {
-      const AssertionTypeComponent = assertionComponent(assertionType);
+      const AssertionTypeComponent = assertionComponent(assertion.type);
       if (AssertionTypeComponent) {
-        assertionType = (
+        content = (
           <AssertionTypeComponent
             assertion={assertion}
             index={index}
@@ -140,7 +147,7 @@ function Assertion({
           />
         );
       } else {
-        assertionType = <NotImplementedAssertion />;
+        content = <NotImplementedAssertion />;
       }
     }
   }
@@ -152,7 +159,6 @@ function Assertion({
         assertion={assertion}
         uid={uid}
         toggleExpand={toggleExpand}
-        index={index}
         displayPath={displayPath}
         showStatusIcons={showStatusIcons}
         hideType={hideType}
@@ -160,7 +166,7 @@ function Assertion({
       <Collapse
         isOpen={expand === EXPAND_STATUS.EXPAND}
         className={css(styles.collapseDiv)}
-        style={{ paddingRight: isAssertionGroup ? null : "1.25rem" }}
+        style={{ paddingRight: isAssertionGroup ? undefined : "1.25rem" }}
       >
         <ErrorBoundary>
           <CardBody
@@ -168,30 +174,13 @@ function Assertion({
               isAssertionGroup ? styles.groupCardBody : styles.assertionCardBody
             )}
           >
-            {expand === EXPAND_STATUS.EXPAND ? assertionType : null}
+            {expand === EXPAND_STATUS.EXPAND ? content : null}
           </CardBody>
         </ErrorBoundary>
       </Collapse>
     </Card>
   );
 }
-
-Assertion.propTypes = {
-  /** Assertion to be rendered */
-  assertion: PropTypes.object,
-  /** Expand status of the assertion */
-  expand: PropTypes.string,
-  /** Expand status update function of the assertion */
-  toggleExpand: PropTypes.func,
-  /** Index of the assertion */
-  index: PropTypes.number,
-  /** Assertion filter */
-  filter: PropTypes.string,
-  /** Report Uid */
-  reportUid: PropTypes.string,
-  /** Hide assertion type */
-  hideType: PropTypes.bool,
-};
 
 const styles = StyleSheet.create({
   assertionCardBody: {

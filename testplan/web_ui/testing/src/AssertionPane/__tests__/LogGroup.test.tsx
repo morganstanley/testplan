@@ -1,9 +1,9 @@
-import React from "react";
+import React, { type ComponentProps } from "react";
 import { render } from "@testing-library/react";
 
 import LogGroup from "../LogGroup";
 
-function defaultProps() {
+function defaultProps(): ComponentProps<typeof LogGroup> {
   return {
     logs: [
       {
@@ -17,13 +17,11 @@ function defaultProps() {
         levelname: "ERROR",
       },
     ],
-    index: 0,
-    onClick: vi.fn(),
   };
 }
 
 describe("LogGroup", () => {
-  let props;
+  let props: ComponentProps<typeof LogGroup>;
   let rendered;
 
   beforeEach(() => {

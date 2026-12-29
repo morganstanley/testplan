@@ -2,7 +2,7 @@ import React, { useContext } from "react";
 import Assertion from "../../Assertion";
 import { AssertionContext } from "../../../Common/context";
 import { ErrorBoundary } from "../../../Common/ErrorBoundary";
-import { EXPAND_STATUS } from "../../../Common/defaults";
+import { EXPAND_STATUS, type ExpandStatus } from "../../../Common/defaults";
 import type { AssertionProps } from "../../types";
 import type { EncodedDictRow } from "./dictAssertionUtils";
 
@@ -44,7 +44,7 @@ export default function MatchAllBaseAssertion(
     .filter((comparison) => matchPassFilter(comparison))
     .map((match, matchIndex) => {
       // Determine expand status for one comparison
-      let expand;
+      let expand: ExpandStatus;
       const assertionKey = `${props.reportUid}_${props.index}_${matchIndex}`;
       if (
         typeof assertionStatus.assertions[assertionKey] !== "undefined" &&
