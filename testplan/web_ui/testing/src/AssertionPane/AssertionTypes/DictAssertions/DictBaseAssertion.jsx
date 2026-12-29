@@ -1,4 +1,4 @@
-import React, { useState, useLayoutEffect } from "react";
+import React from "react";
 import PropTypes from "prop-types";
 import { css, StyleSheet } from "aphrodite";
 import "ag-grid-community/styles/ag-grid.css";
@@ -28,23 +28,6 @@ const exportCallback = (cell) => {
  *
  */
 export default function DictBaseAssertion(props) {
-  const [gridApi, setGridApi] = useState(null);
-  const [, setGridColumnApi] = useState(null);
-
-  const sizeToFit = (api) => {
-    if (api) api.sizeColumnsToFit();
-  };
-
-  const onGridReady = (params) => {
-    setGridApi(params.api);
-    setGridColumnApi(params.columnApi);
-    sizeToFit(params.api);
-  };
-
-  useLayoutEffect(() => {
-    sizeToFit(gridApi?.api);
-  });
-
   // table header + margin + column height * columns
   let height =
     35 + 16 + (props.rows.length > 10 ? 280 : props.rows.length * 28);
@@ -57,7 +40,7 @@ export default function DictBaseAssertion(props) {
         style={{ height: `${height}px`, width: "99.9%" }}
       >
         <AgGridReact
-          onGridReady={onGridReady}
+          onGridReady={(params) => params.api.sizeColumnsToFit()}
           suppressColumnVirtualisation={true}
           suppressExcelExport={false}
           columnDefs={props.columns}

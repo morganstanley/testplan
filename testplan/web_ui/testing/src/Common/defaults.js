@@ -31,28 +31,6 @@ const INTERACTIVE_COL_WIDTH = 28; // wider to fit interactive buttons
 
 const INDENT_MULTIPLIER = 1.5;
 
-const TOOLBAR_BUTTONS_BATCH = [
-  { name: "cl", type: "clock" },
-  { name: "pr", type: "print" },
-  { name: "if", type: "info-circle" },
-  { name: "qu", type: "question-circle" },
-  { name: "fi", type: "filter" },
-  { name: "ta", type: "tags" },
-  { name: "ci", type: "circle" },
-  { name: "jk", type: "male" },
-  { name: "me", type: "table" },
-  { name: "mo", type: "chart-bar" },
-];
-
-const TOOLBAR_BUTTONS_INTERACTIVE = [
-  { name: "po", type: "fa-power-off" },
-  { name: "bg", type: "fa-bug" },
-  { name: "rf", type: "fa-refresh" },
-  { name: "pl", type: "fa-play" },
-  { name: "qu", type: "fa-question-circle" },
-  { name: "fp", type: "fa-floppy-o" },
-];
-
 const CATEGORIES = {
   test: "test",
   multitest: "test",
@@ -220,14 +198,6 @@ const FILTER_OPTIONS = Object.freeze({
   EXCLUDE_IGNORABLE: Symbol("EXCLUDE_IGNORABLE"),
 });
 
-const DICT_GRID_STYLE = {
-  MAX_VISIBLE_ROW: 20,
-  ROW_HEIGHT: 28,
-  EMPTY_ROW_HEIGHT: 5,
-  HEADER_HEIGHT: 32,
-  BOTTOM_PADDING: 18, // 16 + 2(border 2px)
-};
-
 // identifier of expand status
 const EXPAND_STATUS = Object.freeze({
   EXPAND: "true",
@@ -319,8 +289,6 @@ export {
   MIN_COLUMN_WIDTH,
   INTERACTIVE_COL_WIDTH,
   INDENT_MULTIPLIER,
-  TOOLBAR_BUTTONS_BATCH,
-  TOOLBAR_BUTTONS_INTERACTIVE,
   CATEGORIES,
   CATEGORY_ICONS,
   ENTRY_TYPES,
@@ -333,7 +301,6 @@ export {
   BASIC_ASSERTION_TYPES,
   SORT_TYPES,
   FILTER_OPTIONS,
-  DICT_GRID_STYLE,
   EXPAND_STATUS,
   VIEW_TYPE,
   POLL_MS,

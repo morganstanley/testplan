@@ -4,10 +4,7 @@ import React from "react";
 import { useParams, Link } from "react-router-dom";
 import _ from "lodash";
 import { css, StyleSheet } from "aphrodite";
-import {
-  domToString,
-  generateURLWithParameters,
-} from "./../../../Common/utils";
+import { generateURLWithParameters } from "./../../../Common/utils";
 
 // Saved reports may predate link validation in the Python serializer.
 function isSafeTableLink(link, inner) {
@@ -448,68 +445,6 @@ export function prepareTableColumnContainPreText(values) {
   return values
     .map((value) => JSON.stringify(value))
     .reduce((prev, curr) => [prev, ", ", curr]);
-}
-
-/**
- * Calculate the height of the grid. If the grid has less than
- * maximumNumberOfRowsVisible, then the grid will display every row of data
- * available. If it has more than that value then maximumNumberOfRowsVisible
- * number of rows will be displayed and the table will be scrollable.
- *
- * @param {number} numberOfRows
- * @param {number} maximumNumberOfRowsVisible - Maximum number of rows to be
- * displayed
- * @returns {number}
- * @private
- */
-export function calculateTableGridHeight(
-  numberOfRows,
-  maximumNumberOfRowsVisible = 20
-) {
-  const rowHeight = 28;
-  const headerHeight = 32;
-  const bottomPaddingOnGrid = 16 + 2;
-
-  return numberOfRows <= maximumNumberOfRowsVisible
-    ? numberOfRows * rowHeight + headerHeight + bottomPaddingOnGrid
-    : maximumNumberOfRowsVisible * rowHeight +
-        headerHeight +
-        bottomPaddingOnGrid;
-}
-
-/**
- * Convert Ag-Grid columntDefs and row Data to HTML table DOM object
- *
- * @param {Array} columnDefs - Ag-Grid header
- * @param {Array} rowData - Ag-Grid data
- * @returns {string} - HTML Table
- */
-export function gridToDOM(columnDefs, rowData) {
-  let headerKey = [];
-  let table = document.createElement("table");
-
-  let header = document.createElement("tr");
-  columnDefs.forEach((el) => {
-    if (el.hide) {
-      return;
-    }
-    let th = document.createElement("th");
-    th.innerText = el.headerName;
-    header.appendChild(th);
-    headerKey.push(el.field);
-  });
-  table.appendChild(header);
-
-  rowData.forEach((el) => {
-    let tr = document.createElement("tr");
-    headerKey.forEach((key) => {
-      let td = document.createElement("td");
-      td.innerText = el[key];
-      tr.appendChild(td);
-    });
-    table.appendChild(tr);
-  });
-  return domToString(table);
 }
 
 const styles = StyleSheet.create({

@@ -256,23 +256,6 @@ class BatchReportComponent extends BaseReport {
     this.props.history.push(newPath);
   }
 
-  getSelectedUIDsFromPath() {
-    const { uid, selection } = this.props.match.params;
-    return [uid, ...(selection ? selection.split("/") : [])];
-  }
-
-  selectionMatchPath(entries_selection) {
-    let [uid, ...selection] =
-      entries_selection[entries_selection.length - 1].uids;
-
-    selection = selection.length ? selection.join("/") : undefined;
-
-    return (
-      uid === this.props.match.params.uid &&
-      selection === this.props.match.params.selection
-    );
-  }
-
   render() {
     const { reportStatus, reportFetchMessage } = GetReportState(this.state);
 

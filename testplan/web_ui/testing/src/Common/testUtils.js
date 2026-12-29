@@ -459,51 +459,6 @@ export function deriveURLPathsFromReport(
     });
 }
 
-/**
- * Like {@link https://lodash.com/docs/4.17.15#matches|this} but recursively.
- * @example
- > const obj = {
-     a: 11,
-     b: 2,
-     c: { a: 1, x: 'a' },
-     d: [
-       { a: 1, b: 22 },
-       { a: 11, c: 33 },
-       { a: 111, d: [ { a: 1, y: 'aa' } ]}
-     ]
-   }
- > findAllDeep(obj, { a: 1 }, [ 'c', 'd' ])
- [
- { "a": 1, "x": "a" },
- { "a": 1, "b": 22 },
- { "a": 1, "y": "aa" },
- ]
- > findAllDeep(obj, { a: 1 }, 'c')
- [ { "a": 1, "x": "a" } ]
-
- * @param {Object.<string, any>} srcObj - object to run the find on
- * @param {Object.<string, string | number | boolean | bigint | symbol>} matchObj - partial object to match against
- * @param {null | string | string[]} [diveProps=null] - properties that will be searched recursively for matches
- * @returns {object[]} array of all found objects
- */
-export const findAllDeep = (srcObj, matchObj, diveProps = null) =>
-  [_.find([srcObj], matchObj)]
-    .concat(
-      [diveProps]
-        .flat()
-        .filter(Boolean)
-        .flatMap((prop) =>
-          srcObj[prop]
-            ? Array.isArray(srcObj[prop])
-              ? srcObj[prop].flatMap((el) => findAllDeep(el, matchObj, prop))
-              : _.isPlainObject(srcObj[prop])
-              ? [_.find([srcObj[prop]], matchObj)]
-              : []
-            : []
-        )
-    )
-    .filter(Boolean);
-
 export const visibleText = (root) => {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const texts = [];

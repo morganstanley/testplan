@@ -664,49 +664,6 @@ class InteractiveReportComponent extends BaseReport {
   }
 
   /**
-   * Recursively dig down into the report tree and reset the state of any
-   * testcase entries. Other entries derive their state from the testcases
-   * so their state updates will be provided to us by the backend.
-   */
-  resetTestcasesRecur(reportEntry) {
-    if (isReportLeaf(reportEntry)) {
-      if (reportEntry.entries.length === 0) {
-        return null;
-      } else {
-        const updatedReportEntry = {
-          ...reportEntry,
-          entries: [],
-        };
-        return this.putUpdatedReportEntry(updatedReportEntry);
-      }
-    } else if (reportEntry.entries) {
-      return Promise.all(
-        reportEntry.entries.map((childEntry) =>
-          this.resetTestcasesRecur(childEntry)
-        )
-      );
-    }
-  }
-
-  /**
-   * Reset the environment state by stopping all started environments.
-   */
-  resetEnvironment() {
-    return Promise.all(
-      this.state.report.entries.map((reportEntry) => {
-        const updatedReportEntry = {
-          ...reportEntry,
-          env_status:
-            reportEntry.env_status === ENV_STATUSES.started
-              ? ENV_STATUSES.stopping
-              : reportEntry.env_status,
-        };
-        return this.putUpdatedReportEntry(updatedReportEntry);
-      })
-    );
-  }
-
-  /**
    * Handle navigation from extended search.
    * @param {Array} uids - Array of UIDs from report root to target entry
    */

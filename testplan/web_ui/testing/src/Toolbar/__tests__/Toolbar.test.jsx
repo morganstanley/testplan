@@ -4,10 +4,6 @@ import { COLUMN_WIDTH } from "../../Common/defaults";
 
 import Toolbar from "../Toolbar";
 import {
-  TOOLBAR_BUTTONS_BATCH,
-  TOOLBAR_BUTTONS_INTERACTIVE,
-} from "../../Common/defaults";
-import {
   ReloadButton,
   ResetButton,
   AbortButton,
@@ -17,7 +13,6 @@ import {
 function defaultProps() {
   return {
     status: "passed",
-    buttons: TOOLBAR_BUTTONS_BATCH,
     handleNavFilter: vi.fn(),
     filterBoxWidth: `${COLUMN_WIDTH}em`,
   };
@@ -33,13 +28,7 @@ describe("Toolbar", () => {
     props = defaultProps();
   });
 
-  it("renders the batch mode buttons", () => {
-    const { container } = render(<Toolbar {...props} />);
-    expect(iconTitles(container)).toMatchSnapshot();
-  });
-
-  it("renders the interactive mode buttons", () => {
-    props.buttons = TOOLBAR_BUTTONS_INTERACTIVE;
+  it("renders the buttons", () => {
     const { container } = render(<Toolbar {...props} />);
     expect(iconTitles(container)).toMatchSnapshot();
   });

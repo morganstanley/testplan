@@ -1,4 +1,4 @@
-import React, { useState, useLayoutEffect } from "react";
+import React from "react";
 import PropTypes from "prop-types";
 import { css, StyleSheet } from "aphrodite";
 import "ag-grid-community/styles/ag-grid.css";
@@ -17,25 +17,6 @@ if (REACT_APP_AG_GRID_LICENSE) {
  * Base assertion that are used to render table-like data.
  */
 export default function TableBaseAssertion(props) {
-  const [, setGridApi] = useState(null);
-  const [gridColumnApi, setGridColumnApi] = useState(null);
-
-  const autoSizeColumns = () => {
-    if (gridColumnApi) {
-      let allColumnIds = gridColumnApi.getAllColumns().map((c) => c.colId);
-      gridColumnApi.autoSizeColumns(allColumnIds);
-    }
-  };
-
-  const onGridReady = (params) => {
-    setGridApi(params.api);
-    setGridColumnApi(params.columnApi);
-  };
-
-  useLayoutEffect(() => {
-    autoSizeColumns();
-  });
-
   // table header + margin + column height * columns
   let height =
     35 + 16 + (props.rows.length > 10 ? 280 : props.rows.length * 28);
@@ -48,11 +29,9 @@ export default function TableBaseAssertion(props) {
         style={{ height: `${height}px`, width: "99.9%" }}
       >
         <AgGridReact
-          onGridReady={onGridReady}
           suppressColumnVirtualisation={true}
           columnDefs={props.columns}
           rowData={props.rows}
-          onFirstDataRendered={autoSizeColumns}
           defaultColDef={{
             sortable: true,
             filter: true,

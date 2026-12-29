@@ -793,18 +793,6 @@ const filterReport = (report, filter) => {
   };
 };
 
-const isValidSelection = (selection, entry) => {
-  if (selection.length === 0) return true;
-
-  const next_element = _.find(
-    entry.entries,
-    (entry) => entry.uid === _.head(selection)
-  );
-  return next_element
-    ? isValidSelection(_.tail(selection), next_element)
-    : false;
-};
-
 const getSelectedUIDsFromPath = ({ uid, selection }, uidDecoder) => {
   const uids = [uid, ...(selection ? selection.split("/") : [])];
   return uidDecoder ? uids.map((uid) => (uid ? uidDecoder(uid) : uid)) : uids;
@@ -819,7 +807,6 @@ export {
   MergeSplittedReport,
   findFirstFailure,
   filterReport,
-  isValidSelection,
   getSelectedUIDsFromPath,
   applyPartsMerge,
 };
