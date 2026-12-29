@@ -2,8 +2,19 @@
 
 import hmac
 
-from flask import Response, redirect, render_template_string, request, session
-from flask.typing import ResponseReturnValue
+try:
+    from flask import (
+        Response,
+        redirect,
+        render_template_string,
+        request,
+        session,
+    )
+    from flask.typing import ResponseReturnValue
+except ImportError as exc:
+    raise RuntimeError(
+        "Interactive sign-in requires Testplan's `interactive` extra."
+    ) from exc
 
 
 def token_matches(value: str, token: str) -> bool:
