@@ -5,7 +5,6 @@ import InteractiveReport from "./Report/InteractiveReport";
 import EmptyReport from "./Report/EmptyReport";
 import { ErrorBoundary } from "./Common/ErrorBoundary";
 
-// import registerServiceWorker from './registerServiceWorker';
 import "./index.css";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { BrowserRouter as Router, Route, Switch } from "react-router-dom";
@@ -43,4 +42,3 @@ const AppRouter = () => (
 );
 
 ReactDOM.render(<AppRouter />, document.getElementById("root"));
-// registerServiceWorker();

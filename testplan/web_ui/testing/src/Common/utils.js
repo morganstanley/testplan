@@ -47,7 +47,7 @@ function timeToTimestamp(time) {
 function getNavEntryDisplayData(entry) {
   let metadata = {};
   for (const attribute of NAV_ENTRY_DISPLAY_DATA) {
-    if (entry.hasOwnProperty(attribute)) {
+    if (Object.hasOwn(entry, attribute)) {
       metadata[attribute] = entry[attribute];
     }
   }

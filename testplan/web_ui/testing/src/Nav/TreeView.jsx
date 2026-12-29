@@ -395,7 +395,7 @@ const getTreeViewStyles = makeStyles({
     },
     "&.Mui-selected > .MuiTreeItem-content .MuiTreeItem-label:hover, .MuiTreeItem-root.Mui-selected:focus > .MuiTreeItem-content .MuiTreeItem-label":
       {
-        // eslint-disable-line max-len
+         
         backgroundColor: MEDIUM_GREY,
       },
   },

@@ -630,7 +630,7 @@ const getInfoTable = (report) => {
       "end",
     ];
 
-    let cell = undefined;
+    let cell;
     if (!linkifyIgnore.includes(item[0])) {
       cell = (
         <Linkify as="div" options={{ target: "_blank" }}>

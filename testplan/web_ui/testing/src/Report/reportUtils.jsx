@@ -42,16 +42,16 @@ function _mergeTags(tagsA, tagsB) {
   // Don't edit one of the objects in place, copy to new object.
   let mergedTags = {};
   for (const tagName in tagsA) {
-    if (tagsA.hasOwnProperty(tagName)) {
+    if (Object.hasOwn(tagsA, tagName)) {
       mergedTags[tagName] = tagsA[tagName];
     }
   }
 
   // Merge object B into object A.
   for (const tagName in tagsB) {
-    if (tagsB.hasOwnProperty(tagName)) {
+    if (Object.hasOwn(tagsB, tagName)) {
       const tags = tagsB[tagName];
-      if (tagsA.hasOwnProperty(tagName)) {
+      if (Object.hasOwn(tagsA, tagName)) {
         let tagsArray = tags.concat(tagsA[tagName]);
         let tagsSet = _.uniq(tagsArray);
         mergedTags[tagName] = [...tagsSet];
@@ -403,7 +403,7 @@ const propagateIndicesRecur = (entries, parentIndices) => {
     ]);
 
     let tags = parentIndices.tags_index;
-    if (entry.hasOwnProperty("tags")) {
+    if (Object.hasOwn(entry, "tags")) {
       entry.tags = _mergeTags(entry.tags, parentIndices.tags_index);
       tags = entry.tags;
     }
@@ -512,7 +512,7 @@ const CenterPane = ({
           reportVersion >= 4
             ? `assertions_${multitestUid}.gz`
             : `assertions_${multitestUid}`;
-        if (assertionsCache.hasOwnProperty(assertionFileName)) {
+        if (Object.hasOwn(assertionsCache, assertionFileName)) {
           const _assertions = getAssertions(
             selectedEntries,
             assertionsCache[assertionFileName][selectedEntry.uid],

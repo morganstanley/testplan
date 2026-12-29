@@ -64,7 +64,6 @@ const initialReport = () =>
         fix_spec_path: null,
         parent_uids: ["TestplanUID"],
         type: "TestGroupReport",
-        category: "multitest",
         hash: 12345,
         entries: [
           {
@@ -82,7 +81,6 @@ const initialReport = () =>
             fix_spec_path: null,
             parent_uids: ["TestplanUID", "MultiTestUID"],
             type: "TestGroupReport",
-            category: "testsuite",
             hash: 12345,
             entries: [
               {
@@ -247,7 +245,6 @@ const initialReportWithEnvSuites = () =>
             fix_spec_path: null,
             parent_uids: ["TestplanUID", "MultiTestUID"],
             type: "TestGroupReport",
-            category: "testsuite",
             hash: 12345,
             entries: [
               {

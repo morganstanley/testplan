@@ -445,7 +445,7 @@ const HostMetaTitle = ({
   extraInfo,
   isLocal,
 }) => {
-  let uidDiv = null;
+  let uidDiv;
   if (isLocal) {
     uidDiv = (
       <>
@@ -1104,7 +1104,7 @@ const ResourcePanel = ({ report }) => {
     }
   }, [resourceMeta, report, errorInfo]);
 
-  let content = null;
+  let content;
 
   if (errorInfo) {
     content = <div style={{ color: RED }}>{errorInfo}</div>;

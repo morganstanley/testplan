@@ -261,7 +261,7 @@ class InteractiveReportComponent extends BaseReport {
               case CATEGORIES.synthesized:
                 return newTestCase;
 
-              case CATEGORIES.parametrization:
+              case CATEGORIES.parametrization: {
                 const existingParametrization =
                   existingSuite &&
                   existingSuite.entries.find(
@@ -283,6 +283,7 @@ class InteractiveReportComponent extends BaseReport {
                 } else {
                   return existingParametrization;
                 }
+              }
 
               default:
                 throw new Error(

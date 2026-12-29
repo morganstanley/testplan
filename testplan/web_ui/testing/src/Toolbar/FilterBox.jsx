@@ -200,9 +200,8 @@ class FilterBox extends Component {
   }
 
   onFilterChange(e) {
-    let filters = null;
     try {
-      filters = SearchFieldParser.parse(e.target.value);
+      const filters = SearchFieldParser.parse(e.target.value);
       this.setState({ parserError: null });
       this.props.handleNavFilter({ text: e.target.value, filters });
     } catch (error) {
