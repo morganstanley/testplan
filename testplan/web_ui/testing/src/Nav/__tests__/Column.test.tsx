@@ -6,7 +6,7 @@ import Column from "../Column";
 describe("Column", () => {
   it("renders the correct HTML structure", () => {
     const column = render(
-      <Column width={"20em"}>
+      <Column width="20em" handleColumnResizing={vi.fn()}>
         <p className="unique" />
       </Column>
     );

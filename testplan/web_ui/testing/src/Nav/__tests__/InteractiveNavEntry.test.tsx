@@ -1,14 +1,14 @@
 /* Unit tests for the InteractiveNavEntry component. */
-import React from "react";
+import React, { type ComponentProps } from "react";
 import { render, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { StyleSheetTestUtils } from "aphrodite";
 import { getDefaultStore } from "jotai";
 
-import { pendingEnvRequestAtom } from "../../Report/InteractiveReport";
+import { pendingEnvRequestAtom } from "../../Common/context";
 import InteractiveNavEntry from "../InteractiveNavEntry";
 
-function defaultProps() {
+function defaultProps(): ComponentProps<typeof InteractiveNavEntry> {
   return {
     name: "FakeTestcase",
     description: "TestCaseDesc",
@@ -17,7 +17,8 @@ function defaultProps() {
     caseCountPassed: 0,
     caseCountFailed: 0,
     handleClick: () => undefined,
-    envCtrlCallback: null,
+    status: "unknown",
+    envCtrlCallback: () => undefined,
   };
 }
 

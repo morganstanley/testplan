@@ -12,7 +12,11 @@ const report = PropagateIndices(TESTPLAN_REPORT);
 const defaultProps = {
   report,
   selected: [report],
+  navListWidth: "20em",
+  handleColumnResizing: vi.fn(),
   filter: null,
+  displayTags: false,
+  displayTime: false,
   url: "/testplan/:uid/:selection*",
 };
 
@@ -22,7 +26,9 @@ describe.each([
 ])("Nav with $title", ({ useTreeView }) => {
   it("renders and matches snapshot", () => {
     getDefaultStore().set(useTreeViewPreference, useTreeView);
-    const rendered = render(<Nav {...defaultProps} />, { wrapper: MemoryRouter });
+    const rendered = render(<Nav {...defaultProps} />, {
+      wrapper: MemoryRouter,
+    });
     expect(rendered.asFragment()).toMatchSnapshot();
   });
 });

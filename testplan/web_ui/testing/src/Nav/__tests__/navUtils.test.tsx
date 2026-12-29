@@ -1,4 +1,3 @@
-import React from "react";
 import { StyleSheetTestUtils } from "aphrodite";
 
 import {
@@ -7,6 +6,7 @@ import {
   applyNamedFilter,
 } from "../navUtils";
 import { TESTPLAN_REPORT } from "../../Common/sampleReports";
+import type { ReportEntry } from "../../Common/types";
 import { PropagateIndices } from "../../Report/reportUtils";
 
 describe("navUtils", () => {
@@ -25,11 +25,9 @@ describe("navUtils", () => {
 
     it("returns an array of nav buttons", () => {
       const props = {
-        breadcrumbLength: 1,
         displayTags: false,
-        displayTime: false,
         displayEmpty: true,
-        handleNavClick: vi.fn(),
+        displaySkipped: true,
         entries: entries,
         filter: null,
         url: "/testplan/:uid/:selection*",
@@ -37,7 +35,7 @@ describe("navUtils", () => {
       const createEntryComponent = vi.fn();
 
       const navButtons = CreateNavButtons(props, createEntryComponent);
-      expect(navButtons.length).toBe(props.entries.length);
+      expect(navButtons).toHaveLength(props.entries.length);
       expect(navButtons).toMatchSnapshot();
     });
   });
@@ -69,7 +67,7 @@ describe("navUtils", () => {
         status: "passed",
         entries: [{ status: "xfail", entries: [] }],
       },
-    ];
+    ] as unknown as ReportEntry[];
 
     it("returns empty list when filter array is empty", () => {
       expect(applyNamedFilter(entries, [])).toStrictEqual([]);

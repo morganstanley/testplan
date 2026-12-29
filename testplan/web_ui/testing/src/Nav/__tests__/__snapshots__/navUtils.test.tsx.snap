@@ -6,7 +6,7 @@ exports[`navUtils > CreateNavButtons > returns an array of nav buttons 1`] = `
     action={true}
     activeClassName="navButton_1x055n9-o_O-navButtonInteract_kaw7x9-o_O-unselectable_16maxrd-o_O-navButtonInteractFocus_ty7675"
     className="navButton_1x055n9-o_O-navButtonInteract_kaw7x9-o_O-unselectable_16maxrd"
-    tabIndex="1"
+    tabIndex={1}
     tag={
       {
         "$$typeof": Symbol(react.forward_ref),
@@ -36,7 +36,7 @@ exports[`navUtils > CreateNavButtons > returns an array of nav buttons 1`] = `
     action={true}
     activeClassName="navButton_1x055n9-o_O-navButtonInteract_kaw7x9-o_O-unselectable_16maxrd-o_O-navButtonInteractFocus_ty7675"
     className="navButton_1x055n9-o_O-navButtonInteract_kaw7x9-o_O-unselectable_16maxrd"
-    tabIndex="2"
+    tabIndex={2}
     tag={
       {
         "$$typeof": Symbol(react.forward_ref),

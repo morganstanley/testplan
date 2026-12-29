@@ -1,5 +1,4 @@
 import React from "react";
-import PropTypes from "prop-types";
 import NavList from "./NavList";
 import TreeViewNav from "./TreeView";
 import {
@@ -7,12 +6,33 @@ import {
   GetNavEntries,
   GetInteractiveNavEntries,
 } from "./navUtils";
+import type { NavListProps } from "./navUtils";
+import type { ReportItem, TestplanReport } from "../Common/types";
 import { useAtomValue } from "jotai";
 import {
   hideEmptyTestcasesPreference,
   hideSkippedTestcasesPreference,
   useTreeViewPreference,
 } from "../UserSettings/UserSettings";
+
+interface NavProps
+  extends Pick<
+    NavListProps,
+    | "interactive"
+    | "handleColumnResizing"
+    | "filter"
+    | "displayTags"
+    | "displayTime"
+    | "handleClick"
+    | "envCtrlCallback"
+    | "url"
+  > {
+  navListWidth: string;
+  /** Testplan report */
+  report: TestplanReport | null;
+  /** Selected navigation entries. */
+  selected: ReportItem[];
+}
 
 /**
  * Nav component:
@@ -23,7 +43,7 @@ import {
  *   * Adds extra buttons for running testcases interactively and controlling
  *     environments.
  */
-const Nav = (props) => {
+const Nav = (props: NavProps) => {
   const useTreeView = useAtomValue(useTreeViewPreference);
   const displayEmpty = !useAtomValue(hideEmptyTestcasesPreference);
   const displaySkipped = !useAtomValue(hideSkippedTestcasesPreference);
@@ -59,7 +79,6 @@ const Nav = (props) => {
         displaySkipped={displaySkipped}
         displayTags={props.displayTags}
         displayTime={props.displayTime}
-        selectedUid={GetSelectedUid(props.selected)}
         handleClick={props.handleClick}
         envCtrlCallback={props.envCtrlCallback}
         url={props.url}
@@ -85,7 +104,7 @@ const Nav = (props) => {
         url={props.url}
       />
     );
-  } else if (!useTreeView && props.interactive) {
+  } else {
     const navEntries = GetInteractiveNavEntries(props.selected);
     return (
       <NavList
@@ -98,34 +117,12 @@ const Nav = (props) => {
         displaySkipped={true}
         displayTags={false}
         displayTime={props.displayTime}
-        selectedUid={GetSelectedUid(props.selected)}
         handleClick={props.handleClick}
         envCtrlCallback={props.envCtrlCallback}
         url={props.url}
       />
     );
   }
-};
-
-Nav.propTypes = {
-  /** Interactive mode flag */
-  interactive: PropTypes.bool,
-  /** Testplan report */
-  report: PropTypes.object,
-  /** Selected navigation entries. */
-  selected: PropTypes.arrayOf(PropTypes.object),
-  /** Function to handle saving the assertions found by the Nav */
-  saveAssertions: PropTypes.func,
-  /** Entity filter */
-  filter: PropTypes.string,
-  /** Flag to display tags on navbar */
-  displayTags: PropTypes.bool,
-  /** Flag to display execution time on navbar */
-  displayTime: PropTypes.bool,
-  /** Flag to display empty testcase on navbar */
-  displayEmpty: PropTypes.bool,
-
-  url: PropTypes.string,
 };
 
 export default Nav;

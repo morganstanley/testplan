@@ -14,16 +14,18 @@ describe("InteractiveNavList", () => {
       <NavList
         interactive={true}
         entries={entries}
-        breadcrumbLength={1}
         width={"28em"}
-        handleNavClick={() => undefined}
+        handleColumnResizing={() => undefined}
+        url="/interactive/:uid/:selection*"
         filter={null}
         displayEmpty={true}
+        displaySkipped={true}
         displayTags={false}
         displayTime={false}
-        handleClick={(e, action) => undefined}
-        envCtrlCallback={(e, action) => undefined}
-      />, { wrapper: MemoryRouter }
+        handleClick={() => undefined}
+        envCtrlCallback={() => undefined}
+      />,
+      { wrapper: MemoryRouter }
     );
     expect(renderedNavList.asFragment()).toMatchSnapshot();
   });

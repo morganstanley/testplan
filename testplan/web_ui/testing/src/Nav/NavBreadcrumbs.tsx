@@ -1,6 +1,5 @@
 import _ from "lodash";
 import React, { useEffect, useRef, useState } from "react";
-import PropTypes from "prop-types";
 import Avatar from "@material-ui/core/Avatar";
 import Button from "@material-ui/core/Button";
 import Grow from "@material-ui/core/Grow";
@@ -11,7 +10,6 @@ import MenuList from "@material-ui/core/MenuList";
 import ClickAwayListener from "@material-ui/core/ClickAwayListener";
 import { makeStyles } from "@material-ui/core/styles";
 import { useHistory } from "react-router-dom";
-import { generatePath } from "react-router";
 import { library } from "@fortawesome/fontawesome-svg-core";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faHome } from "@fortawesome/free-solid-svg-icons";
@@ -19,15 +17,17 @@ import {
   LIGHT_GREY,
   MEDIUM_GREY,
   BLACK,
-  STATUS,
-  RUNTIME_STATUS,
   CATEGORY_ICONS,
   STATUS_CATEGORY,
 } from "../Common/defaults";
 import { statusStyles } from "../Common/Styles";
-import { generateURLWithParameters } from "../Common/utils";
+import type { ReportItem } from "../Common/types";
 import { isReportLeaf } from "../Report/reportUtils";
-import { computeUnstableCount, computeFailedCount } from "./navUtils";
+import {
+  computeUnstableCount,
+  computeFailedCount,
+  getEntryUrl,
+} from "./navUtils";
 
 library.add(faHome);
 
@@ -136,9 +136,14 @@ const useStyles = makeStyles({
 /**
  * Render a horizontal menu of all the currently selected entries.
  */
-const NavBreadcrumbs = (props) => {
+const NavBreadcrumbs = (props: {
+  /** Nav breadcrumb entries to be displayed */
+  entries: ReportItem[];
+  url: string;
+  uidEncoder?: (uid: string) => string;
+}) => {
   const classes = useStyles();
-  const [nextOpenItem, setNextOpenItem] = useState(null);
+  const [nextOpenItem, setNextOpenItem] = useState<string | null>(null);
   const history = useHistory();
 
   let breadcrumbMenus;
@@ -151,13 +156,10 @@ const NavBreadcrumbs = (props) => {
           style={{ paddingLeft: "10px" }}
           onClick={() => {
             history.push(
-              generateURLWithParameters(
-                window.location,
-                generatePath(props.url, {
-                  uid: props.uidEncoder
-                    ? props.uidEncoder(props.entries[0].uids[0])
-                    : props.entries[0].uids[0],
-                })
+              getEntryUrl(
+                props.url,
+                props.entries[0].uids?.slice(0, 1),
+                props.uidEncoder
               )
             );
             setNextOpenItem(null);
@@ -174,10 +176,7 @@ const NavBreadcrumbs = (props) => {
     ];
     props.entries.forEach((entry, index, selected) => {
       breadcrumbMenus.push(
-        <li
-          key={`breadcrumbMenu${entry.category}${index}`}
-          className={classes.breadcrumbList}
-        >
+        <li key={`breadcrumbMenu${entry.category}${index}`}>
           <BreadcrumbMenu
             current={entry}
             key={entry.hash || entry.uid}
@@ -201,35 +200,46 @@ const NavBreadcrumbs = (props) => {
   );
 };
 
-const MenuEntry = (props) => {
+const MenuEntry = ({ entry }: { entry: ReportItem }) => {
   const classes = useStyles();
 
   return (
     <>
       <Avatar className={classes.avatar}>
-        {CATEGORY_ICONS[props.category]}
+        {entry.category && CATEGORY_ICONS[entry.category]}
       </Avatar>
-      <span className={`${classes[STATUS_CATEGORY[props.status]]} ${classes.breadcrumbName}`}>
-        {props.name}
+      <span
+        className={`${classes[STATUS_CATEGORY[entry.status]]} ${
+          classes.breadcrumbName
+        }`}
+      >
+        {entry.name}
       </span>
       &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-      <span className={classes.passed}>{props.counter.passed}</span>
+      <span className={classes.passed}>{entry.counter?.passed}</span>
       <span className={classes.unknown}>/</span>
       <span className={classes.unstable}>
-        {computeUnstableCount(props.counter)}
+        {computeUnstableCount(entry.counter)}
       </span>
       <span className={classes.unknown}>/</span>
       <span className={classes.failed}>
-        {computeFailedCount(props.counter)}
+        {computeFailedCount(entry.counter)}
       </span>
     </>
   );
 };
 
-const BreadcrumbMenu = (props) => {
+const BreadcrumbMenu = (props: {
+  current: ReportItem;
+  url: string;
+  uidEncoder?: (uid: string) => string;
+  isOpen: boolean;
+  handleNextOpenItem: (uid: string | null) => void;
+  nextSelectedUid: string | null;
+}) => {
   const [open, setOpen] = React.useState(false);
   const prevOpen = useRef(open);
-  const anchorRef = useRef(null);
+  const anchorRef = useRef<HTMLButtonElement>(null);
   const classes = useStyles();
   const history = useHistory();
 
@@ -237,15 +247,15 @@ const BreadcrumbMenu = (props) => {
     setOpen((prevOpen) => !prevOpen);
   };
 
-  const handleClose = (event) => {
-    if (anchorRef.current && anchorRef.current.contains(event.target)) {
+  const handleClose = (event: React.MouseEvent<Document>) => {
+    if (anchorRef.current?.contains(event.target as Node)) {
       return;
     }
     props.handleNextOpenItem(null);
     setOpen(false);
   };
 
-  const handleOnClickMenu = (url) => {
+  const handleOnClickMenu = (url: string) => {
     return () => {
       if (open) {
         history.push(url);
@@ -254,7 +264,7 @@ const BreadcrumbMenu = (props) => {
     };
   };
 
-  const handleOnClickItem = (url, uid) => {
+  const handleOnClickItem = (url: string, uid: string) => {
     return () => {
       history.push(url);
       props.handleNextOpenItem(uid);
@@ -264,7 +274,7 @@ const BreadcrumbMenu = (props) => {
 
   useEffect(() => {
     if (prevOpen.current === true && open === false) {
-      anchorRef.current.focus();
+      anchorRef.current?.focus();
     }
     prevOpen.current = open;
   }, [open]);
@@ -283,30 +293,24 @@ const BreadcrumbMenu = (props) => {
       aria-controls={open ? menuId : undefined}
       aria-haspopup="true"
       onClick={handleOnClickMenu(
-        generateURLWithParameters(
-          window.location,
-          generatePath(props.url, {
-            uid: props.uidEncoder
-              ? props.uidEncoder(props.current.uids[0])
-              : props.current.uids[0],
-            selection: props.uidEncoder
-              ? props.current.uids.slice(1).map(props.uidEncoder)
-              : props.current.uids.slice(1),
-          })
-        )
+        getEntryUrl(props.url, props.current.uids, props.uidEncoder)
       )}
       disableRipple={true}
       className={`${classes.breadcrumbMenu} ${classes.breadcrumbMenuButton} ${
         classes[STATUS_CATEGORY[props.current.status]]
       }`}
     >
-      <MenuEntry {...props.current} />
+      <MenuEntry entry={props.current} />
     </Button>
   );
 
   let menuPopper = null;
 
-  if (!isReportLeaf(props.current) && props.current.entries) {
+  const options: ReportItem[] = isReportLeaf(props.current)
+    ? []
+    : props.current.entries;
+
+  if (!isReportLeaf(props.current)) {
     menuPopper = (
       <Popper
         open={open}
@@ -329,17 +333,11 @@ const BreadcrumbMenu = (props) => {
                   variant="selectedMenu"
                   id={menuId}
                 >
-                  {props.current.entries.map((option) => {
-                    const toLink = generateURLWithParameters(
-                      window.location,
-                      generatePath(props.url, {
-                        uid: props.uidEncoder
-                          ? props.uidEncoder(option.uids[0])
-                          : option.uids[0],
-                        selection: props.uidEncoder
-                          ? option.uids.slice(1).map(props.uidEncoder)
-                          : option.uids.slice(1),
-                      })
+                  {options.map((option) => {
+                    const toLink = getEntryUrl(
+                      props.url,
+                      option.uids,
+                      props.uidEncoder
                     );
                     return (
                       <MenuItem
@@ -350,10 +348,10 @@ const BreadcrumbMenu = (props) => {
                         style={
                           props.nextSelectedUid === option.uid
                             ? { backgroundColor: MEDIUM_GREY }
-                            : null
+                            : undefined
                         }
                       >
-                        <MenuEntry {...option} />
+                        <MenuEntry entry={option} />
                       </MenuItem>
                     );
                   })}
@@ -372,26 +370,6 @@ const BreadcrumbMenu = (props) => {
       {menuPopper}
     </>
   );
-};
-
-NavBreadcrumbs.propTypes = {
-  /** Nav breadcrumb entries to be displayed */
-  entries: PropTypes.arrayOf(
-    PropTypes.shape({
-      uid: PropTypes.string,
-      name: PropTypes.string,
-      description: PropTypes.string,
-      status: PropTypes.oneOf(STATUS),
-      runtime_status: PropTypes.oneOf(RUNTIME_STATUS),
-      counter: PropTypes.shape({
-        passed: PropTypes.number,
-        failed: PropTypes.number,
-      }),
-    })
-  ),
-  report: PropTypes.object,
-  /** Function to handle Nav entries being clicked (selected) */
-  handleNavClick: PropTypes.func,
 };
 
 export default NavBreadcrumbs;

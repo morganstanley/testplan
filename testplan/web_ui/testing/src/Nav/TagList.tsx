@@ -1,28 +1,22 @@
 import React, { Component } from "react";
-import PropTypes from "prop-types";
 import { Badge } from "reactstrap";
 import { StyleSheet, css } from "aphrodite";
 import { NAV_DEFAULT_COLOR } from "../Common/defaults";
+import type { Tags } from "../Common/types";
 
-class TagList extends Component {
+class TagList extends Component<{ entryName: string; tags: Tags }> {
   render() {
-    let tags = Object.assign({}, this.props.tags);
+    const { simple = [], ...tags } = this.props.tags;
 
-    const labels = [];
-    if (tags.simple) {
-      for (let tag of tags.simple) {
-        labels.push(
-          <Badge
-            key={this.props.entryName + tag}
-            className={css(styles.tags)}
-            color="primary"
-          >
-            {tag}
-          </Badge>
-        );
-      }
-      delete tags.simple;
-    }
+    const labels = simple.map((tag) => (
+      <Badge
+        key={this.props.entryName + tag}
+        className={css(styles.tags)}
+        color="primary"
+      >
+        {tag}
+      </Badge>
+    ));
 
     for (let tagKey in tags) {
       for (let tagValue of tags[tagKey]) {
@@ -41,11 +35,6 @@ class TagList extends Component {
     return <div className="tagList">{labels}</div>;
   }
 }
-
-TagList.propTypes = {
-  entryName: PropTypes.string,
-  tags: PropTypes.object,
-};
 
 const styles = StyleSheet.create({
   tags: {

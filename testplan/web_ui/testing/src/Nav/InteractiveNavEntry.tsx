@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from "react";
-import PropTypes from "prop-types";
+import React, { useState, useEffect, type MouseEvent } from "react";
 import { Badge } from "reactstrap";
 import { css } from "aphrodite";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -15,18 +14,31 @@ import { useAtom, useAtomValue } from "jotai";
 
 import {
   CATEGORY_ICONS,
-  ENTRY_TYPES,
-  STATUS,
   STATUS_CATEGORY,
-  RUNTIME_STATUS,
   ENV_STATUSES,
-  NAV_ENTRY_ACTIONS,
   NAV_ENTRY_TOOLTIPS,
 } from "../Common/defaults";
 import { navStyles } from "../Common/Styles";
+import type { EnvStatus, NavAction, RuntimeStatus } from "../Common/types";
+import type { NavEntryProps } from "./NavEntry";
 import { generateNavTimeInfo, GetStatusIcon } from "./navUtils";
-import { pendingEnvRequestAtom } from "../Report/InteractiveReport";
+import { pendingEnvRequestAtom } from "../Common/context";
+import type { PendingEnvRequest } from "../Common/context";
 import { showStatusIconsPreference } from "../UserSettings/UserSettings";
+
+type RunHandler = (event: MouseEvent, action: RuntimeStatus) => void;
+
+type EnvHandler = (event: MouseEvent, action: "start" | "stop") => void;
+
+interface InteractiveNavEntryProps extends NavEntryProps {
+  runtime_status?: RuntimeStatus | null;
+  envStatus?: EnvStatus | null;
+  handleClick: RunHandler;
+  envCtrlCallback: EnvHandler;
+  /** Setup or teardown entry, cannot be run */
+  suiteRelated?: boolean;
+  action?: NavAction;
+}
 
 /**
  * Display interactive NavEntry information:
@@ -36,11 +48,11 @@ import { showStatusIconsPreference } from "../UserSettings/UserSettings";
  *   * Interactive status icon
  *   * Environment status icon (if required)
  */
-const InteractiveNavEntry = (props) => {
+const InteractiveNavEntry = (props: InteractiveNavEntryProps) => {
   const [pendingEnvRequest, setPendingEnvRequest] = useAtom(
     pendingEnvRequestAtom
   );
-  const badgeStyle = `${STATUS_CATEGORY[props.status]}Badge`;
+  const badgeStyle = `${STATUS_CATEGORY[props.status]}Badge` as const;
   const statusIcon = getStatusIcon(
     props.runtime_status,
     props.envStatus,
@@ -54,7 +66,7 @@ const InteractiveNavEntry = (props) => {
     props.envStatus,
     props.envCtrlCallback,
     pendingEnvRequest,
-    setPendingEnvRequest,
+    setPendingEnvRequest
   );
   const resetReportIcon = getResetReportIcon(
     props.runtime_status,
@@ -63,13 +75,14 @@ const InteractiveNavEntry = (props) => {
     props.type
   );
 
-  const navTimeInfo =  
-    props.displayTime ? generateNavTimeInfo(
-      props.setupTime,
-      props.teardownTime,
-      props.executionTime,
-    ) : null;
-  
+  const navTimeInfo = props.displayTime
+    ? generateNavTimeInfo(
+        props.setupTime,
+        props.teardownTime,
+        props.executionTime
+      )
+    : null;
+
   const statusIcon2 = useAtomValue(showStatusIconsPreference)
     ? GetStatusIcon(props.status)
     : null;
@@ -87,30 +100,32 @@ const InteractiveNavEntry = (props) => {
         title={props.type}
         pill
       >
-        {CATEGORY_ICONS[props.type]}
+        {props.type && CATEGORY_ICONS[props.type]}
       </Badge>
       <div
-        className={
-          css(navStyles.entryName, navStyles[STATUS_CATEGORY[props.status]])
-        }
+        className={css(
+          navStyles.entryName,
+          navStyles[STATUS_CATEGORY[props.status]]
+        )}
         title={props.description || props.name}
       >
         {statusIcon2}
         {props.name}
       </div>
       <div className={css(navStyles.entryIcons)}>
-        <span className={
-          css(
+        <span
+          className={css(
             navStyles.entryIcon,
             navStyles[STATUS_CATEGORY[props.status]],
-            navStyles.navTime,
-          )
-        }>
+            navStyles.navTime
+          )}
+        >
           {navTimeInfo}
         </span>
-        <span className={
-          css(navStyles.entryIcon)
-        } title={NAV_ENTRY_TOOLTIPS.testcaseCounter}>
+        <span
+          className={css(navStyles.entryIcon)}
+          title={NAV_ENTRY_TOOLTIPS.testcaseCounter}
+        >
           <span className={css(navStyles.passed)}>{props.caseCountPassed}</span>
           /
           <span className={css(navStyles.unstable)}>
@@ -143,27 +158,29 @@ const InteractiveNavEntry = (props) => {
  *   required. So we do not render buttons to control them.
  */
 const getStatusIcon = (
-  entryStatus,
-  envStatus,
-  handleClick,
-  suiteRelated,
-  action,
-  pendingEnvRequest,
+  entryStatus: RuntimeStatus | null | undefined,
+  envStatus: EnvStatus | null | undefined,
+  handleClick: RunHandler,
+  suiteRelated: boolean | undefined,
+  action: NavAction | undefined,
+  pendingEnvRequest: PendingEnvRequest
 ) => {
   if (suiteRelated) {
     return null;
   }
 
-  const disabled = envStatusChanging(envStatus) || action === "prohibit"
-    || envStatusChanging(pendingEnvRequest);
+  const disabled =
+    envStatusChanging(envStatus) ||
+    action === "prohibit" ||
+    envStatusChanging(pendingEnvRequest);
   switch (entryStatus) {
     case "ready":
       return (
         <FontAwesomeIcon
           className={
             disabled
-            ? css(navStyles.inactiveEntryButton)
-            : css(navStyles.entryButton)
+              ? css(navStyles.inactiveEntryButton)
+              : css(navStyles.entryButton)
           }
           icon={faPlay}
           title="Run tests"
@@ -211,8 +228,8 @@ const getStatusIcon = (
         <FontAwesomeIcon
           className={
             disabled
-            ? css(navStyles.inactiveEntryButton)
-            : css(navStyles.entryButton)
+              ? css(navStyles.inactiveEntryButton)
+              : css(navStyles.entryButton)
           }
           icon={faRedo}
           title="Run tests"
@@ -227,8 +244,8 @@ const getStatusIcon = (
         <FontAwesomeIcon
           className={
             disabled
-            ? css(navStyles.inactiveEntryButton)
-            : css(navStyles.entryButton)
+              ? css(navStyles.inactiveEntryButton)
+              : css(navStyles.entryButton)
           }
           icon={faRedo}
           title="Run tests"
@@ -246,70 +263,68 @@ const getStatusIcon = (
 /**
  * Pulsing icon for a changing environment.
  */
-function StartingStoppingIcon({ starting }) {
-    const [isPulsating, setIsPulsating] = useState(!starting);
+function StartingStoppingIcon({ starting }: { starting: boolean }) {
+  const [isPulsating, setIsPulsating] = useState(!starting);
 
-    useEffect(() => {
-        const interval = setInterval(() => {
-            setIsPulsating((prevState) => !prevState);
-        }, 500);
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setIsPulsating((prevState) => !prevState);
+    }, 500);
 
-        return () => {
-            clearInterval(interval);
-        };
-    }, []);
+    return () => {
+      clearInterval(interval);
+    };
+  }, []);
 
-    return (
-        <FontAwesomeIcon
-            className={
-                css(
-                    navStyles.inactiveEntryButton,
-                    navStyles.environmentToggle,
-                    navStyles.busyEnvironmentToggle,
-                )
-            }
-            icon={starting ? faToggleOn : faToggleOff}
-            title={
-              starting ? "Environment starting..." : "Environment stopping..."
-            }
-            onClick={ignoreClickEvent}
-            opacity={isPulsating ? 0.5 : 1}
-        />
-    );
-};
+  return (
+    <FontAwesomeIcon
+      className={css(
+        navStyles.inactiveEntryButton,
+        navStyles.environmentToggle,
+        navStyles.busyEnvironmentToggle
+      )}
+      icon={starting ? faToggleOn : faToggleOff}
+      title={starting ? "Environment starting..." : "Environment stopping..."}
+      onClick={ignoreClickEvent}
+      opacity={isPulsating ? 0.5 : 1}
+    />
+  );
+}
 
 /**
  * Returns the environment control component for entries that own an
  * environment. Returns null for entries that do not have an environment.
  */
 const getEnvStatusIcon = (
-    entryStatus,
-    envStatus,
-    envCtrlCallback,
-    pendingEnvRequest,
-    setPendingEnvRequest,
-  ) => {
-  let disabled = testInProgress(entryStatus)
-    || envStatusChanging(pendingEnvRequest);
+  entryStatus: RuntimeStatus | null | undefined,
+  envStatus: EnvStatus | null | undefined,
+  envCtrlCallback: EnvHandler,
+  pendingEnvRequest: PendingEnvRequest,
+  setPendingEnvRequest: (request: PendingEnvRequest) => void
+) => {
+  let disabled =
+    testInProgress(entryStatus) || envStatusChanging(pendingEnvRequest);
   switch (envStatus) {
     case ENV_STATUSES.stopped:
       if (pendingEnvRequest === ENV_STATUSES.stopping) {
         setPendingEnvRequest("");
-      };
+      }
       return (
         <FontAwesomeIcon
           className={
-            disabled ?
-            css(navStyles.inactiveEntryButton, navStyles.environmentToggle) :
-            css(navStyles.entryButton, navStyles.environmentToggle)
+            disabled
+              ? css(navStyles.inactiveEntryButton, navStyles.environmentToggle)
+              : css(navStyles.entryButton, navStyles.environmentToggle)
           }
           icon={faToggleOff}
           title={disabled ? "Pending action" : "Start environment"}
           onClick={
-            disabled ? ignoreClickEvent : (e) => {
-              setPendingEnvRequest(ENV_STATUSES.starting);
-              envCtrlCallback(e, "start");
-            }
+            disabled
+              ? ignoreClickEvent
+              : (e) => {
+                  setPendingEnvRequest(ENV_STATUSES.starting);
+                  envCtrlCallback(e, "start");
+                }
           }
         />
       );
@@ -317,7 +332,7 @@ const getEnvStatusIcon = (
     case ENV_STATUSES.stopping:
       if (pendingEnvRequest === ENV_STATUSES.stopping) {
         setPendingEnvRequest("");
-      };
+      }
       return <StartingStoppingIcon starting={false} />;
 
     case ENV_STATUSES.started:
@@ -325,21 +340,23 @@ const getEnvStatusIcon = (
       // temporary state and stucks in pending, hence checking here as well.
       if (pendingEnvRequest === ENV_STATUSES.starting) {
         setPendingEnvRequest("");
-      };
+      }
       return (
         <FontAwesomeIcon
           className={
-            disabled ?
-            css(navStyles.inactiveEntryButton, navStyles.environmentToggle) :
-            css(navStyles.entryButton, navStyles.environmentToggle)
+            disabled
+              ? css(navStyles.inactiveEntryButton, navStyles.environmentToggle)
+              : css(navStyles.entryButton, navStyles.environmentToggle)
           }
           icon={faToggleOn}
           title={disabled ? "Pending action" : "Stop environment"}
           onClick={
-            disabled ? ignoreClickEvent : (e) => {
-              setPendingEnvRequest(ENV_STATUSES.stopping);
-              envCtrlCallback(e, "stop");
-            }
+            disabled
+              ? ignoreClickEvent
+              : (e) => {
+                  setPendingEnvRequest(ENV_STATUSES.stopping);
+                  envCtrlCallback(e, "stop");
+                }
           }
         />
       );
@@ -347,7 +364,7 @@ const getEnvStatusIcon = (
     case ENV_STATUSES.starting:
       if (pendingEnvRequest === ENV_STATUSES.starting) {
         setPendingEnvRequest("");
-      };
+      }
       return <StartingStoppingIcon starting={true} />;
 
     default:
@@ -359,7 +376,12 @@ const getEnvStatusIcon = (
  * Returns the report reset component for entries that represent test
  * instance. Returns null for suite entries and case entries.
  */
-const getResetReportIcon = (entryStatus, envStatus, handleClick, entryType) => {
+const getResetReportIcon = (
+  entryStatus: RuntimeStatus | null | undefined,
+  envStatus: EnvStatus | null | undefined,
+  handleClick: RunHandler,
+  entryType?: string
+) => {
   if (isTestInstance(entryType)) {
     const disabled =
       envStatusChanging(envStatus) || testInProgress(entryStatus);
@@ -367,8 +389,8 @@ const getResetReportIcon = (entryStatus, envStatus, handleClick, entryType) => {
       <FontAwesomeIcon
         className={
           disabled
-          ? css(navStyles.inactiveEntryButton)
-          : css(navStyles.entryButton)
+            ? css(navStyles.inactiveEntryButton)
+            : css(navStyles.entryButton)
         }
         icon={faFastBackward}
         title="Reset MultiTest environment and report"
@@ -385,8 +407,9 @@ const getResetReportIcon = (entryStatus, envStatus, handleClick, entryType) => {
 /**
  * Is entry the same level as a Multitest entry.
  */
-const isTestInstance = (entryType) => {
-  return entryType === "multitest" ||
+const isTestInstance = (entryType?: string) => {
+  return (
+    entryType === "multitest" ||
     entryType === "unittest" ||
     entryType === "gtest" ||
     entryType === "cppunit" ||
@@ -396,22 +419,22 @@ const isTestInstance = (entryType) => {
     entryType === "pyunit" ||
     entryType === "qunit" ||
     entryType === "junit"
-    ? true
-    : false;
+  );
 };
 
 /**
  * Is environment in the process of starting or stopping.
  */
-const envStatusChanging = (envStatus) => {
-  return envStatus === ENV_STATUSES.starting
-    || envStatus === ENV_STATUSES.stopping;
+const envStatusChanging = (envStatus?: PendingEnvRequest | null) => {
+  return (
+    envStatus === ENV_STATUSES.starting || envStatus === ENV_STATUSES.stopping
+  );
 };
 
 /**
  * Is test already working and the client needs to wait for the result.
  */
-const testInProgress = (entryStatus) => {
+const testInProgress = (entryStatus?: RuntimeStatus | null) => {
   return (
     entryStatus === "running" ||
     entryStatus === "resetting" ||
@@ -422,33 +445,9 @@ const testInProgress = (entryStatus) => {
 /**
  * Button on interactive Nav entry is disabled and no response to clicking.
  */
-const ignoreClickEvent = (e) => {
+const ignoreClickEvent = (e: MouseEvent) => {
   e.preventDefault();
   e.stopPropagation();
-};
-
-InteractiveNavEntry.propTypes = {
-  /** Entry name */
-  name: PropTypes.string,
-  /** Entry description */
-  description: PropTypes.string,
-  /** Entry status */
-  status: PropTypes.oneOf(STATUS),
-  runtime_status: PropTypes.oneOf(RUNTIME_STATUS),
-  /** Entry action */
-  action: PropTypes.oneOf(NAV_ENTRY_ACTIONS),
-  /** Entry type */
-  type: PropTypes.oneOf(ENTRY_TYPES),
-  /** Number of passing testcases entry has */
-  caseCountPassed: PropTypes.number,
-  /** Number of unstable (xpass + xfail + skipped) testcases entry has */
-  caseCountUnstable: PropTypes.number,
-  /** Number of failing testcases entry has */
-  caseCountFailed: PropTypes.number,
-  /** Execution time measured in seconds */
-  executionTime: PropTypes.number,
-  /** If to display execution time */
-  displayTime: PropTypes.bool,
 };
 
 export default InteractiveNavEntry;

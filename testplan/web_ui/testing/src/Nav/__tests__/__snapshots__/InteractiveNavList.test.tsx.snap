@@ -12,9 +12,8 @@ exports[`InteractiveNavList > renders and matches snapshot 1`] = `
         class="buttonList_mjw45f list-group"
       >
         <a
-          aria-current="page"
-          class="navButton_1x055n9-o_O-navButtonInteract_kaw7x9-o_O-unselectable_16maxrd list-group-item-action list-group-item navButton_1x055n9-o_O-navButtonInteract_kaw7x9-o_O-unselectable_16maxrd-o_O-navButtonInteractFocus_ty7675"
-          href="/"
+          class="navButton_1x055n9-o_O-navButtonInteract_kaw7x9-o_O-unselectable_16maxrd list-group-item-action list-group-item"
+          href="/interactive/X2Rldg/YmJi"
           tabindex="1"
         >
           <div

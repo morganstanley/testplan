@@ -6,21 +6,25 @@ import { LIGHT_GREY, MIN_COLUMN_WIDTH } from "../Common/defaults";
  * Vertical column for navigation bar.
  */
 
-class Column extends Component {
-  constructor(props) {
+interface ColumnProps {
+  width: string;
+  handleColumnResizing: (width: string) => void;
+}
+
+class Column extends Component<ColumnProps> {
+  constructor(props: ColumnProps) {
     super(props);
     this.mouseDown = this.mouseDown.bind(this);
     this.mouseMove = this.mouseMove.bind(this);
     this.mouseUp = this.mouseUp.bind(this);
   }
 
-  mouseDown(e) {
+  mouseDown() {
     document.addEventListener("mousemove", this.mouseMove, false);
     document.addEventListener("mouseup", this.mouseUp, false);
   }
 
-  mouseMove(e) {
-    let event = e || window.event;
+  mouseMove(event: MouseEvent) {
     event.stopPropagation();
     if (event.clientX < MIN_COLUMN_WIDTH) {
       return;
@@ -29,7 +33,7 @@ class Column extends Component {
     }
   }
 
-  mouseUp(e) {
+  mouseUp() {
     document.removeEventListener("mousemove", this.mouseMove);
     document.removeEventListener("mouseup", this.mouseUp);
   }

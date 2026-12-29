@@ -24,13 +24,14 @@ describe.each([
         selected={[report]}
         url="/interactive/:uid/:selection*"
         filter={null}
-        displayEmpty={true}
         displayTags={false}
         displayTime={false}
-        handleNavClick={vi.fn()}
+        navListWidth="20em"
+        handleColumnResizing={vi.fn()}
         handleClick={vi.fn()}
         envCtrlCallback={vi.fn()}
-      />, { wrapper: MemoryRouter }
+      />,
+      { wrapper: MemoryRouter }
     );
     expect(renderedNav.asFragment()).toMatchSnapshot();
   });

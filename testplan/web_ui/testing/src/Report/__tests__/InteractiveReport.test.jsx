@@ -14,10 +14,8 @@ import MockAdapter from "axios-mock-adapter";
 import base64url from "base64url";
 import { getDefaultStore } from "jotai";
 
-import {
-  InteractiveReportComponent,
-  pendingEnvRequestAtom,
-} from "../InteractiveReport";
+import { InteractiveReportComponent } from "../InteractiveReport";
+import { pendingEnvRequestAtom } from "../../Common/context";
 import { visibleText } from "../../Common/testUtils";
 import { useTreeViewPreference } from "../../UserSettings/UserSettings";
 

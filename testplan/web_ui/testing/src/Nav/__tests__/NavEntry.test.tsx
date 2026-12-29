@@ -1,4 +1,4 @@
-import React from "react";
+import React, { type ComponentProps } from "react";
 import { render } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { StyleSheetTestUtils } from "aphrodite";
@@ -7,7 +7,7 @@ import { getDefaultStore } from "jotai";
 import NavEntry from "../NavEntry";
 import { showStatusIconsPreference } from "../../UserSettings/UserSettings";
 
-function defaultProps() {
+function defaultProps(): ComponentProps<typeof NavEntry> {
   return {
     name: "entry name",
     description: "entry description",
@@ -37,19 +37,19 @@ describe("NavEntry", () => {
   });
 
   it('when prop status="failed" name div and Badge have correct styles', () => {
-    const failProps = { ...props, status: "failed" };
+    const failProps: typeof props = { ...props, status: "failed" };
     const { asFragment } = render(<NavEntry {...failProps} />);
     expect(asFragment()).toMatchSnapshot();
   });
 
   it('when prop status="xfail" name div and Badge have correct styles', () => {
-    const failProps = { ...props, status: "xfail" };
+    const failProps: typeof props = { ...props, status: "xfail" };
     const { asFragment } = render(<NavEntry {...failProps} />);
     expect(asFragment()).toMatchSnapshot();
   });
 
   it("renders the unstable counter when caseCountUnstable is non-zero", () => {
-    const unstableProps = {
+    const unstableProps: typeof props = {
       ...props,
       status: "xfail",
       caseCountPassed: 4,

@@ -6,7 +6,7 @@ exports[`Nav with List > renders and matches snapshot 1`] = `
     style="display: flex;"
   >
     <div
-      class="column_8bpvrn-o_O-leftColumn_3hmsj"
+      class="column_8bpvrn-o_O-leftColumn_1c7wfp"
     >
       <ul
         class="buttonList_mjw45f list-group"
@@ -134,7 +134,7 @@ exports[`Nav with TreeView > renders and matches snapshot 1`] = `
     style="display: flex;"
   >
     <div
-      class="column_8bpvrn-o_O-leftColumn_3hmsj"
+      class="column_8bpvrn-o_O-leftColumn_1c7wfp"
     >
       <ul
         aria-multiselectable="false"

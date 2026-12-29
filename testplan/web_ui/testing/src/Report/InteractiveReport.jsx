@@ -10,7 +10,7 @@ import axios from "axios";
 import { Redirect } from "react-router-dom";
 import { generatePath } from "react-router";
 import base64url from "base64url";
-import { atom, useAtomValue } from "jotai";
+import { useAtomValue } from "jotai";
 import _ from "lodash";
 
 import BaseReport from "./BaseReport";
@@ -40,7 +40,11 @@ import { GetNavBreadcrumbs } from "../Nav/navUtils";
 import { encodeURIComponent2, parseToJson } from "../Common/utils";
 
 import { POLL_MS, CATEGORIES } from "../Common/defaults";
-import { AssertionContext, defaultAssertionStatus } from "../Common/context";
+import {
+  AssertionContext,
+  defaultAssertionStatus,
+  pendingEnvRequestAtom,
+} from "../Common/context";
 import { ErrorBoundary } from "../Common/ErrorBoundary";
 import {
   displayTimeInfoPreference,
@@ -48,7 +52,6 @@ import {
 } from "../UserSettings/UserSettings";
 
 const api_prefix = "/api/v1/interactive";
-const pendingEnvRequestAtom = atom("");
 
 /**
  * Interactive report viewer. As opposed to a batch report, an interactive
@@ -795,4 +798,3 @@ const styles = StyleSheet.create({
 
 export default InteractiveReport;
 export { InteractiveReportComponent };
-export { pendingEnvRequestAtom };

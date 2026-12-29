@@ -1,5 +1,4 @@
 import React, { useContext, useEffect } from "react";
-import PropTypes from "prop-types";
 import _ from "lodash";
 import base64url from "base64url";
 import TreeView from "@material-ui/lab/TreeView";
@@ -14,38 +13,54 @@ import {
   applyAllFilters,
   computeUnstableCount,
   computeFailedCount,
+  getEntryUrl,
 } from "./navUtils";
-import {
-  STATUS,
-  MEDIUM_GREY,
-  RUNTIME_STATUS,
-  NAV_ENTRY_ACTIONS,
-} from "../Common/defaults";
-import { CATEGORIES } from "../Common/defaults";
-import { generatePath } from "react-router";
+import type { NavListProps } from "./navUtils";
+import type { ReportEntry, ReportItem, Status } from "../Common/types";
+import { CATEGORIES, MEDIUM_GREY } from "../Common/defaults";
 import { NavLink } from "react-router-dom";
 import TagList from "./TagList";
 import { makeStyles } from "@material-ui/core/styles";
-import { generateURLWithParameters, calcExecutionTime, calcElapsedTime } from "../Common/utils";
+import { calcExecutionTime, calcElapsedTime } from "../Common/utils";
 import { isReportLeaf } from "../Report/reportUtils";
 
-const SelectionContext = React.createContext(null);
+interface TreeViewProps extends NavListProps {
+  selected: ReportItem[];
+  /** Entry uid to be focused */
+  selectedUid: string | null;
+}
 
-const selectionToExpandIds = (selection) => {
-  if (selection.length < 2) {
-    return [];
-  }
-  const uids = _.nth(selection, -2).uids;
+interface TreeProps
+  extends Omit<
+    TreeViewProps,
+    "width" | "handleColumnResizing" | "selectedUid"
+  > {
+  doubleClickCallback: (nodeId: string) => void;
+}
+
+type NodeProps = Omit<TreeProps, "displayEmpty" | "displaySkipped"> & {
+  entry: ReportEntry;
+};
+
+const SelectionContext = React.createContext({
+  setSelectedElement: (element: Element | null) => {},
+  transitionFinishedCallback: () => {},
+});
+
+const selectionToExpandIds = (selection: ReportItem[]) => {
+  const uids = selection.at(-2)?.uids || [];
   const expansion = _.map(uids, (value, i, c) =>
     _.join(c.slice(0, i + 1), "/")
   );
   return expansion;
 };
 
-const TreeViewNav = (props) => {
-  const [expanded, setExpanded] = React.useState(null);
-  const [lastSelection, setLastSelection] = React.useState([]);
-  const [selectedElement, setSelectedElement] = React.useState(null);
+const TreeViewNav = (props: TreeViewProps) => {
+  const [expanded, setExpanded] = React.useState<string[] | null>(null);
+  const [lastSelection, setLastSelection] = React.useState<ReportItem[]>([]);
+  const [selectedElement, setSelectedElement] = React.useState<Element | null>(
+    null
+  );
   const [transitionFinished, setTransitionFinished] = React.useState(true);
   const [hasInitialized, setHasInitialized] = React.useState(false);
 
@@ -72,7 +87,7 @@ const TreeViewNav = (props) => {
     }
   }, [lastSelection, props.selected, expanded, selectedElement]);
 
-  const transitionFinishedCallback = (isAppearing) => {
+  const transitionFinishedCallback = () => {
     setTransitionFinished(true);
   };
 
@@ -83,16 +98,12 @@ const TreeViewNav = (props) => {
     }
   }, [selectedElement, transitionFinished, hasInitialized]);
 
-  const handleToggle = (event, nodeIds) => {
+  const handleToggle = (event: unknown, nodeIds: string[]) => {
     setExpanded(nodeIds);
   };
 
-  const handleDoubleClick = (nodeId) => {
-    if (expanded.includes(nodeId)) {
-      setExpanded(expanded.filter((id) => id !== nodeId));
-    } else {
-      setExpanded([...expanded, nodeId]);
-    }
+  const handleDoubleClick = (nodeId: string) => {
+    setExpanded(_.xor(expanded, [nodeId]));
   };
 
   return (
@@ -105,12 +116,10 @@ const TreeViewNav = (props) => {
           value={{ setSelectedElement, transitionFinishedCallback }}
         >
           <TreeView
-            selected={[
-              _.isEmpty(props.selected)
-                ? props.selectedUid
-                : props.selected[props.selected.length - 1].uids.join("/"),
-            ]}
-            expanded={expanded}
+            selected={
+              props.selected.at(-1)?.uids?.join("/") || props.selectedUid || ""
+            }
+            expanded={expanded || []}
             className={css(styles.treeView)}
             disableSelection={true}
             defaultCollapseIcon={<ExpandMoreIcon />}
@@ -144,51 +153,18 @@ const TreeViewNav = (props) => {
   );
 };
 
-TreeViewNav.propTypes = {
-  /** Nav list entries to be displayed */
-  entries: PropTypes.arrayOf(
-    PropTypes.shape({
-      uid: PropTypes.string,
-      name: PropTypes.string,
-      description: PropTypes.string,
-      status: PropTypes.oneOf(STATUS),
-      runtime_status: PropTypes.oneOf(RUNTIME_STATUS),
-      action: PropTypes.oneOf(NAV_ENTRY_ACTIONS),
-      counter: PropTypes.shape({
-        passed: PropTypes.number,
-        failed: PropTypes.number,
-      }),
-    })
-  ),
-  /** Function to handle Nav list resizing */
-  handleColumnResizing: PropTypes.func,
-  /** Entity filter */
-  filter: PropTypes.string,
-  /** Flag to display empty testcase on navbar */
-  displayEmpty: PropTypes.bool,
-  /** Flag to display skipped testcase on navbar */
-  displaySkipped: PropTypes.bool,
-  /** Flag to display tags on navbar */
-  displayTags: PropTypes.bool,
-  /** Flag to display execution time on navbar */
-  displayTime: PropTypes.bool,
-  /** Entry uid to be focused */
-  selectedUid: PropTypes.string,
-
-  url: PropTypes.string,
-};
-
 export default TreeViewNav;
 
-const Tree = (props) => {
-  let entries = filterEntries(
+const Tree = (props: TreeProps) => {
+  const entries = filterEntries(
     props.filter,
     props.entries,
     props.displayEmpty,
     props.displaySkipped
   );
-  return Array.isArray(entries)
-    ? entries.map((entry) => (
+  return (
+    <>
+      {entries.map((entry) => (
         <Node
           interactive={props.interactive}
           key={entry.uids ? entry.uids.join("/") : entry.hash || entry.uid}
@@ -203,11 +179,17 @@ const Tree = (props) => {
           envCtrlCallback={props.envCtrlCallback}
           selected={props.selected}
         />
-      ))
-    : null;
+      ))}
+    </>
+  );
 };
 
-const filterEntries = (filter, entries, displayEmpty, displaySkipped) => {
+const filterEntries = (
+  filter: Status[] | null,
+  entries: ReportEntry[],
+  displayEmpty: boolean,
+  displaySkipped: boolean
+): ReportEntry[] => {
   let filteredEntries = applyAllFilters(
     filter,
     entries,
@@ -219,9 +201,15 @@ const filterEntries = (filter, entries, displayEmpty, displaySkipped) => {
   );
 };
 
-const filterEntriesOfEntry = (entry, filter, displayEmpty, displaySkipped) => {
-  if (Array.isArray(entry.entries)) {
-    let tmp = {
+const filterEntriesOfEntry = (
+  entry: ReportEntry,
+  filter: Status[] | null,
+  displayEmpty: boolean,
+  displaySkipped: boolean
+): ReportEntry => {
+  if (!isReportLeaf(entry)) {
+    return {
+      ...entry,
       entries: filterEntries(
         filter,
         entry.entries,
@@ -229,28 +217,19 @@ const filterEntriesOfEntry = (entry, filter, displayEmpty, displaySkipped) => {
         displaySkipped
       ),
     };
-    return { ...entry, ...tmp };
   }
   return entry;
 };
 
-const Node = (props) => {
-  const ref = React.createRef();
+const Node = (props: NodeProps) => {
+  const ref = React.createRef<HTMLLIElement>();
   const { setSelectedElement, transitionFinishedCallback } =
     useContext(SelectionContext);
 
-  const urlUids = props.entry._originalUids || props.entry.uids;
-  let [reportuid, ...selectionuids] = !props.interactive
-    ? urlUids
-    : base64url
-    ? urlUids.map(base64url)
-    : urlUids;
-  const linkTo = generateURLWithParameters(
-    window.location,
-    generatePath(props.url, {
-      uid: reportuid,
-      selection: selectionuids,
-    })
+  const linkTo = getEntryUrl(
+    props.url,
+    props.entry._originalUids || props.entry.uids,
+    props.interactive ? base64url : undefined
   );
   const tags =
     props.displayTags && props.entry.tags ? (
@@ -262,12 +241,11 @@ const Node = (props) => {
     ? props.entry.uids.join("/")
     : props.entry.uid;
 
-  const isSelected = props.selected.at(-1).uid === props.entry.uid;
+  const isSelected = props.selected.at(-1)?.uid === props.entry.uid;
 
   useEffect(() => {
     if (isSelected) {
-      const element = ref.current.firstElementChild;
-      setSelectedElement(element);
+      setSelectedElement(ref.current?.firstElementChild ?? null);
     }
   });
 
@@ -306,13 +284,13 @@ const Node = (props) => {
         onEntered: transitionFinishedCallback,
       }}
     >
-      {isLeaf ? null : continueTreeBranch(props, props.entry)}
+      {continueTreeBranch(props, props.entry)}
     </TreeItem>
   );
 };
 
-const continueTreeBranch = (props, entry) => {
-  return Array.isArray(entry.entries)
+const continueTreeBranch = (props: NodeProps, entry: ReportEntry) => {
+  return !isReportLeaf(entry)
     ? entry.entries.map((entry) => (
         <Node
           interactive={props.interactive}
@@ -332,27 +310,29 @@ const continueTreeBranch = (props, entry) => {
     : null;
 };
 
-const createNavEntry = (props, entry) => {
+const createNavEntry = (props: NodeProps, entry: ReportEntry) => {
   if (props.interactive) {
     return (
       <InteractiveNavEntry
         key={entry.hash || entry.uid}
-        name={_.isEmpty(entry.part) ? entry.name : entry.uid}
+        name={!isReportLeaf(entry) && entry.part ? entry.uid : entry.name}
         description={entry.description}
         status={entry.status}
         runtime_status={entry.runtime_status}
         envStatus={entry.env_status}
         type={entry.category}
-        caseCountPassed={entry.counter.passed}
+        caseCountPassed={entry.counter?.passed}
         caseCountUnstable={computeUnstableCount(entry.counter)}
         caseCountFailed={computeFailedCount(entry.counter)}
-        handleClick={(e, action) => props.handleClick(e, entry, action)}
-        envCtrlCallback={(e, action) => props.envCtrlCallback(e, entry, action)}
+        handleClick={(e, action) => props.handleClick?.(e, entry, action)}
+        envCtrlCallback={(e, action) =>
+          props.envCtrlCallback?.(e, entry, action)
+        }
         suiteRelated={entry.category === CATEGORIES.synthesized}
         action={entry.action}
         executionTime={calcExecutionTime(entry)}
-        setupTime={calcElapsedTime(entry?.timer?.setup)}
-        teardownTime={calcElapsedTime(entry?.timer?.teardown)}
+        setupTime={calcElapsedTime(entry.timer?.setup)}
+        teardownTime={calcElapsedTime(entry.timer?.teardown)}
         displayTime={props.displayTime}
       />
     );
@@ -363,12 +343,12 @@ const createNavEntry = (props, entry) => {
         description={entry.description}
         status={entry.status}
         type={entry.category}
-        caseCountPassed={entry.counter.passed}
+        caseCountPassed={entry.counter?.passed}
         caseCountUnstable={computeUnstableCount(entry.counter)}
         caseCountFailed={computeFailedCount(entry.counter)}
         executionTime={calcExecutionTime(entry)}
-        setupTime={calcElapsedTime(entry?.timer?.setup)}
-        teardownTime={calcElapsedTime(entry?.timer?.teardown)}
+        setupTime={calcElapsedTime(entry.timer?.setup)}
+        teardownTime={calcElapsedTime(entry.timer?.teardown)}
         displayTime={props.displayTime}
       />
     );
@@ -395,7 +375,6 @@ const getTreeViewStyles = makeStyles({
     },
     "&.Mui-selected > .MuiTreeItem-content .MuiTreeItem-label:hover, .MuiTreeItem-root.Mui-selected:focus > .MuiTreeItem-content .MuiTreeItem-label":
       {
-         
         backgroundColor: MEDIUM_GREY,
       },
   },
