@@ -11,8 +11,8 @@ function CodeComponent({ node, inline, className, children, ...props }) {
   return highlight ? (
     <SyntaxHighlighter
       language={match[1]}
-      {...SyntacHighlighterSettings}
       {...props}
+      {...SyntacHighlighterSettings}
     >
       {String(children).replace(/\n$/, "")}
     </SyntaxHighlighter>

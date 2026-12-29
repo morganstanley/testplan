@@ -7,7 +7,7 @@ const XMLCheckAssertion = ({ assertion }) => {
   return (
     <>
       <div>
-        <strong className={css(styles.titl)}>Expected XPath:</strong>
+        <strong className={css(styles.title)}>Expected XPath:</strong>
         <span>{xpath}</span>
       </div>
       <pre className={css(styles.inputText)}>{xml.replace(/ {12}/g, "")}</pre>

@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
     textAlign: "right",
     whiteSpace: "pre-wrap",
     fontFamily: "monospace",
-    opacity: "80%",
+    opacity: 0.8,
     lineHeight: "0.8rem",
   },
 

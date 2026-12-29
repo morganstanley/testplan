@@ -76,11 +76,8 @@ function TextAttachment(props) {
 
   const errorHandler = (error) => {
     if (error.response) {
-      setError(
-        error.response.headers["content-type"] === "application/json"
-          ? error.response.data.message
-          : error.response.data
-      );
+      const { data } = error.response;
+      setError(typeof data === "object" ? data.message : data);
     } else {
       setError(error.message);
     }

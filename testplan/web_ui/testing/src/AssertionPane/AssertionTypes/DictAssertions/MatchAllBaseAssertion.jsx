@@ -60,7 +60,7 @@ export default function MatchAllBaseAssertion(props) {
         inGroup: true,
       };
 
-      if (assertion.description.startsWith(description)) {
+      if (description && assertion.description.startsWith(description)) {
         assertion.description =
           assertion.description.slice(description.length + 1);
       }
