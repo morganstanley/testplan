@@ -26,7 +26,7 @@ export default function PlotlyAssertion(props) {
         setPlotlyData(response.data);
       })
       .catch((error) => {
-        setErrorInfo(error);
+        setErrorInfo(error.message);
       });
   }, [dataUrl]);
 
@@ -40,7 +40,7 @@ export default function PlotlyAssertion(props) {
       />
     );
   } else if (errorInfo) {
-    return <span style={{ color: { RED } }}>{errorInfo}</span>;
+    return <span style={{ color: RED }}>{errorInfo}</span>;
   } else {
     return (
       <div>
@@ -50,7 +50,7 @@ export default function PlotlyAssertion(props) {
   }
 }
 
-PlotlyAssertion.prototype = {
+PlotlyAssertion.propTypes = {
   /** Assertion being rendered */
   assertion: PropTypes.object,
 };

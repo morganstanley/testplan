@@ -4,6 +4,7 @@ import axios from "axios";
 import MockAdapter from "axios-mock-adapter";
 
 import PlotlyAssertion from "../PlotlyAssertion";
+import { RED } from "../../../Common/defaults";
 
 function defaultProps() {
   return {
@@ -38,6 +39,17 @@ describe("PlotlyAssertion", () => {
     expect(mock.history.get.map(({ url }) => url)).toEqual([
       `/api/v1/reports/123/attachments/${props.assertion.dst_path}`,
     ]);
+    mock.restore();
+  });
+
+  it("shows the error in red when loading fails", async () => {
+    const mock = new MockAdapter(axios);
+    mock.onAny().reply(404);
+    render(<PlotlyAssertion {...defaultProps()} reportUid="123" />);
+
+    expect(
+      await screen.findByText("Request failed with status code 404")
+    ).toHaveStyle({ color: RED });
     mock.restore();
   });
 });

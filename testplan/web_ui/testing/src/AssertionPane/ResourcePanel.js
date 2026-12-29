@@ -1107,7 +1107,7 @@ const ResourcePanel = ({ report }) => {
   let content = null;
 
   if (errorInfo) {
-    content = <div style={{ color: { RED } }}>{errorInfo}</div>;
+    content = <div style={{ color: RED }}>{errorInfo}</div>;
   } else if (_.isEmpty(resourceMeta)) {
     content = <div>Resource data was not collected for this test report.</div>;
   } else if (resourceMeta) {
