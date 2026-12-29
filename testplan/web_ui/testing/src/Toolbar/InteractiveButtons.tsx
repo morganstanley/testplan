@@ -1,7 +1,7 @@
 /**
  * Toolbar buttons used for the interactive report.
  */
-import React, { useState } from "react";
+import React, { useState, type Dispatch, type SetStateAction } from "react";
 import {
   NavItem,
   Modal,
@@ -37,7 +37,10 @@ const saveReportUrl = `/api/v1/interactive/report/export`;
  * If the reload action is currently in progress, display a spinning icon
  * instead.
  */
-export const ReloadButton = (props) => {
+export const ReloadButton = (props: {
+  reloading: boolean;
+  reloadCbk: () => void;
+}) => {
   if (props.reloading) {
     return (
       <NavItem key="reload-button">
@@ -75,7 +78,10 @@ export const ReloadButton = (props) => {
  * If the reset action is currently in progress, display an inactive icon
  * instead.
  */
-export const ResetButton = (props) => {
+export const ResetButton = (props: {
+  resetting: boolean;
+  resetStateCbk: () => void;
+}) => {
   if (props.resetting) {
     return (
       <NavItem key="reset-button">
@@ -112,7 +118,10 @@ export const ResetButton = (props) => {
  * If the abort action is currently in progress, display an inactive icon
  * instead.
  */
-export const AbortButton = (props) => {
+export const AbortButton = (props: {
+  aborting: boolean;
+  abortCbk: () => void;
+}) => {
   if (props.aborting) {
     return (
       <NavItem key="abort-button">
@@ -149,7 +158,11 @@ export const AbortButton = (props) => {
  * If the RunAll action is currently in progress, display an inactive icon
  * instead.
  */
-export const RunAllButton = (props) => {
+export const RunAllButton = (props: {
+  running: boolean;
+  runAllCbk: () => void;
+  filter?: string | null;
+}) => {
   if (props.running) {
     return (
       <NavItem key="runall-button">
@@ -165,12 +178,7 @@ export const RunAllButton = (props) => {
       </NavItem>
     );
   } else {
-    let title;
-    if (props.filter) {
-      title="Run filtered tests";
-    } else {
-      title="Run all tests";
-    }
+    const title = props.filter ? "Run filtered tests" : "Run all tests";
     return (
       <NavItem key="runall-button">
         <div className={css(styles.buttonsBar)}>
@@ -187,8 +195,24 @@ export const RunAllButton = (props) => {
   }
 };
 
-const getHistoryTable = (historyExporters) => {
-  if (Array.isArray(historyExporters) && historyExporters.length > 0) {
+interface ExportRecord {
+  uid: string;
+  name: string;
+  /** Seconds since epoch. */
+  time: number;
+  message: string;
+}
+
+interface ExporterState {
+  /** Undefined until loaded. */
+  available?: string[];
+  history: ExportRecord[];
+}
+
+type CheckedExporters = Record<string, boolean>;
+
+const getHistoryTable = (historyExporters: ExportRecord[]) => {
+  if (historyExporters.length > 0) {
     const resultList = historyExporters.map((item, i) => {
       let message;
       try {
@@ -199,7 +223,7 @@ const getHistoryTable = (historyExporters) => {
           </a>
         );
       } catch (_) {
-        if (item.message.split(".").pop().toLowerCase() === "pdf") {
+        if (item.message.split(".").pop()?.toLowerCase() === "pdf") {
           message = (
             <a
               href={`/api/v1/interactive/report/export/${item.uid}`}
@@ -238,11 +262,11 @@ const getHistoryTable = (historyExporters) => {
 };
 
 const ModalRender = (
-  exporterState,
-  modalState,
-  checkedExporters,
-  setCheckedExporters,
-  saveReport
+  exporterState: ExporterState,
+  modalState: { saveButtonDisable: boolean },
+  checkedExporters: CheckedExporters,
+  setCheckedExporters: Dispatch<SetStateAction<CheckedExporters>>,
+  saveReport: () => void
 ) => {
   if (exporterState.available === undefined) {
     return (
@@ -301,10 +325,12 @@ const ModalRender = (
   );
 };
 
-export const SaveButton = (props) => {
-  const [checkedExporters, setCheckedExporters] = useState({});
+export const SaveButton = () => {
+  const [checkedExporters, setCheckedExporters] = useState<CheckedExporters>(
+    {}
+  );
 
-  const [exporterState, setExporterState] = useState({
+  const [exporterState, setExporterState] = useState<ExporterState>({
     available: undefined,
     history: [],
   });

@@ -1,7 +1,8 @@
-import React from "react";
+import React, { type ComponentProps } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { COLUMN_WIDTH } from "../../Common/defaults";
+import { COLUMN_WIDTH, EXPAND_STATUS } from "../../Common/defaults";
 
+import type { Status } from "../../Common/types";
 import Toolbar from "../Toolbar";
 import {
   ReloadButton,
@@ -10,19 +11,23 @@ import {
   RunAllButton,
 } from "../InteractiveButtons";
 
-function defaultProps() {
+function defaultProps(): ComponentProps<typeof Toolbar> {
   return {
     status: "passed",
+    expandStatus: EXPAND_STATUS.DEFAULT,
+    updateExpandStatusFunc: vi.fn(),
+    updateFilterFunc: vi.fn(),
+    updateTagsDisplayFunc: vi.fn(),
     handleNavFilter: vi.fn(),
     filterBoxWidth: `${COLUMN_WIDTH}em`,
   };
 }
 
-const iconTitles = (container) =>
+const iconTitles = (container: HTMLElement) =>
   Array.from(container.querySelectorAll("title"), (t) => t.textContent);
 
 describe("Toolbar", () => {
-  let props;
+  let props: ComponentProps<typeof Toolbar>;
 
   beforeEach(() => {
     props = defaultProps();
@@ -33,12 +38,12 @@ describe("Toolbar", () => {
     expect(iconTitles(container)).toMatchSnapshot();
   });
 
-  it.each([
+  it.each<[Status, string]>([
     ["failed", "toolbarFailed"],
     ["unknown", "toolbarUnknown"],
   ])("uses the matching style when status is %s", (status, style) => {
     const { container } = render(<Toolbar {...props} status={status} />);
-    expect(container.querySelector(".navbar-collapse").className).toMatch(
+    expect(container.querySelector(".navbar-collapse")?.className).toMatch(
       new RegExp(`toolbar.+${style}`)
     );
   });

@@ -1,16 +1,25 @@
-import React from "react";
+import React, { type ComponentProps } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
+import type { TestplanReport } from "../../Common/types";
 import FilterBox from "../FilterBox";
 
 const EXTENDED_SEARCH = "Extended Search - Search by parameters";
 const PLACEHOLDER = "Search for tests, or tags...";
 
+const emptyReport = (uid: string): TestplanReport => ({
+  uid,
+  name: uid,
+  status: "passed",
+  timer: {},
+  entries: [],
+});
+
 describe("FilterBox", () => {
-  let props;
+  let props: ComponentProps<typeof FilterBox>;
 
   beforeEach(() => {
-    props = { width: "19.5em", handleNavFilter: vi.fn() };
+    props = { handleNavFilter: vi.fn() };
   });
 
   it("focuses the search input", () => {
@@ -34,7 +43,7 @@ describe("FilterBox", () => {
   it("closes and resets extended search when the report changes", () => {
     props.onExtendedSearchNavigate = vi.fn();
     const { rerender } = render(
-      <FilterBox {...props} report={{ uid: "old-report", entries: [] }} />
+      <FilterBox {...props} report={emptyReport("old-report")} />
     );
     fireEvent.click(screen.getByTitle(EXTENDED_SEARCH));
     fireEvent.change(screen.getByRole("combobox", { expanded: false }), {
@@ -42,9 +51,7 @@ describe("FilterBox", () => {
     });
     expect(screen.getByDisplayValue("case")).toBeInTheDocument();
 
-    rerender(
-      <FilterBox {...props} report={{ uid: "new-report", entries: [] }} />
-    );
+    rerender(<FilterBox {...props} report={emptyReport("new-report")} />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTitle(EXTENDED_SEARCH));
@@ -54,7 +61,7 @@ describe("FilterBox", () => {
 
   it("shows extended search when navigation is available", () => {
     props.onExtendedSearchNavigate = vi.fn();
-    render(<FilterBox {...props} report={{ uid: "report", entries: [] }} />);
+    render(<FilterBox {...props} report={emptyReport("report")} />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     fireEvent.click(screen.getByTitle(EXTENDED_SEARCH));
     expect(

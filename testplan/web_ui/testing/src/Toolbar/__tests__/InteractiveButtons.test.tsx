@@ -14,47 +14,47 @@ import {
 describe.each([
   {
     name: "ReloadButton",
-    Button: ReloadButton,
-    callback: "reloadCbk",
-    flag: "reloading",
+    button: (busy: boolean, onClick: () => void) => (
+      <ReloadButton reloading={busy} reloadCbk={onClick} />
+    ),
     title: "Reload code",
     busyTitle: "Reloading...",
   },
   {
     name: "ResetButton",
-    Button: ResetButton,
-    callback: "resetStateCbk",
-    flag: "resetting",
+    button: (busy: boolean, onClick: () => void) => (
+      <ResetButton resetting={busy} resetStateCbk={onClick} />
+    ),
     title: "Reset all MultiTest environments and reports",
     busyTitle: "Resetting...",
   },
   {
     name: "AbortButton",
-    Button: AbortButton,
-    callback: "abortCbk",
-    flag: "aborting",
+    button: (busy: boolean, onClick: () => void) => (
+      <AbortButton aborting={busy} abortCbk={onClick} />
+    ),
     title: "Abort Testplan",
     busyTitle: "Aborting...",
   },
   {
     name: "RunAllButton",
-    Button: RunAllButton,
-    callback: "runAllCbk",
-    flag: "running",
+    button: (busy: boolean, onClick: () => void) => (
+      <RunAllButton running={busy} runAllCbk={onClick} />
+    ),
     title: "Run all tests",
     busyTitle: "Running tests...",
   },
-])("$name", ({ Button, callback, flag, title, busyTitle }) => {
+])("$name", ({ button, title, busyTitle }) => {
   it("calls back when clicked", () => {
     const onClick = vi.fn();
-    render(<Button {...{ [callback]: onClick, [flag]: false }} />);
+    render(button(false, onClick));
     fireEvent.click(screen.getByTitle(title));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   it("ignores clicks while in progress", () => {
     const onClick = vi.fn();
-    render(<Button {...{ [callback]: onClick, [flag]: true }} />);
+    render(button(true, onClick));
     expect(screen.queryByTitle(title)).not.toBeInTheDocument();
     fireEvent.click(screen.getByTitle(busyTitle));
     expect(onClick).not.toHaveBeenCalled();

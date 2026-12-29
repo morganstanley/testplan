@@ -1,8 +1,13 @@
-import React, { useState } from "react";
+import React, { useState, type ComponentProps } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 
+import type {
+  ReportEntry,
+  ReportItem,
+  TestplanReport,
+} from "../../Common/types";
 import { filterEntries } from "../../Report/reportFilter";
-import { PropagateIndices } from "../../Report/reportUtils";
+import { PropagateIndices, isReportLeaf } from "../../Report/reportUtils";
 import ExtendedSearchDropdown, {
   collectTestcases,
   paramValueToken,
@@ -10,7 +15,9 @@ import ExtendedSearchDropdown, {
   applyParamFilters,
 } from "../ExtendedSearchDropdown";
 
-function defaultProps() {
+type Props = ComponentProps<typeof ExtendedSearchDropdown>;
+
+function defaultProps(): Props {
   return {
     report: {
       uid: "report-1",
@@ -36,7 +43,7 @@ function defaultProps() {
           ],
         },
       ],
-    },
+    } as unknown as TestplanReport,
     onNavigate: vi.fn(),
     onClose: vi.fn(),
     handleNavFilter: vi.fn(),
@@ -51,7 +58,10 @@ function defaultProps() {
   };
 }
 
-function parametrizedReport(version, testcaseEntries) {
+function parametrizedReport(
+  version: number,
+  testcaseEntries: Partial<ReportEntry>[]
+) {
   const reportUid = `report-v${version}`;
   return {
     version,
@@ -81,15 +91,15 @@ function parametrizedReport(version, testcaseEntries) {
         ],
       },
     ],
-  };
+  } as unknown as TestplanReport;
 }
 
 describe("ExtendedSearchDropdown", () => {
-  let props;
+  let props: Props;
 
   const Dropdown = () => {
     const [value, setValue] = useState(props.value);
-    const onStateChange = (patch) => {
+    const onStateChange: Props["onStateChange"] = (patch) => {
       props.onStateChange(patch);
       setValue((prev) => ({ ...prev, ...patch }));
     };
@@ -103,9 +113,9 @@ describe("ExtendedSearchDropdown", () => {
   };
   const renderDropdown = () => render(<Dropdown />).container;
   const input = () => screen.getByPlaceholderText(/^Type to search/);
-  const labels = (container) =>
+  const labels = (container: HTMLElement) =>
     Array.from(container.querySelectorAll("label"), (l) => l.textContent);
-  const options = (container) =>
+  const options = (container: HTMLElement) =>
     container.querySelectorAll('button[role="option"]');
   const results = () => screen.queryAllByTitle(/^Navigate to/);
 
@@ -291,9 +301,11 @@ describe("ExtendedSearchDropdown", () => {
         parametrization_kwargs: { quantity: 1000 },
       },
     ]);
-    props.report.entries[0].name = "MyTest - part(7/10)";
-    props.report.entries[0].definition_name = "MyTest";
-    props.report.entries[0].part = [7, 10];
+    Object.assign(props.report.entries[0], {
+      name: "MyTest - part(7/10)",
+      definition_name: "MyTest",
+      part: [7, 10],
+    });
     props.value.selectedTestcase = "test_order";
     props.value.searchText = "test_order";
 
@@ -351,7 +363,9 @@ describe("ExtendedSearchDropdown", () => {
   });
 
   it("uses full UID keys and exactly filters multitests sharing a prefix", () => {
-    props.report = parametrizedReport(4, [
+    const handleNavFilter = vi.fn<NonNullable<Props["handleNavFilter"]>>();
+    props.handleNavFilter = handleNavFilter;
+    const report = parametrizedReport(4, [
       {
         category: "testcase",
         name: "test_order 0",
@@ -359,42 +373,47 @@ describe("ExtendedSearchDropdown", () => {
         parametrization_kwargs: { quantity: 1000 },
       },
     ]);
-    const secondMultitest = JSON.parse(JSON.stringify(props.report.entries[0]));
+    const secondMultitest = JSON.parse(JSON.stringify(report.entries[0]));
     secondMultitest.name = "MyTest2";
     secondMultitest.uid = "mt2";
     secondMultitest.entries[0].entries[0].entries[0].uids[1] = "mt2";
-    props.report.entries.push(secondMultitest);
-    const addLogs = (entry) => {
+    report.entries.push(secondMultitest);
+    const addLogs = (entry: ReportItem) => {
       entry.logs = [];
       if (entry.category === "testcase") {
         entry.type = "TestCaseReport";
       }
-      (entry.entries || []).forEach(addLogs);
+      if (!isReportLeaf(entry)) {
+        entry.entries.forEach(addLogs);
+      }
     };
-    addLogs(props.report);
-    props.report = PropagateIndices(props.report);
+    addLogs(report);
+    props.report = PropagateIndices(report);
     props.value.selectedTestcase = "test_order";
     props.value.searchText = "test_order";
 
     renderDropdown();
     expect(results()).toHaveLength(2);
     results().forEach((item) => fireEvent.click(item));
-    expect(props.onNavigate.mock.calls).toEqual([
+    expect(vi.mocked(props.onNavigate).mock.calls).toEqual([
       [["report-v4", "mt1", "ts1", "test_order", "test_order__0"]],
       [["report-v4", "mt2", "ts1", "test_order", "test_order__0"]],
     ]);
 
-    const { filters } = props.handleNavFilter.mock.calls[0][0];
-    const filtered = filterEntries(props.report.entries, filters);
+    const { filters } = handleNavFilter.mock.calls[0][0];
+    const filtered = filterEntries(report.entries, filters || []);
 
     expect(filtered.map((entry) => entry.name)).toEqual(["MyTest"]);
   });
 });
 
 describe("ExtendedSearchDropdown helpers", () => {
+  const collect = (entries: unknown[] | null) =>
+    collectTestcases(entries as ReportEntry[] | null);
+
   describe("collectTestcases", () => {
     it.each([null, []])("returns an empty array for %p", (entries) => {
-      expect(collectTestcases(entries)).toEqual([]);
+      expect(collect(entries)).toEqual([]);
     });
 
     it("collects testcases from nested report structure", () => {
@@ -420,7 +439,7 @@ describe("ExtendedSearchDropdown helpers", () => {
         },
       ];
 
-      const result = collectTestcases(entries);
+      const result = collect(entries);
       expect(result).toHaveLength(1);
       expect(result[0].entry.name).toBe("case1");
       expect(result[0].testName).toBe("MyTest");
@@ -429,7 +448,7 @@ describe("ExtendedSearchDropdown helpers", () => {
     });
 
     it("groups testcases from all parts under the multitest definition", () => {
-      const makePart = (index) => ({
+      const makePart = (index: number) => ({
         category: "multitest",
         name: `MyTest - part(${index}/2)`,
         definition_name: "MyTest",
@@ -458,7 +477,7 @@ describe("ExtendedSearchDropdown helpers", () => {
         ],
       });
 
-      const result = collectTestcases([makePart(0), makePart(1)]);
+      const result = collect([makePart(0), makePart(1)]);
 
       expect(result.map((testcase) => testcase.testName)).toEqual([
         "MyTest",
@@ -487,7 +506,7 @@ describe("ExtendedSearchDropdown helpers", () => {
         },
       ];
 
-      const result = collectTestcases(entries);
+      const result = collect(entries);
 
       expect(result).toHaveLength(1);
       expect(result[0].entry.uid).toBe("tc1");
@@ -514,7 +533,7 @@ describe("ExtendedSearchDropdown helpers", () => {
         },
       ];
 
-      const result = collectTestcases(entries);
+      const result = collect(entries);
 
       expect(result).toHaveLength(2);
       expect(result[0].baseName).toBe("test_order");
@@ -535,7 +554,7 @@ describe("ExtendedSearchDropdown helpers", () => {
         },
       ];
 
-      expect(collectTestcases(entries)).toHaveLength(125000);
+      expect(collect(entries)).toHaveLength(125000);
     });
   });
 

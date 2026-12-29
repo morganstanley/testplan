@@ -1,5 +1,4 @@
-import React, { Component, createRef } from "react";
-import PropTypes from "prop-types";
+import React, { Component, createRef, type ReactNode } from "react";
 import { StyleSheet, css } from "aphrodite";
 import { DebounceInput } from "react-debounce-input";
 
@@ -12,24 +11,46 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import SearchFieldParser from "../Parser/SearchFieldParser";
 import ExtendedSearchDropdown from "./ExtendedSearchDropdown";
+import type { ExtendedSearch } from "./ExtendedSearchDropdown";
 import { RED } from "../Common/defaults";
+import type { TestplanReport } from "../Common/types";
+import type { NavFilter } from "../Report/reportFilter";
 import { Popover, PopoverHeader, PopoverBody, Table } from "reactstrap";
+
+interface FilterBoxProps {
+  /** Function to handle expressions entered into the Filter box */
+  handleNavFilter: (filter: NavFilter) => void;
+  filterText?: string | null;
+  /** Report object for extended search */
+  report?: TestplanReport | null;
+  /** Callback for extended search navigation, receives array of UIDs */
+  onExtendedSearchNavigate?: (uids: string[]) => void;
+}
+
+interface FilterBoxState {
+  parserError: string | null;
+  showHelp: boolean;
+  showExtendedSearch: boolean;
+  /** Kept while the dropdown is closed. */
+  extendedSearchState: ExtendedSearch;
+}
 
 /**
  * Filter box, enter filter expressions to filter entries from the Nav
  * component.
  */
-class FilterBox extends Component {
-  constructor(props) {
+class FilterBox extends Component<FilterBoxProps, FilterBoxState> {
+  inputField = createRef<HTMLDivElement>();
+  helpIcon = createRef<HTMLSpanElement>();
+  extendedSearchIcon = createRef<HTMLSpanElement>();
+  helpText: ReactNode;
+
+  constructor(props: FilterBoxProps) {
     super(props);
-    this.inputField = createRef();
-    this.helpIcon = createRef();
-    this.extendedSearchIcon = createRef();
     this.state = {
       parserError: null,
       showHelp: false,
       showExtendedSearch: false,
-      // Persist Extended Search selections across open/close
       extendedSearchState: {
         selectedTest: "",
         selectedTestsuite: "",
@@ -47,9 +68,9 @@ class FilterBox extends Component {
         <p>
           Just start typing in the search bar. The test items are filtered
           automatically. The current selection if available in the search are
-          maintained. All searches are <b>case insensitive</b>, except
-          for the regular expression search where case sensitivity is driven
-          by the expression itself.
+          maintained. All searches are <b>case insensitive</b>, except for the
+          regular expression search where case sensitivity is driven by the
+          expression itself.
         </p>
         <p>
           You can search by <b>free text</b>, then each word will be matched
@@ -69,9 +90,7 @@ class FilterBox extends Component {
   }
 
   componentDidMount() {
-    if (this.inputField.current) {
-      this.inputField.current.firstChild.focus();
-    }
+    this.inputField.current?.querySelector("input")?.focus();
   }
 
   toggleHelp() {
@@ -101,15 +120,13 @@ class FilterBox extends Component {
     });
   }
 
-  componentDidUpdate(prevProps) {
-    if (
-      prevProps.report?.uid !== this.props.report?.uid
-    ) {
+  componentDidUpdate(prevProps: FilterBoxProps) {
+    if (prevProps.report?.uid !== this.props.report?.uid) {
       this.resetExtendedSearchState();
     }
   }
 
-  updateExtendedSearchState(newState) {
+  updateExtendedSearchState(newState: Partial<ExtendedSearch>) {
     this.setState((prev) => ({
       extendedSearchState: {
         ...prev.extendedSearchState,
@@ -127,7 +144,7 @@ class FilterBox extends Component {
   }
 
   render() {
-    const supportsExtendedSearch = this.props.onExtendedSearchNavigate;
+    const { onExtendedSearchNavigate } = this.props;
 
     return (
       <div className={css(styles.searchBox)}>
@@ -138,7 +155,7 @@ class FilterBox extends Component {
           <DebounceInput
             className={css(styles.searchBoxInput, this.errorHighlight())}
             placeholder="Search for tests, or tags..."
-            value={this.props.filterText}
+            value={this.props.filterText ?? undefined}
             minLength={2}
             debounceTimeout={300}
             onChange={(event) => this.onFilterChange(event)}
@@ -171,7 +188,7 @@ class FilterBox extends Component {
             {this.helpText}
           </PopoverBody>
         </Popover>
-        {supportsExtendedSearch && (
+        {onExtendedSearchNavigate && (
           <span
             className={css(styles.searchBoxExtendedIcon)}
             onClick={this.toggleExtendedSearch}
@@ -184,10 +201,10 @@ class FilterBox extends Component {
             />
           </span>
         )}
-        {this.state.showExtendedSearch && supportsExtendedSearch && (
+        {this.state.showExtendedSearch && onExtendedSearchNavigate && (
           <ExtendedSearchDropdown
             report={this.props.report}
-            onNavigate={this.props.onExtendedSearchNavigate}
+            onNavigate={onExtendedSearchNavigate}
             onClose={this.closeExtendedSearch}
             handleNavFilter={this.props.handleNavFilter}
             value={this.state.extendedSearchState}
@@ -199,20 +216,22 @@ class FilterBox extends Component {
     );
   }
 
-  onFilterChange(e) {
+  onFilterChange(e: React.ChangeEvent<HTMLInputElement>) {
     try {
       const filters = SearchFieldParser.parse(e.target.value);
       this.setState({ parserError: null });
       this.props.handleNavFilter({ text: e.target.value, filters });
     } catch (error) {
-      this.setState({ parserError: error?.message || String(error) });
+      this.setState({
+        parserError: error instanceof Error ? error.message : String(error),
+      });
       console.log("Could not parse search string:", error);
       this.props.handleNavFilter({ text: e.target.value, filters: [] });
     }
   }
 
   operatorsTable() {
-    const descriptions = [
+    const descriptions: [ReactNode, string[], string[]][] = [
       [
         <>
           Specify a regular expression
@@ -279,7 +298,10 @@ class FilterBox extends Component {
       ],
     ];
 
-    const OperatorRow = ([type, syntax, examples], index) => (
+    const OperatorRow = (
+      [type, syntax, examples]: (typeof descriptions)[number],
+      index: number
+    ) => (
       <tr key={index}>
         <td style={{ maxWidth: "250px" }}>{type}</td>
         <td>
@@ -316,16 +338,6 @@ class FilterBox extends Component {
     );
   }
 }
-
-FilterBox.propTypes = {
-  /** Function to handle expressions entered into the Filter box */
-  handleNavFilter: PropTypes.func,
-  filterText: PropTypes.string,
-  /** Report object for extended search */
-  report: PropTypes.object,
-  /** Callback for extended search navigation, receives array of UIDs */
-  onExtendedSearchNavigate: PropTypes.func,
-};
 
 const styles = StyleSheet.create({
   searchBox: {

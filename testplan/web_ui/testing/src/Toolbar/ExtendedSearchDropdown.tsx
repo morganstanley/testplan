@@ -1,26 +1,60 @@
-import React, { useState, useMemo, useEffect, useRef } from "react";
-import PropTypes from "prop-types";
+import React, {
+  useState,
+  useMemo,
+  useEffect,
+  useRef,
+  type ChangeEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type RefObject,
+} from "react";
 import _ from "lodash";
 import { StyleSheet, css } from "aphrodite";
 
+import type {
+  ReportEntry,
+  TestCaseEntry,
+  TestplanReport,
+} from "../Common/types";
+import type { NavFilter } from "../Report/reportFilter";
 import { isReportLeaf } from "../Report/reportUtils";
+
+interface Testcase {
+  entry: TestCaseEntry;
+  baseName: string;
+  parametrizationUid: string;
+  testName: string;
+  reportTestName: string;
+  testsuiteName: string;
+}
+
+type TestcaseField = Exclude<keyof Testcase, "entry">;
+
+type Params = Record<string, unknown>;
+
+export interface ExtendedSearch {
+  selectedTest: string;
+  selectedTestsuite: string;
+  selectedTestcase: string;
+  selectedParams: Params;
+  searchText: string;
+}
 
 /**
  * Recursively collect testcases with hierarchy
  * context from the report tree.
  */
 const collectTestcases = (
-  entries,
+  entries?: ReportEntry[] | null,
   testName = "",
   testsuiteName = "",
-  parametrization = null,
-  result = [],
+  parametrization: ReportEntry | null = null,
+  result: Testcase[] = [],
   reportTestName = ""
 ) => {
   _.forEach(entries || [], (entry) => {
     const curTest =
       entry.category === "multitest"
-        ? Array.isArray(entry.part)
+        ? !isReportLeaf(entry) && Array.isArray(entry.part)
           ? entry.definition_name || entry.name
           : entry.name
         : testName;
@@ -33,7 +67,7 @@ const collectTestcases = (
 
     if (entry.category === "testcase") {
       result.push({
-        entry,
+        entry: entry as TestCaseEntry,
         baseName: curParametrization?.name || entry.name,
         parametrizationUid: curParametrization?.uid || "",
         testName: curTest,
@@ -59,31 +93,38 @@ const collectTestcases = (
  * Extract unique sorted values for a field,
  * optionally pre-filtered by other fields.
  */
-const getUniqueField = (list, field, filters = {}) => {
-  const filtered = _.reduce(
-    Object.entries(filters),
-    (items, [k, v]) => (v ? _.filter(items, (item) => item[k] === v) : items),
-    list
+const getUniqueField = (
+  list: Testcase[],
+  field: TestcaseField,
+  filters: Partial<Record<TestcaseField, string>> = {}
+) => {
+  const filtered = list.filter((item) =>
+    _.every(filters, (value, key) => {
+      return !value || item[key as TestcaseField] === value;
+    })
   );
   return _(filtered).map(field).compact().uniq().sortBy().value();
 };
 
-const paramValueToken = (value) => `${typeof value}:${JSON.stringify(value)}`;
+const paramValueToken = (value: unknown) =>
+  `${typeof value}:${JSON.stringify(value)}`;
 
-const formatParamValue = (value) =>
+const formatParamValue = (value: unknown) =>
   typeof value === "string" ? value : JSON.stringify(value);
 
 /**
  * Build { paramKey: [uniqueValues] } from
  * permutations for dynamic filter dropdowns.
  */
-const buildFilterOptions = (perms) =>
+const buildFilterOptions = (
+  perms: { params: Params }[]
+): Record<string, unknown[]> =>
   _(perms)
     .flatMap((p) => _.toPairs(p.params))
-    .groupBy(0)
+    .groupBy(([key]) => key)
     .mapValues((pairs) =>
       _(pairs)
-        .map(1)
+        .map(([, value]) => value)
         .uniqBy(paramValueToken)
         .sort((left, right) =>
           String(left).localeCompare(String(right), undefined, {
@@ -99,7 +140,10 @@ const buildFilterOptions = (perms) =>
  * A key is present only when that filter is active, so null and empty string
  * remain valid parameter values.
  */
-const applyParamFilters = (perms, selected) =>
+const applyParamFilters = <T extends { params: Params }>(
+  perms: T[],
+  selected: Params
+) =>
   _.filter(perms, (p) =>
     _.every(Object.entries(selected), ([k, v]) => _.isEqual(p.params[k], v))
   );
@@ -118,6 +162,21 @@ const ExtendedSearchDropdown = ({
   value,
   onStateChange,
   triggerRef,
+}: {
+  /** The testplan report object */
+  report?: TestplanReport | null;
+  /** Callback when navigating to a permutation */
+  onNavigate: (uids: string[]) => void;
+  /** Callback to close the dropdown */
+  onClose: () => void;
+  /** Callback to filter report (like search) */
+  handleNavFilter?: (filter: NavFilter) => void;
+  /** Current selection state */
+  value: ExtendedSearch;
+  /** Callback to update selection state */
+  onStateChange: (changes: Partial<ExtendedSearch>) => void;
+  /** Ref to the button that toggles the dropdown */
+  triggerRef?: RefObject<HTMLElement>;
 }) => {
   const testcaseOptionsId = "ext-search-tc-list";
   const {
@@ -129,7 +188,7 @@ const ExtendedSearchDropdown = ({
   } = value;
   const [showTestcaseOptions, setShowTestcaseOptions] = useState(false);
 
-  const dropdownRef = useRef(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const reportUid = report?.uid;
   const reportIdentity = report?.hash || report;
 
@@ -194,16 +253,17 @@ const ExtendedSearchDropdown = ({
   );
 
   useEffect(() => {
-    const handleClickOutside = (e) => {
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
       if (
         dropdownRef.current &&
-        !dropdownRef.current.contains(e.target) &&
-        !triggerRef?.current?.contains(e.target)
+        !dropdownRef.current.contains(target) &&
+        !triggerRef?.current?.contains(target)
       ) {
         onClose();
       }
     };
-    const handleEscape = (e) => {
+    const handleEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         onClose();
       }
@@ -216,7 +276,7 @@ const ExtendedSearchDropdown = ({
     };
   }, [onClose, triggerRef]);
 
-  const handleTestChange = (e) => {
+  const handleTestChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const value = e.target.value;
     setShowTestcaseOptions(false);
     onStateChange({
@@ -228,7 +288,7 @@ const ExtendedSearchDropdown = ({
     });
   };
 
-  const handleTestsuiteChange = (e) => {
+  const handleTestsuiteChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const value = e.target.value;
     setShowTestcaseOptions(false);
     onStateChange({
@@ -239,7 +299,7 @@ const ExtendedSearchDropdown = ({
     });
   };
 
-  const handleTestcaseSearch = (e) => {
+  const handleTestcaseSearch = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     if (_.includes(uniqueTestcaseNames, value)) {
       setShowTestcaseOptions(false);
@@ -262,7 +322,7 @@ const ExtendedSearchDropdown = ({
     setShowTestcaseOptions(true);
   };
 
-  const handleTestcaseSelect = (value) => {
+  const handleTestcaseSelect = (value: string) => {
     setShowTestcaseOptions(false);
     onStateChange({
       selectedTestcase: value,
@@ -271,7 +331,7 @@ const ExtendedSearchDropdown = ({
     });
   };
 
-  const handleParamChange = (key, token) => {
+  const handleParamChange = (key: string, token: string) => {
     const newParams = { ...selectedParams };
     if (token === "") {
       delete newParams[key];
@@ -290,15 +350,15 @@ const ExtendedSearchDropdown = ({
    * targeted suite+case filter for the selected
    * permutation, then navigates via UID path.
    */
-  const handleResultClick = (permutation) => {
+  const handleResultClick = (permutation: Testcase) => {
     if (!reportUid) return;
 
     if (handleNavFilter) {
       const name = permutation.entry.name;
       const test = permutation.reportTestName || permutation.testName;
       const suite = permutation.testsuiteName;
-      const filters = [];
-      const textTerms = [];
+      const filters: NonNullable<NavFilter["filters"]> = [];
+      const textTerms: string[] = [];
       if (test) {
         filters.push({
           type: "regexp",
@@ -330,11 +390,11 @@ const ExtendedSearchDropdown = ({
       });
     }
 
-    onNavigate(permutation.entry.uids);
+    onNavigate(permutation.entry.uids || []);
     onClose();
   };
 
-  const handleResultKeyDown = (e, perm) => {
+  const handleResultKeyDown = (e: ReactKeyboardEvent, perm: Testcase) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       handleResultClick(perm);
@@ -357,9 +417,7 @@ const ExtendedSearchDropdown = ({
     >
       {/* Test/Multitest (Optional) */}
       <div className={css(styles.section)}>
-        <label className={css(styles.label)}>
-          Test (Optional)
-        </label>
+        <label className={css(styles.label)}>Test (Optional)</label>
         <select
           className={css(styles.select)}
           value={selectedTest}
@@ -376,9 +434,7 @@ const ExtendedSearchDropdown = ({
 
       {/* Testsuite (Optional) */}
       <div className={css(styles.section)}>
-        <label className={css(styles.label)}>
-          Testsuite (Optional)
-        </label>
+        <label className={css(styles.label)}>Testsuite (Optional)</label>
         <select
           className={css(styles.select)}
           value={selectedTestsuite}
@@ -395,9 +451,7 @@ const ExtendedSearchDropdown = ({
 
       {/* Testcase (Mandatory) */}
       <div className={css(styles.section)}>
-        <label className={css(styles.label)}>
-          Testcase
-        </label>
+        <label className={css(styles.label)}>Testcase</label>
         <div>
           <input
             type="text"
@@ -448,9 +502,7 @@ const ExtendedSearchDropdown = ({
       {/* Parameter Filters */}
       {selectedTestcase && paramKeys.length > 0 && (
         <div className={css(styles.section)}>
-          <label className={css(styles.label)}>
-            Filter by Parameters
-          </label>
+          <label className={css(styles.label)}>Filter by Parameters</label>
           <div className={css(styles.paramsGrid)}>
             {paramKeys.map((key) => (
               <div key={key} className={css(styles.paramItem)}>
@@ -512,7 +564,7 @@ const ExtendedSearchDropdown = ({
             ) : (
               filteredPermutations.map((perm, index) => (
                 <div
-                  key={perm.entry.uids.join("/")}
+                  key={perm.entry.uids?.join("/")}
                   className={css(
                     styles.resultItem,
                     index === filteredPermutations.length - 1 &&
@@ -666,29 +718,6 @@ const styles = StyleSheet.create({
   },
   paramSelect: { marginBottom: 0 },
 });
-
-ExtendedSearchDropdown.propTypes = {
-  /** The testplan report object */
-  report: PropTypes.object,
-  /** Callback when navigating to a permutation */
-  onNavigate: PropTypes.func.isRequired,
-  /** Callback to close the dropdown */
-  onClose: PropTypes.func.isRequired,
-  /** Callback to filter report (like search) */
-  handleNavFilter: PropTypes.func,
-  /** Current selection state */
-  value: PropTypes.shape({
-    selectedTest: PropTypes.string,
-    selectedTestsuite: PropTypes.string,
-    selectedTestcase: PropTypes.string,
-    selectedParams: PropTypes.object,
-    searchText: PropTypes.string,
-  }).isRequired,
-  /** Callback to update selection state */
-  onStateChange: PropTypes.func.isRequired,
-  /** Ref to the button that toggles the dropdown */
-  triggerRef: PropTypes.shape({ current: PropTypes.any }),
-};
 
 export default ExtendedSearchDropdown;
 

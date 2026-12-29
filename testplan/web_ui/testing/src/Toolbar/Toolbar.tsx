@@ -1,5 +1,4 @@
-import React, { useState } from "react";
-import PropTypes from "prop-types";
+import React, { useState, type ReactNode } from "react";
 import { css } from "aphrodite";
 import {
   Button,
@@ -23,14 +22,16 @@ import Linkify from "linkify-react";
 
 import FilterBox from "../Toolbar/FilterBox";
 import {
-  STATUS,
   STATUS_CATEGORY,
   EXPAND_STATUS,
   VIEW_TYPE,
   FILTER_STATUS_GROUPS,
   FILTER_STATUSES,
 } from "../Common/defaults";
+import type { ExpandStatus, ViewType } from "../Common/defaults";
+import type { Status, TestplanReport } from "../Common/types";
 import { timeToTimestamp } from "../Common/utils";
+import type { NavFilter } from "../Report/reportFilter";
 
 import { library } from "@fortawesome/fontawesome-svg-core";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -63,7 +64,6 @@ import {
   mergeMultitestPartsPreference,
 } from "../UserSettings/UserSettings";
 import { useAtom, useAtomValue } from "jotai";
-import _ from "lodash";
 
 library.add(
   faInfo,
@@ -81,11 +81,41 @@ library.add(
   faChartBar
 );
 
+interface ToolbarProps {
+  /** Testplan report's status */
+  status?: Status | null;
+  /** Report object to display information */
+  report?: TestplanReport | null;
+  filterBoxWidth: string;
+  filterText?: string | null;
+  /** Additional buttons added to toolbar */
+  extraButtons?: ReactNode;
+  /** Function to handle filter changing in the Filter box */
+  updateFilterFunc: (statuses: Status[]) => void;
+  /** Function to handle toggle of displaying tags in the navbar */
+  updateTagsDisplayFunc: (displayTags: boolean) => void;
+  /** Function to handle expressions entered into the Filter box */
+  handleNavFilter: (filter: NavFilter) => void;
+  /** The global expand status */
+  expandStatus: ExpandStatus;
+  /** Function to handle global expand changing in the toolbar */
+  updateExpandStatusFunc: (status: ExpandStatus) => void;
+  /** Current panel view type */
+  current_pannel?: ViewType;
+  /** Function to handle panel view switching */
+  switchPanelViewFunc?: (view: ViewType) => void;
+  /** Function to handle extended search navigation, receives array of UIDs */
+  onExtendedSearchNavigate?: (uids: string[]) => void;
+}
+
 const ToolbarExpandButtons = ({
   expandStatus,
   updateExpandStatusFunc,
   status,
-}) => {
+}: Pick<
+  ToolbarProps,
+  "expandStatus" | "updateExpandStatusFunc" | "status"
+>) => {
   const toggleExpand = () => {
     if (expandStatus === EXPAND_STATUS.EXPAND) {
       updateExpandStatusFunc(EXPAND_STATUS.DEFAULT);
@@ -138,12 +168,18 @@ const ToolbarExpandButtons = ({
   );
 };
 
-const PanelSwitchIconMap = {
+const PanelSwitchIconMap: Record<ViewType, "chart-bar" | "chart-line"> = {
   [VIEW_TYPE.ASSERTION]: "chart-bar",
   [VIEW_TYPE.RESOURCE]: "chart-line",
 };
 
-const PanelViewSwitch = ({ panel_types, switchPanelViewFunc }) => {
+const PanelViewSwitch = ({
+  panel_types,
+  switchPanelViewFunc,
+}: {
+  panel_types: ViewType;
+  switchPanelViewFunc: (view: ViewType) => void;
+}) => {
   const onClickFunc = () => {
     const nextType =
       panel_types === VIEW_TYPE.ASSERTION
@@ -169,7 +205,17 @@ const PanelViewSwitch = ({ panel_types, switchPanelViewFunc }) => {
   );
 };
 
-const UserPreferenceCheckbox = ({ children, preferenceAtom, title }) => {
+type Preference = typeof displayPathPreference;
+
+const UserPreferenceCheckbox = ({
+  children,
+  preferenceAtom,
+  title,
+}: {
+  children: ReactNode;
+  preferenceAtom: Preference;
+  title?: string;
+}) => {
   const [preference, setPreference] = useAtom(preferenceAtom);
   return (
     <DropdownItem toggle={false} className={css(styles.dropdownItem)}>
@@ -185,7 +231,17 @@ const UserPreferenceCheckbox = ({ children, preferenceAtom, title }) => {
   );
 };
 
-const UserPreferenceRadio = ({ children, preferenceAtom, name, value }) => {
+const UserPreferenceRadio = ({
+  children,
+  preferenceAtom,
+  name,
+  value,
+}: {
+  children: ReactNode;
+  preferenceAtom: Preference;
+  name: string;
+  value: boolean;
+}) => {
   const [preference, setPreference] = useAtom(preferenceAtom);
   return (
     <DropdownItem toggle={false} className={css(styles.dropdownItem)}>
@@ -196,7 +252,7 @@ const UserPreferenceRadio = ({ children, preferenceAtom, name, value }) => {
         <Input
           type="radio"
           name={name}
-          value={value}
+          value={String(value)}
           checked={value === preference}
           onChange={() => setPreference(value)}
         />{" "}
@@ -206,8 +262,8 @@ const UserPreferenceRadio = ({ children, preferenceAtom, name, value }) => {
   );
 };
 
-const TimeInfoRadioButtons = ({ enabled }) => {
-  let component = enabled ? (
+const TimeInfoRadioButtons = ({ enabled }: { enabled: boolean }) =>
+  enabled ? (
     <>
       <UserPreferenceRadio
         preferenceAtom={timeInfoUTCPreference}
@@ -224,13 +280,13 @@ const TimeInfoRadioButtons = ({ enabled }) => {
         Server time
       </UserPreferenceRadio>
     </>
-  ) : (
-    ""
-  );
-  return component;
-};
+  ) : null;
 
-const ToolbarPreferencesButton = ({ toolbarStyle }) => {
+const ToolbarPreferencesButton = ({
+  toolbarStyle,
+}: {
+  toolbarStyle: string;
+}) => {
   return (
     <UncontrolledDropdown nav inNavbar>
       <div className={css(styles.buttonsBar)}>
@@ -282,10 +338,12 @@ const ToolbarPreferencesButton = ({ toolbarStyle }) => {
 const ToolbarFilterButton = ({
   toolbarStyle,
   updateFilterFunc,
-  updateEmptyDisplayFunc,
+}: {
+  toolbarStyle: string;
+  updateFilterFunc: (statuses: Status[]) => void;
 }) => {
   const [selectedStatuses, setSelectedStatuses] = useState(
-    new Set(FILTER_STATUSES)
+    () => new Set<Status>(FILTER_STATUSES)
   );
 
   const allSelected = selectedStatuses.size === FILTER_STATUSES.length;
@@ -300,7 +358,7 @@ const ToolbarFilterButton = ({
     }
   };
 
-  const toggleStatus = (status) => {
+  const toggleStatus = (status: Status) => {
     const next = new Set(selectedStatuses);
     if (next.has(status)) {
       next.delete(status);
@@ -352,16 +410,10 @@ const ToolbarFilterButton = ({
           };
           return (
             <React.Fragment key={group.label}>
-              <DropdownItem
-                toggle={false}
-                className={css(styles.dropdownItem)}
-              >
+              <DropdownItem toggle={false} className={css(styles.dropdownItem)}>
                 <Label
                   check
-                  className={css(
-                    styles.filterLabel,
-                    styles[group.colorStyle]
-                  )}
+                  className={css(styles.filterLabel, styles[group.colorStyle])}
                 >
                   <Input
                     type="checkbox"
@@ -405,7 +457,10 @@ const ToolbarFilterButton = ({
   );
 };
 
-const ToolbarTagsButton = ({ status, updateTagsDisplayFunc }) => {
+const ToolbarTagsButton = ({
+  status,
+  updateTagsDisplayFunc,
+}: Pick<ToolbarProps, "status" | "updateTagsDisplayFunc">) => {
   const [displayTags, setDisplayTags] = useState(false);
 
   const toggleTagsDisplay = () => {
@@ -435,10 +490,8 @@ const ToolbarTagsButton = ({ status, updateTagsDisplayFunc }) => {
 
 /**
  * create an info button for the toolbar which show the info modal when pressed
- * @param {report} param0
- * @returns
  */
-const ToolbarInfoButton = ({ report }) => {
+const ToolbarInfoButton = ({ report }: Pick<ToolbarProps, "report">) => {
   const [infoModal, seteInfoModal] = useState(false);
 
   const toggleInfoOnClick = () => {
@@ -482,7 +535,14 @@ const ToolbarFilterBox = ({
   handleNavFilter,
   report,
   onExtendedSearchNavigate,
-}) => {
+}: Pick<
+  ToolbarProps,
+  | "filterBoxWidth"
+  | "filterText"
+  | "handleNavFilter"
+  | "report"
+  | "onExtendedSearchNavigate"
+>) => {
   return (
     <div
       className={css(styles.filterBox)}
@@ -503,16 +563,16 @@ const ToolbarFilterBox = ({
 /**
  * Toolbar component, contains the toolbar buttons & Filter box.
  */
-
-const Toolbar = function (props) {
+const Toolbar = (props: ToolbarProps) => {
   const toolbarStyle = getToolbarStyle(props.status);
 
-  const panelViewSwitch = props.switchPanelViewFunc ? (
-    <PanelViewSwitch
-      panel_types={props.current_pannel}
-      switchPanelViewFunc={props.switchPanelViewFunc}
-    />
-  ) : null;
+  const panelViewSwitch =
+    props.switchPanelViewFunc && props.current_pannel ? (
+      <PanelViewSwitch
+        panel_types={props.current_pannel}
+        switchPanelViewFunc={props.switchPanelViewFunc}
+      />
+    ) : null;
 
   return (
     <Navbar light expand="md" container={false} className={css(styles.toolbar)}>
@@ -577,8 +637,8 @@ const Toolbar = function (props) {
 /**
  * Get the current toolbar style based on the testplan status.
  */
-const getToolbarStyle = (status) => {
-  switch (STATUS_CATEGORY[status]) {
+const getToolbarStyle = (status?: Status | null) => {
+  switch (status && STATUS_CATEGORY[status]) {
     case "passed":
       return css(styles.toolbar, styles.toolbarPassed);
     case "failed":
@@ -596,8 +656,8 @@ const getToolbarStyle = (status) => {
 /**
  * Get the current toggled toolbar button style in based on the testplan status.
  */
-const getToggledButtonStyle = (status) => {
-  switch (STATUS_CATEGORY[status]) {
+const getToggledButtonStyle = (status?: Status | null) => {
+  switch (status && STATUS_CATEGORY[status]) {
     case "passed":
       return css(styles.toolbarButton, styles.toolbarButtonToggledPassed);
     case "failed":
@@ -615,7 +675,7 @@ const getToggledButtonStyle = (status) => {
 /**
  * Get the metadata from the report and render it as a table.
  */
-const getInfoTable = (report) => {
+const getInfoTable = (report?: TestplanReport | null) => {
   if (!report || !report.information) {
     return "No information to display.";
   }
@@ -649,9 +709,10 @@ const getInfoTable = (report) => {
     );
   });
 
-  if (!_.isEmpty(report.timer?.run)) {
-    let start = timeToTimestamp(report.timer.run.at(-1).start);
-    let end = timeToTimestamp(report.timer.run.at(-1).end);
+  const lastRun = report.timer?.run?.at(-1);
+  if (lastRun) {
+    const start = timeToTimestamp(lastRun.start);
+    const end = timeToTimestamp(lastRun.end);
 
     if (start) {
       infoList.push(
@@ -676,33 +737,6 @@ const getInfoTable = (report) => {
       <tbody>{infoList}</tbody>
     </Table>
   );
-};
-
-Toolbar.propTypes = {
-  /** Testplan report's status */
-  status: PropTypes.oneOf(STATUS),
-  /** Report object to display information */
-  report: PropTypes.object,
-  /** Additional buttons added to toolbar */
-  extraButtons: PropTypes.array,
-  /** Function to handle filter changing in the Filter box */
-  updateFilterFunc: PropTypes.func,
-  /** Function to handle toggle of displaying empty entries in the navbar */
-  updateEmptyDisplayFunc: PropTypes.func,
-  /** Function to handle toggle of displaying tags in the navbar */
-  updateTagsDisplayFunc: PropTypes.func,
-  /** Function to handle expressions entered into the Filter box */
-  handleNavFilter: PropTypes.func,
-  /** The global expand status */
-  expandStatus: PropTypes.string,
-  /** Function to handle global expand changing in the toobar */
-  updateExpandStatusFunc: PropTypes.func,
-  /** Current panel view type */
-  current_pannel: PropTypes.string,
-  /** Function to hanndle panel view switching */
-  switchPanelViewFunc: PropTypes.func,
-  /** Function to handle extended search navigation, receives array of UIDs */
-  onExtendedSearchNavigate: PropTypes.func,
 };
 
 export default Toolbar;
