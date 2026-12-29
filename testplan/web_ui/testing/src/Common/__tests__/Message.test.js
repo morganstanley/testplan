@@ -1,6 +1,5 @@
 import React from "react";
-import { shallow } from "enzyme";
-import { StyleSheetTestUtils } from "aphrodite";
+import { render } from "@testing-library/react";
 
 import Message from "../Message";
 
@@ -16,29 +15,22 @@ describe("Message", () => {
   let mountedMessage;
   const renderMessage = () => {
     if (!mountedMessage) {
-      mountedMessage = shallow(<Message {...props} />);
+      mountedMessage = render(<Message {...props} />);
     }
     return mountedMessage;
   };
 
   beforeEach(() => {
-    // Stop Aphrodite from injecting styles, this crashes the tests.
-    StyleSheetTestUtils.suppressStyleInjection();
     props = defaultProps();
     mountedMessage = undefined;
   });
 
-  afterEach(() => {
-    // Resume style injection once test is finished.
-    StyleSheetTestUtils.clearBufferAndResumeStyleInjection();
-  });
-
-  it("shallow renders without crashing", () => {
+  it("renders without crashing", () => {
     renderMessage();
   });
 
-  it("shallow renders the correct HTML structure", () => {
+  it("renders the correct HTML structure", () => {
     const message = renderMessage();
-    expect(message).toMatchSnapshot();
+    expect(message.asFragment()).toMatchSnapshot();
   });
 });

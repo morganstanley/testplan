@@ -1,99 +1,64 @@
 import React from "react";
-import { shallow } from "enzyme";
-import { StyleSheetTestUtils } from "aphrodite";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import FilterBox from "../FilterBox";
-import ExtendedSearchDropdown from "../ExtendedSearchDropdown";
 
-function defaultProps() {
-  return {
-    width: "19.5em",
-    handleNavFilter: jest.fn(),
-  };
-}
+const EXTENDED_SEARCH = "Extended Search - Search by parameters";
+const PLACEHOLDER = "Search for tests, or tags...";
 
 describe("FilterBox", () => {
   let props;
-  let mountedFilterBox;
-  const renderFilterBox = () => {
-    if (!mountedFilterBox) {
-      mountedFilterBox = shallow(<FilterBox {...props} />);
-    }
-    return mountedFilterBox;
-  };
 
   beforeEach(() => {
-    // Stop Aphrodite from injecting styles, this crashes the tests.
-    StyleSheetTestUtils.suppressStyleInjection();
-    props = defaultProps();
-    mountedFilterBox = undefined;
+    props = { width: "19.5em", handleNavFilter: jest.fn() };
   });
 
-  afterEach(() => {
-    // Resume style injection once test is finished.
-    StyleSheetTestUtils.clearBufferAndResumeStyleInjection();
-    props.handleNavFilter.mockClear();
+  it("focuses the search input", () => {
+    render(<FilterBox {...props} />);
+    expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveFocus();
+    expect(screen.queryByTitle(EXTENDED_SEARCH)).not.toBeInTheDocument();
   });
 
-  it("shallow renders without crashing", () => {
-    renderFilterBox();
+  it("calls handleNavFilter when text is typed", async () => {
+    render(<FilterBox {...props} />);
+    fireEvent.change(screen.getByPlaceholderText(PLACEHOLDER), {
+      target: { value: "Test" },
+    });
+    await waitFor(() => expect(props.handleNavFilter).toHaveBeenCalledTimes(1));
+    expect(props.handleNavFilter).toHaveBeenCalledWith({
+      text: "Test",
+      filters: [{ type: "free-text", search: "Test" }],
+    });
   });
-
-  it("shallow renders the correct HTML structure", () => {
-    const filterBox = renderFilterBox();
-    expect(filterBox).toMatchSnapshot();
-  });
-
-  it(
-    "calls handleNavFilter when text written to filter " + "for input box",
-    () => {
-      const handleNavFilter = props.handleNavFilter;
-      const filterBox = renderFilterBox();
-
-      filterBox
-        .find("DebounceInput")
-        .simulate("change", { target: { value: "Test" } });
-      expect(handleNavFilter.mock.calls.length).toEqual(1);
-    }
-  );
 
   it("closes and resets extended search when the report changes", () => {
-    props.report = { uid: "old-report" };
     props.onExtendedSearchNavigate = jest.fn();
-    const filterBox = renderFilterBox();
-    filterBox.setState({
-      showExtendedSearch: true,
-      extendedSearchState: {
-        selectedTest: "test",
-        selectedTestsuite: "suite",
-        selectedTestcase: "case",
-        selectedParams: { quantity: 1000 },
-        searchText: "case",
-      },
+    const { rerender } = render(
+      <FilterBox {...props} report={{ uid: "old-report", entries: [] }} />
+    );
+    fireEvent.click(screen.getByTitle(EXTENDED_SEARCH));
+    fireEvent.change(screen.getByRole("combobox", { expanded: false }), {
+      target: { value: "case" },
     });
+    expect(screen.getByDisplayValue("case")).toBeInTheDocument();
 
-    filterBox.setProps({ report: { uid: "new-report" } });
+    rerender(
+      <FilterBox {...props} report={{ uid: "new-report", entries: [] }} />
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    expect(filterBox.state("showExtendedSearch")).toBe(false);
-    expect(filterBox.state("extendedSearchState")).toEqual({
-      selectedTest: "",
-      selectedTestsuite: "",
-      selectedTestcase: "",
-      selectedParams: {},
-      searchText: "",
-    });
+    fireEvent.click(screen.getByTitle(EXTENDED_SEARCH));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByDisplayValue("case")).not.toBeInTheDocument();
   });
 
   it("shows extended search when navigation is available", () => {
-    props.report = { uid: "new-report" };
     props.onExtendedSearchNavigate = jest.fn();
-    const filterBox = renderFilterBox();
-
+    render(<FilterBox {...props} report={{ uid: "report", entries: [] }} />);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTitle(EXTENDED_SEARCH));
     expect(
-      filterBox.find('[title="Extended Search - Search by parameters"]')
-    ).toHaveLength(1);
-
-    filterBox.setState({ showExtendedSearch: true });
-    expect(filterBox.find(ExtendedSearchDropdown)).toHaveLength(1);
+      screen.getByRole("dialog", { name: "Extended Search" })
+    ).toBeInTheDocument();
   });
 });

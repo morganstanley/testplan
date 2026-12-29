@@ -1,62 +1,116 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`InteractiveNavList shallow renders and matches snapshot 1`] = `
-<Column
-  width="28em"
->
-  <ListGroup
-    className="buttonList_mjw45f"
+exports[`InteractiveNavList renders and matches snapshot 1`] = `
+<DocumentFragment>
+  <div
+    style="display: flex;"
   >
-    <ListGroupItem
-      action={true}
-      activeClassName="navButton_1x055n9-o_O-navButtonInteract_kaw7x9-o_O-unselectable_16maxrd-o_O-navButtonInteractFocus_ty7675"
-      className="navButton_1x055n9-o_O-navButtonInteract_kaw7x9-o_O-unselectable_16maxrd"
-      key="bbb"
-      tabIndex="1"
-      tag={
-        Object {
-          "$$typeof": Symbol(react.forward_ref),
-          "propTypes": Object {
-            "activeClassName": [Function],
-            "activeStyle": [Function],
-            "aria-current": [Function],
-            "className": [Function],
-            "exact": [Function],
-            "innerRef": [Function],
-            "isActive": [Function],
-            "location": [Function],
-            "onClick": [Function],
-            "replace": [Function],
-            "sensitive": [Function],
-            "strict": [Function],
-            "style": [Function],
-            "target": [Function],
-            "to": [Function],
-          },
-          "render": [Function],
-        }
-      }
-      to="/?"
+    <div
+      class="column_8bpvrn-o_O-leftColumn_5mdk3h"
     >
-      <InteractiveNavEntry
-        caseCountFailed={0}
-        caseCountPassed={0}
-        caseCountUnstable={0}
-        description="Interactive MTest Desc"
-        displayTime={false}
-        envCtrlCallback={[Function]}
-        executionTime={null}
-        handleClick={[Function]}
-        key="bbb"
-        name="Interactive MTest"
-        runtime_status="ready"
-        setupTime={null}
-        status="unknown"
-        suiteRelated={false}
-        teardownTime={null}
-        type="multitest"
+      <ul
+        class="buttonList_mjw45f list-group"
+      >
+        <a
+          aria-current="page"
+          class="navButton_1x055n9-o_O-navButtonInteract_kaw7x9-o_O-unselectable_16maxrd list-group-item-action list-group-item navButton_1x055n9-o_O-navButtonInteract_kaw7x9-o_O-unselectable_16maxrd-o_O-navButtonInteractFocus_ty7675"
+          href="/"
+          tabindex="1"
+        >
+          <div
+            class="d-flex justify-content-between align-items-center"
+            style="height: 1.5em; user-select: text;"
+          >
+            <span
+              class="entryIcon_9gb3m5-o_O-unknownBadge_y8uc99 badge bg-secondary rounded-pill"
+              title="multitest"
+            >
+              MT
+            </span>
+            <div
+              class="entryName_1u6ioda-o_O-unknown_1vtq7dx"
+              title="Interactive MTest Desc"
+            >
+              Interactive MTest
+            </div>
+            <div
+              class="entryIcons_9stzon"
+            >
+              <span
+                class="entryIcon_9gb3m5-o_O-unknown_1vtq7dx-o_O-navTime_rnvtmc"
+              />
+              <span
+                class="entryIcon_9gb3m5"
+                title="passed/unstable/failed testcases"
+              >
+                <span
+                  class="passed_159jltg"
+                >
+                  0
+                </span>
+                /
+                <span
+                  class="unstable_zxs7ca"
+                >
+                  0
+                </span>
+                /
+                <span
+                  class="failed_fshwig"
+                >
+                  0
+                </span>
+              </span>
+              <svg
+                aria-labelledby="svg-inline--fa-title-1"
+                class="svg-inline--fa fa-fast-backward fa-w-16 entryButton_1wwl2v"
+                data-icon="fast-backward"
+                data-prefix="fas"
+                role="img"
+                viewBox="0 0 512 512"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <title
+                  id="svg-inline--fa-title-1"
+                >
+                  Reset MultiTest environment and report
+                </title>
+                <path
+                  d="M0 436V76c0-6.6 5.4-12 12-12h40c6.6 0 12 5.4 12 12v151.9L235.5 71.4C256.1 54.3 288 68.6 288 96v131.9L459.5 71.4C480.1 54.3 512 68.6 512 96v320c0 27.4-31.9 41.7-52.5 24.6L288 285.3V416c0 27.4-31.9 41.7-52.5 24.6L64 285.3V436c0 6.6-5.4 12-12 12H12c-6.6 0-12-5.4-12-12z"
+                  fill="currentColor"
+                />
+              </svg>
+              <svg
+                aria-labelledby="svg-inline--fa-title-2"
+                class="svg-inline--fa fa-play fa-w-14 entryButton_1wwl2v"
+                data-icon="play"
+                data-prefix="fas"
+                role="img"
+                viewBox="0 0 448 512"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <title
+                  id="svg-inline--fa-title-2"
+                >
+                  Run tests
+                </title>
+                <path
+                  d="M424.4 214.7L72.4 6.6C43.8-10.3 0 6.1 0 47.9V464c0 37.5 40.7 60.1 72.4 41.3l352-208c31.4-18.5 31.5-64.1 0-82.6z"
+                  fill="currentColor"
+                />
+              </svg>
+            </div>
+          </div>
+        </a>
+      </ul>
+    </div>
+    <div
+      class="column_8bpvrn-o_O-rightColumn_kjdh6t"
+    >
+      <div
+        class="splitter_11em7wq"
       />
-    </ListGroupItem>
-  </ListGroup>
-</Column>
+    </div>
+  </div>
+</DocumentFragment>
 `;

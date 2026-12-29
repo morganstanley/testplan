@@ -2,125 +2,61 @@
  * Unit tests for the InteractiveButtons module
  */
 import React from "react";
-import { shallow } from "enzyme";
-import { StyleSheetTestUtils } from "aphrodite";
+import { fireEvent, render, screen } from "@testing-library/react";
 
-import { ReloadButton, ResetButton, AbortButton, RunAllButton } from "../InteractiveButtons";
+import {
+  ReloadButton,
+  ResetButton,
+  AbortButton,
+  RunAllButton,
+} from "../InteractiveButtons";
 
-describe("ReloadButton", () => {
-  beforeEach(() => {
-    // Stop Aphrodite from injecting styles, this crashes the tests.
-    StyleSheetTestUtils.suppressStyleInjection();
+describe.each([
+  {
+    name: "ReloadButton",
+    Button: ReloadButton,
+    callback: "reloadCbk",
+    flag: "reloading",
+    title: "Reload code",
+    busyTitle: "Reloading...",
+  },
+  {
+    name: "ResetButton",
+    Button: ResetButton,
+    callback: "resetStateCbk",
+    flag: "resetting",
+    title: "Reset all MultiTest environments and reports",
+    busyTitle: "Resetting...",
+  },
+  {
+    name: "AbortButton",
+    Button: AbortButton,
+    callback: "abortCbk",
+    flag: "aborting",
+    title: "Abort Testplan",
+    busyTitle: "Aborting...",
+  },
+  {
+    name: "RunAllButton",
+    Button: RunAllButton,
+    callback: "runAllCbk",
+    flag: "running",
+    title: "Run all tests",
+    busyTitle: "Running tests...",
+  },
+])("$name", ({ Button, callback, flag, title, busyTitle }) => {
+  it("calls back when clicked", () => {
+    const onClick = jest.fn();
+    render(<Button {...{ [callback]: onClick, [flag]: false }} />);
+    fireEvent.click(screen.getByTitle(title));
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  afterEach(() => {
-    // Resume style injection once test is finished.
-    StyleSheetTestUtils.clearBufferAndResumeStyleInjection();
-  });
-
-  it("Renders a clickable button", () => {
-    const reloadCbk = jest.fn();
-    const button = shallow(
-      <ReloadButton reloadCbk={reloadCbk} reloading={false} />
-    );
-    expect(button).toMatchSnapshot();
-    button.find({ title: "Reload code" }).simulate("click");
-    expect(reloadCbk.mock.calls.length).toBe(1);
-  });
-
-  it("Renders a spinning icon when reload is in-progress", () => {
-    const reloadCbk = jest.fn();
-    const button = shallow(
-      <ReloadButton reloadCbk={reloadCbk} reloading={true} />
-    );
-    expect(button).toMatchSnapshot();
-  });
-});
-
-describe("ResetButton", () => {
-  beforeEach(() => {
-    // Stop Aphrodite from injecting styles, this crashes the tests.
-    StyleSheetTestUtils.suppressStyleInjection();
-  });
-
-  afterEach(() => {
-    // Resume style injection once test is finished.
-    StyleSheetTestUtils.clearBufferAndResumeStyleInjection();
-  });
-
-  it("Renders a clickable button", () => {
-    const resetCbk = jest.fn();
-    const button = shallow(
-      <ResetButton resetStateCbk={resetCbk} resetting={false} />
-    );
-    expect(button).toMatchSnapshot();
-    button.find({ title: "Reset all MultiTest environments and reports" }).simulate("click");
-    expect(resetCbk.mock.calls.length).toBe(1);
-  });
-
-  it("Renders a spinning icon when reset is in-progress", () => {
-    const resetCbk = jest.fn();
-    const button = shallow(
-      <ResetButton resetStateCbk={resetCbk} resetting={true} />
-    );
-    expect(button).toMatchSnapshot();
-  });
-});
-
-describe("AbortButton", () => {
-  beforeEach(() => {
-    // Stop Aphrodite from injecting styles, this crashes the tests.
-    StyleSheetTestUtils.suppressStyleInjection();
-  });
-
-  afterEach(() => {
-    // Resume style injection once test is finished.
-    StyleSheetTestUtils.clearBufferAndResumeStyleInjection();
-  });
-
-  it("Renders a clickable button", () => {
-    const abortCbk = jest.fn();
-    const button = shallow(
-      <AbortButton abortCbk={abortCbk} aborting={false} />
-    );
-    expect(button).toMatchSnapshot();
-    button.find({ title: "Abort Testplan" }).simulate("click");
-    expect(abortCbk.mock.calls.length).toBe(1);
-  });
-
-  it("Renders a spinning icon when abortion is in-progress", () => {
-    const abortCbk = jest.fn();
-    const button = shallow(<AbortButton abortCbk={abortCbk} aborting={true} />);
-    expect(button).toMatchSnapshot();
-  });
-});
-
-describe("RunAllButton", () => {
-  beforeEach(() => {
-    // Stop Aphrodite from injecting styles, this crashes the tests.
-    StyleSheetTestUtils.suppressStyleInjection();
-  });
-
-  afterEach(() => {
-    // Resume style injection once test is finished.
-    StyleSheetTestUtils.clearBufferAndResumeStyleInjection();
-  });
-
-  it("Renders a clickable button", () => {
-    const runAllCbk = jest.fn();
-    const button = shallow(
-      <RunAllButton runAllCbk={runAllCbk} running={false} />
-    );
-    expect(button).toMatchSnapshot();
-    button.find({ title: "Run all tests" }).simulate("click");
-    expect(runAllCbk.mock.calls.length).toBe(1);
-  });
-
-  it("Renders an inactive icon when running is in-progress", () => {
-    const runAllCbk = jest.fn();
-    const button = shallow(
-      <RunAllButton runAllCbk={runAllCbk} running={true} />
-    );
-    expect(button).toMatchSnapshot();
+  it("ignores clicks while in progress", () => {
+    const onClick = jest.fn();
+    render(<Button {...{ [callback]: onClick, [flag]: true }} />);
+    expect(screen.queryByTitle(title)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTitle(busyTitle));
+    expect(onClick).not.toHaveBeenCalled();
   });
 });

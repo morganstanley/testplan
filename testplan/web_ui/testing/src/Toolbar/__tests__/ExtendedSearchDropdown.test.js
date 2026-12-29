@@ -1,7 +1,5 @@
-import React from "react";
-import { shallow } from "enzyme";
-import { StyleSheetTestUtils } from "aphrodite";
-import { fireEvent, render } from "@testing-library/react";
+import React, { useState } from "react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 import { filterEntries } from "../../Report/reportFilter";
 import { PropagateIndices } from "../../Report/reportUtils";
@@ -88,36 +86,39 @@ function parametrizedReport(version, testcaseEntries) {
 
 describe("ExtendedSearchDropdown", () => {
   let props;
-  let mountedDropdown;
-  const renderDropdown = () => {
-    if (!mountedDropdown) {
-      mountedDropdown = shallow(<ExtendedSearchDropdown {...props} />);
-    }
-    return mountedDropdown;
+
+  const Dropdown = () => {
+    const [value, setValue] = useState(props.value);
+    const onStateChange = (patch) => {
+      props.onStateChange(patch);
+      setValue((prev) => ({ ...prev, ...patch }));
+    };
+    return (
+      <ExtendedSearchDropdown
+        {...props}
+        value={value}
+        onStateChange={onStateChange}
+      />
+    );
   };
+  const renderDropdown = () => render(<Dropdown />).container;
+  const input = () => screen.getByPlaceholderText(/^Type to search/);
+  const labels = (container) =>
+    Array.from(container.querySelectorAll("label"), (l) => l.textContent);
+  const options = (container) =>
+    container.querySelectorAll('button[role="option"]');
+  const results = () => screen.queryAllByTitle(/^Navigate to/);
 
   beforeEach(() => {
-    StyleSheetTestUtils.suppressStyleInjection();
     props = defaultProps();
-    mountedDropdown = undefined;
-    props.onStateChange.mockImplementation((patch) => {
-      props.value = { ...props.value, ...patch };
-      if (mountedDropdown) {
-        mountedDropdown.setProps({ value: props.value });
-      }
-    });
-  });
-
-  afterEach(() => {
-    StyleSheetTestUtils.clearBufferAndResumeStyleInjection();
   });
 
   it("renders test, testsuite, and testcase sections", () => {
-    const dropdown = renderDropdown();
-    const labels = dropdown.find("label");
-    expect(labels.at(0).text()).toBe("Test (Optional)");
-    expect(labels.at(1).text()).toBe("Testsuite (Optional)");
-    expect(labels.at(2).text()).toBe("Testcase");
+    expect(labels(renderDropdown())).toEqual([
+      "Test (Optional)",
+      "Testsuite (Optional)",
+      "Testcase",
+    ]);
   });
 
   it("does not close when the trigger is clicked", () => {
@@ -148,9 +149,9 @@ describe("ExtendedSearchDropdown", () => {
     props.value.selectedTestcase = "case1";
     props.value.selectedParams = { quantity: 1000 };
     props.value.searchText = "case1";
-    const dropdown = renderDropdown();
+    renderDropdown();
 
-    dropdown.find("input").simulate("change", { target: { value: "" } });
+    fireEvent.change(input(), { target: { value: "" } });
 
     expect(props.onStateChange).toHaveBeenLastCalledWith({
       selectedTestcase: "",
@@ -165,10 +166,10 @@ describe("ExtendedSearchDropdown", () => {
     props.value.searchText = "case1";
     const dropdown = renderDropdown();
 
-    dropdown.find("input").simulate("focus");
+    fireEvent.focus(input());
 
-    expect(dropdown.find("input").prop("value")).toBe("case1");
-    expect(dropdown.find('button[role="option"]')).toHaveLength(1);
+    expect(input()).toHaveValue("case1");
+    expect(options(dropdown)).toHaveLength(1);
     expect(props.onStateChange).not.toHaveBeenCalled();
   });
 
@@ -178,8 +179,8 @@ describe("ExtendedSearchDropdown", () => {
     props.value.searchText = "case1";
     const dropdown = renderDropdown();
 
-    dropdown.find("input").simulate("click");
-    dropdown.find('button[role="option"]').simulate("click");
+    fireEvent.click(input());
+    fireEvent.click(options(dropdown)[0]);
 
     expect(props.onStateChange).toHaveBeenLastCalledWith({
       selectedTestcase: "case1",
@@ -193,12 +194,12 @@ describe("ExtendedSearchDropdown", () => {
     props.value.searchText = "case1";
     const dropdown = renderDropdown();
 
-    dropdown.find("input").simulate("change", {
+    fireEvent.change(input(), {
       target: { value: "case" },
     });
 
-    expect(dropdown.find("input").prop("value")).toBe("case");
-    expect(dropdown.find('button[role="option"]')).toHaveLength(1);
+    expect(input()).toHaveValue("case");
+    expect(options(dropdown)).toHaveLength(1);
     expect(props.onStateChange).toHaveBeenLastCalledWith({
       selectedTestcase: "",
       selectedParams: {},
@@ -207,13 +208,13 @@ describe("ExtendedSearchDropdown", () => {
   });
 
   it("keeps the testcase name when typing an exact match", () => {
-    const dropdown = renderDropdown();
+    renderDropdown();
 
-    dropdown.find("input").simulate("change", {
+    fireEvent.change(input(), {
       target: { value: "case1" },
     });
 
-    expect(dropdown.find("input").prop("value")).toBe("case1");
+    expect(input()).toHaveValue("case1");
     expect(props.onStateChange).toHaveBeenLastCalledWith({
       selectedTestcase: "case1",
       selectedParams: {},
@@ -239,8 +240,8 @@ describe("ExtendedSearchDropdown", () => {
 
     const dropdown = renderDropdown();
 
-    expect(dropdown.text()).not.toContain("Filter by Parameters");
-    expect(dropdown.find('[title^="Navigate to"]')).toHaveLength(2);
+    expect(dropdown).not.toHaveTextContent("Filter by Parameters");
+    expect(results()).toHaveLength(2);
   });
 
   it("uses structured parameters when they are available", () => {
@@ -268,9 +269,8 @@ describe("ExtendedSearchDropdown", () => {
     props.value.searchText = "test_order";
 
     const dropdown = renderDropdown();
-    const labels = dropdown.find("label");
 
-    expect(labels.map((label) => label.text())).toEqual([
+    expect(labels(dropdown)).toEqual([
       "Test (Optional)",
       "Testsuite (Optional)",
       "Testcase",
@@ -279,7 +279,7 @@ describe("ExtendedSearchDropdown", () => {
       "side",
       "Permutations (2)",
     ]);
-    expect(dropdown.find('[title^="Navigate to"]')).toHaveLength(2);
+    expect(results()).toHaveLength(2);
   });
 
   it("navigates using the propagated UID chain", () => {
@@ -297,8 +297,8 @@ describe("ExtendedSearchDropdown", () => {
     props.value.selectedTestcase = "test_order";
     props.value.searchText = "test_order";
 
-    const dropdown = renderDropdown();
-    dropdown.find('[title^="Navigate to"]').simulate("click");
+    renderDropdown();
+    fireEvent.click(results()[0]);
 
     expect(props.onNavigate).toHaveBeenCalledWith([
       "report-v4",
@@ -334,7 +334,8 @@ describe("ExtendedSearchDropdown", () => {
     props.value.selectedTestcase = "test_order";
     props.value.searchText = "test_order";
 
-    renderDropdown().find('[title^="Navigate to"]').simulate("click");
+    renderDropdown();
+    fireEvent.click(results()[0]);
 
     expect(props.handleNavFilter).toHaveBeenCalledWith({
       text: "",
@@ -375,14 +376,14 @@ describe("ExtendedSearchDropdown", () => {
     props.value.selectedTestcase = "test_order";
     props.value.searchText = "test_order";
 
-    const resultItems = renderDropdown().find('[title^="Navigate to"]');
-
-    expect(resultItems.map((item) => item.key())).toEqual([
-      "report-v4/mt1/ts1/test_order/test_order__0",
-      "report-v4/mt2/ts1/test_order/test_order__0",
+    renderDropdown();
+    expect(results()).toHaveLength(2);
+    results().forEach((item) => fireEvent.click(item));
+    expect(props.onNavigate.mock.calls).toEqual([
+      [["report-v4", "mt1", "ts1", "test_order", "test_order__0"]],
+      [["report-v4", "mt2", "ts1", "test_order", "test_order__0"]],
     ]);
 
-    resultItems.at(0).simulate("click");
     const { filters } = props.handleNavFilter.mock.calls[0][0];
     const filtered = filterEntries(props.report.entries, filters);
 

@@ -1,34 +1,28 @@
 /* Unit tests for the InteractiveNav component. */
 import React from "react";
-import { shallow, render } from "enzyme";
-import { StyleSheetTestUtils } from "aphrodite";
+import { render } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 
-import Nav from "../Nav.js";
-import { FakeInteractiveReport } from "../../Common/sampleReports.js";
-import { useTreeViewPreference } from "../../UserSettings/UserSettings.js";
+import Nav from "../Nav";
+import { FakeInteractiveReport } from "../../Common/sampleReports";
+import { useTreeViewPreference } from "../../UserSettings/UserSettings";
+import { PropagateIndices } from "../../Report/reportUtils";
 import { getDefaultStore } from "jotai";
+
+const report = PropagateIndices(FakeInteractiveReport);
 
 describe.each([
   { title: "List", useTreeView: false },
   { title: "TreeView", useTreeView: true },
 ])("Nav with $title", ({ useTreeView }) => {
-  beforeEach(() => {
-    // Stop Aphrodite from injecting styles, this crashes the tests.
-    StyleSheetTestUtils.suppressStyleInjection();
-  });
-
-  afterEach(() => {
-    // Resume style injection once test is finished.
-    StyleSheetTestUtils.clearBufferAndResumeStyleInjection();
-  });
-
-  it("shallow renders and matches snapshot", () => {
+  it("renders and matches snapshot", () => {
     getDefaultStore().set(useTreeViewPreference, useTreeView);
-    const renderedNav = shallow(
+    const renderedNav = render(
       <Nav
         interactive={true}
-        report={FakeInteractiveReport}
-        selected={[FakeInteractiveReport]}
+        report={report}
+        selected={[report]}
+        url="/interactive/:uid/:selection*"
         filter={null}
         displayEmpty={true}
         displayTags={false}
@@ -36,8 +30,8 @@ describe.each([
         handleNavClick={jest.fn()}
         handleClick={jest.fn()}
         envCtrlCallback={jest.fn()}
-      />
+      />, { wrapper: MemoryRouter }
     );
-    expect(renderedNav).toMatchSnapshot();
+    expect(renderedNav.asFragment()).toMatchSnapshot();
   });
 });

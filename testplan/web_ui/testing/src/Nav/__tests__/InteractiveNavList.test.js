@@ -1,26 +1,16 @@
 /* Unit tests for the InteractiveNavList component. */
 import React from "react";
-import { shallow } from "enzyme";
-import { StyleSheetTestUtils } from "aphrodite";
+import { render } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 
-import NavList from "../NavList.js";
-import { FakeInteractiveReport } from "../../Common/sampleReports.js";
-import { PropagateIndices } from "../../Report/reportUtils.js";
+import NavList from "../NavList";
+import { FakeInteractiveReport } from "../../Common/sampleReports";
+import { PropagateIndices } from "../../Report/reportUtils";
 
 describe("InteractiveNavList", () => {
-  beforeEach(() => {
-    // Stop Aphrodite from injecting styles, this crashes the tests.
-    StyleSheetTestUtils.suppressStyleInjection();
-  });
-
-  afterEach(() => {
-    // Resume style injection once test is finished.
-    StyleSheetTestUtils.clearBufferAndResumeStyleInjection();
-  });
-
-  it("shallow renders and matches snapshot", () => {
+  it("renders and matches snapshot", () => {
     const entries = PropagateIndices(FakeInteractiveReport).entries;
-    const renderedNavList = shallow(
+    const renderedNavList = render(
       <NavList
         interactive={true}
         entries={entries}
@@ -33,8 +23,8 @@ describe("InteractiveNavList", () => {
         displayTime={false}
         handleClick={(e, action) => undefined}
         envCtrlCallback={(e, action) => undefined}
-      />
+      />, { wrapper: MemoryRouter }
     );
-    expect(renderedNavList).toMatchSnapshot();
+    expect(renderedNavList.asFragment()).toMatchSnapshot();
   });
 });

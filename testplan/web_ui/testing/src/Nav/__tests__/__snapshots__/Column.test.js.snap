@@ -1,27 +1,24 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`Column shallow renders the correct HTML structure 1`] = `
-<div
-  style={
-    Object {
-      "display": "flex",
-    }
-  }
->
+exports[`Column renders the correct HTML structure 1`] = `
+<DocumentFragment>
   <div
-    className="column_8bpvrn-o_O-leftColumn_1c7wfp"
-  >
-    <p
-      className="unique"
-    />
-  </div>
-  <div
-    className="column_8bpvrn-o_O-rightColumn_kjdh6t"
-    onMouseDown={[Function]}
+    style="display: flex;"
   >
     <div
-      className="splitter_11em7wq"
-    />
+      class="column_8bpvrn-o_O-leftColumn_1c7wfp"
+    >
+      <p
+        class="unique"
+      />
+    </div>
+    <div
+      class="column_8bpvrn-o_O-rightColumn_kjdh6t"
+    >
+      <div
+        class="splitter_11em7wq"
+      />
+    </div>
   </div>
-</div>
+</DocumentFragment>
 `;
