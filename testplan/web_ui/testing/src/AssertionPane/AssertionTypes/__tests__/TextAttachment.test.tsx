@@ -10,9 +10,11 @@ const SRC = "/var/tmp/attachment.txt";
 const LINE = "Test line\n";
 
 describe("TextAttachment", () => {
-  let mock;
+  let mock: MockAdapter;
   const renderAttachment = () =>
-    render(<TextAttachment src={SRC} file_name="attachment.txt" />);
+    render(
+      <TextAttachment src={SRC} file_name="attachment.txt" file_size={530} />
+    );
 
   beforeEach(() => {
     mock = new MockAdapter(axios);
@@ -25,7 +27,7 @@ describe("TextAttachment", () => {
   it("shows the last lines, then all lines when expanded", async () => {
     mock.onGet(SRC).reply(200, LINE.repeat(53));
     const { container } = renderAttachment();
-    const text = () => container.querySelector("pre").textContent;
+    const text = () => container.querySelector("pre")?.textContent;
 
     await waitFor(() =>
       expect(text()).toContain("...\n" + LINE.repeat(19) + "<newline>")

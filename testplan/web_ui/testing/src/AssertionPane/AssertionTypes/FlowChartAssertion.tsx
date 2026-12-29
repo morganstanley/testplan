@@ -1,6 +1,5 @@
 import _ from "lodash";
 import React, { useEffect } from "react";
-import PropTypes from "prop-types";
 import Dagre from "@dagrejs/dagre";
 import ReactFlow, {
     useNodesState,
@@ -8,13 +7,24 @@ import ReactFlow, {
     getBezierPath,
     EdgeLabelRenderer,
     BaseEdge,
-    MarkerType
+    MarkerType,
+    Position,
+    type Edge,
+    type EdgeProps,
+    type Node
 } from "reactflow";
 import "reactflow/dist/style.css";
 import { truncateString } from "../../Common/utils";
+import type { AssertionProps } from "../types";
+
+interface EdgeLabels {
+  startLabel?: string;
+  label?: string;
+  endLabel?: string;
+}
 
 // Helper component to render edge label
-function EdgeLabel({ transform, label }) {
+function EdgeLabel({ transform, label }: { transform: string; label: string }) {
   return (
     <div
       style={{
@@ -44,7 +54,7 @@ const customEdge = ({
     data,
     selected,
     markerEnd
-}) => {
+}: EdgeProps<EdgeLabels>) => {
   const [edgePath, labelX, labelY] = getBezierPath({
     sourceX,
     sourceY,
@@ -58,19 +68,19 @@ const customEdge = ({
     <>
       <BaseEdge id={id} markerEnd={markerEnd} path={edgePath}/>
       <EdgeLabelRenderer>
-        {selected && data.startLabel && (
+        {selected && data?.startLabel && (
             <EdgeLabel
               transform={`translate(-50%, -40%) translate(${sourceX}px,${sourceY}px)`}
               label={data.startLabel}
             />
         )}
-        {data.label && (
+        {data?.label && (
             <EdgeLabel
               transform={`translate(-50%, -50%) translate(${labelX}px,${labelY}px)`}
               label={selected ? data.label : truncateString(data.label)}
             />
         )}
-        {selected && data.endLabel && (
+        {selected && data?.endLabel && (
             <EdgeLabel
               transform={`translate(-50%, -60%) translate(${targetX}px,${targetY}px)`}
               label={data.endLabel}
@@ -88,7 +98,7 @@ const edgeTypes = {
 const dagreGraph = new Dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
 dagreGraph.setGraph({});
 
-const getLayoutedElements = (nodes, edges) => {
+const getLayoutedElements = (nodes: Node[], edges: Edge[]) => {
   nodes.forEach((node) => {
     dagreGraph.setNode(node.id, {width: 150, height: 40});
   });
@@ -100,8 +110,8 @@ const getLayoutedElements = (nodes, edges) => {
 
   nodes.forEach((node) => {
     const nodeWithPosition = dagreGraph.node(node.id);
-    node.targetPosition = "top";
-    node.sourcePosition = "bottom";
+    node.targetPosition = Position.Top;
+    node.sourcePosition = Position.Bottom;
 
     node.position = {
         x: nodeWithPosition.x - 150 / 2,
@@ -111,7 +121,9 @@ const getLayoutedElements = (nodes, edges) => {
   return { nodes, edges };
 };
 
-export default function FlowChartAssertion(props) {
+export default function FlowChartAssertion(
+  props: AssertionProps<{ nodes: Node[]; edges: (Edge & EdgeLabels)[] }>
+) {
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
 
@@ -128,8 +140,8 @@ export default function FlowChartAssertion(props) {
       },
       markerEnd: {
         type: MarkerType.ArrowClosed,
-        height: "20",
-        width: "20",
+        height: 20,
+        width: 20,
       },
       ...edge
     }));
@@ -186,8 +198,3 @@ export default function FlowChartAssertion(props) {
     </div>
   );
 }
-
-FlowChartAssertion.prototype = {
-  /** Assertion being rendered */
-  assertion: PropTypes.object,
-};

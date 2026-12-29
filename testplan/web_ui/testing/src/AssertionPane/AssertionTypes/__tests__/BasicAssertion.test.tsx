@@ -1,16 +1,15 @@
-import React from "react";
+import React, { type ComponentProps } from "react";
 import { render } from "@testing-library/react";
 
 import BasicAssertion from "../BasicAssertion";
 
-function propsEqual() {
+function propsEqual(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
       machine_time: "2019-02-12T17:41:42.795536+00:00",
       description: null,
       line_no: 25,
-      label: "==",
       second: "foo",
       meta_type: "assertion",
       passed: true,
@@ -21,14 +20,13 @@ function propsEqual() {
   };
 }
 
-function propsHighlightEqual() {
+function propsHighlightEqual(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
       machine_time: "2019-02-12T17:41:42.795536+00:00",
       description: "compare two string",
       line_no: 25,
-      label: "==",
       second: "This is a short thing",
       meta_type: "assertion",
       passed: false,
@@ -41,14 +39,13 @@ function propsHighlightEqual() {
   };
 }
 
-function propsNotEqual() {
+function propsNotEqual(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
       machine_time: "2019-02-12T17:41:43.021937+00:00",
       description: null,
       line_no: 30,
-      label: "!=",
       second: "bar",
       meta_type: "assertion",
       passed: true,
@@ -59,7 +56,7 @@ function propsNotEqual() {
   };
 }
 
-function propsGreater() {
+function propsGreater(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
@@ -77,7 +74,7 @@ function propsGreater() {
   };
 }
 
-function propsGreaterEqual() {
+function propsGreaterEqual(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
@@ -95,7 +92,7 @@ function propsGreaterEqual() {
   };
 }
 
-function propsLess() {
+function propsLess(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
@@ -113,7 +110,7 @@ function propsLess() {
   };
 }
 
-function propsLessEqual() {
+function propsLessEqual(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
@@ -131,7 +128,7 @@ function propsLessEqual() {
   };
 }
 
-function propsIsClose() {
+function propsIsClose(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
@@ -151,7 +148,7 @@ function propsIsClose() {
   };
 }
 
-function propsLog() {
+function propsLog(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
@@ -167,13 +164,12 @@ function propsLog() {
   };
 }
 
-function propsIsTrue() {
+function propsIsTrue(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
       machine_time: "2019-02-12T17:41:43.046710+00:00",
       description: "Boolean Truthiness check",
-      expr: true,
       line_no: 61,
       meta_type: "assertion",
       passed: true,
@@ -183,13 +179,12 @@ function propsIsTrue() {
   };
 }
 
-function propsIsFalse() {
+function propsIsFalse(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
       machine_time: "2019-02-12T17:41:43.048126+00:00",
       description: "Boolean Falseness check",
-      expr: false,
       line_no: 62,
       meta_type: "assertion",
       passed: true,
@@ -199,7 +194,7 @@ function propsIsFalse() {
   };
 }
 
-function propsFail() {
+function propsFail(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
@@ -214,7 +209,7 @@ function propsFail() {
   };
 }
 
-function propsContain() {
+function propsContain(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
@@ -231,7 +226,7 @@ function propsContain() {
   };
 }
 
-function propsNotContain() {
+function propsNotContain(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
@@ -248,7 +243,7 @@ function propsNotContain() {
   };
 }
 
-function propsEqualSlices() {
+function propsEqualSlices(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
@@ -260,7 +255,6 @@ function propsEqualSlices() {
         ["slice(6, 8, None)", [6, 7], [], [7, 8], [7, 8]],
       ],
       line_no: 79,
-      included_indices: [],
       meta_type: "assertion",
       passed: true,
       expected: ["a", "b", 3, 4, "c", "d", 7, 8],
@@ -270,7 +264,7 @@ function propsEqualSlices() {
   };
 }
 
-function propsEqualExcludeSlices() {
+function propsEqualExcludeSlices(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
@@ -294,7 +288,6 @@ function propsEqualExcludeSlices() {
         ],
       ],
       line_no: 91,
-      included_indices: [2, 3],
       meta_type: "assertion",
       passed: true,
       expected: ["a", "b", 3, 4, "c", "d", "e", "f"],
@@ -304,22 +297,17 @@ function propsEqualExcludeSlices() {
   };
 }
 
-function propsLineDiff() {
+function propsLineDiff(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
       machine_time: "2019-02-12T17:41:43.057544+00:00",
-      ignore_space_change: false,
       description: null,
-      unified: false,
       type: "LineDiff",
       line_no: 98,
       second: ["abc\n", "xyz\n", "\n"],
       meta_type: "assertion",
-      context: false,
-      ignore_whitespaces: false,
       delta: [],
-      ignore_blank_lines: true,
       passed: true,
       utc_time: "2019-02-12T17:41:43.057524+00:00",
       first: ["abc\n", "xyz\n"],
@@ -327,51 +315,41 @@ function propsLineDiff() {
   };
 }
 
-function propsExceptionRaised() {
+function propsExceptionRaised(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
       machine_time: "2019-02-12T17:41:43.112284+00:00",
       description: null,
-      exception_match: true,
-      pattern: null,
       line_no: 112,
       expected_exceptions: ["KeyError"],
       meta_type: "assertion",
       raised_exception: ["<type 'exceptions.KeyError'>", "'bar'"],
-      func: null,
       type: "ExceptionRaised",
-      func_match: true,
       passed: true,
       utc_time: "2019-02-12T17:41:43.112279+00:00",
-      pattern_match: true,
     },
   };
 }
 
-function propsExceptionNotRaised() {
+function propsExceptionNotRaised(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
       machine_time: "2019-02-12T17:41:43.117589+00:00",
       description: null,
-      exception_match: false,
-      pattern: null,
       line_no: 146,
       expected_exceptions: ["TypeError"],
       meta_type: "assertion",
       raised_exception: ["<type 'exceptions.KeyError'>", "'bar'"],
-      func: null,
       type: "ExceptionNotRaised",
-      func_match: true,
       passed: true,
       utc_time: "2019-02-12T17:41:43.117579+00:00",
-      pattern_match: true,
     },
   };
 }
 
-function propsDictCheck() {
+function propsDictCheck(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
@@ -390,7 +368,7 @@ function propsDictCheck() {
   };
 }
 
-function propsDictCheckWithoutCheckingAbsent() {
+function propsDictCheckWithoutCheckingAbsent(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
@@ -409,7 +387,7 @@ function propsDictCheckWithoutCheckingAbsent() {
   };
 }
 
-function propsFixCheck() {
+function propsFixCheck(): ComponentProps<typeof BasicAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
@@ -429,11 +407,10 @@ function propsFixCheck() {
 }
 
 describe("BasicAssertion", () => {
-  let props;
+  let props: ComponentProps<typeof BasicAssertion>;
   let rendered;
 
   beforeEach(() => {
-    props = {};
     rendered = undefined;
   });
 

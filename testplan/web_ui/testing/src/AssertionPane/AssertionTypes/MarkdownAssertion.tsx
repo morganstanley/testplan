@@ -1,14 +1,21 @@
 import React from "react";
-import PropTypes from "prop-types";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type ReactMarkdownOptions } from "react-markdown";
+import type { CodeComponent as CodeRenderer } from "react-markdown/src/ast-to-react";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import rehypeRaw from "rehype-raw";
 import SyntacHighlighterSettings from "./SyntaxHighlighterSettings";
+import type { AssertionProps } from "../types";
 
-function CodeComponent({ node, inline, className, children, ...props }) {
+function CodeComponent({
+  node,
+  inline,
+  className,
+  children,
+  ref,
+  ...props
+}: Parameters<CodeRenderer>[0]) {
   const match = /language-(\w+)/.exec(className || "");
-  const highlight = !inline && match;
-  return highlight ? (
+  return !inline && match ? (
     <SyntaxHighlighter
       language={match[1]}
       {...props}
@@ -23,8 +30,12 @@ function CodeComponent({ node, inline, className, children, ...props }) {
   );
 }
 
-export default function MarkdownAssertion(props) {
-  const rehypePlugins = props.assertion.escape ? [] : [rehypeRaw];
+export default function MarkdownAssertion(
+  props: AssertionProps<{ message: string; escape?: boolean }>
+) {
+  const rehypePlugins = (
+    props.assertion.escape ? [] : [rehypeRaw]
+  ) as ReactMarkdownOptions["rehypePlugins"];
   return (
     <ReactMarkdown
       children={props.assertion.message}
@@ -35,8 +46,3 @@ export default function MarkdownAssertion(props) {
     />
   );
 }
-
-MarkdownAssertion.propTypes = {
-  /** Assertion being rendered */
-  assertion: PropTypes.object,
-};

@@ -11,10 +11,16 @@ import Typography from "@material-ui/core/Typography";
 import ExpandMoreIcon from "@material-ui/icons/ExpandMore";
 
 import { getAttachmentUrl } from "../../Common/utils";
+import type { AssertionProps } from "../types";
+
+type AttachedDirProps = AssertionProps<{
+  source_path: string;
+  dst_path: string;
+  file_list: string[];
+}>;
 
 const Accordion = withStyles({
   root: {
-    borderUp: 0,
     borderBottom: "1px solid rgba(0, 0, 0, .125)",
     borderLeft: "1px solid rgba(0, 0, 0, .125)",
     borderRight: "1px solid rgba(0, 0, 0, .125)",
@@ -59,7 +65,7 @@ const AccordionDetails = withStyles({
 /**
  * Directory attachments component. Provides a direct link to download files.
  */
-export const AttachedDirAssertion = (props) => {
+export const AttachedDirAssertion = (props: AttachedDirProps) => {
   const num_of_files = props.assertion.file_list.length;
   return (
     <div>
@@ -92,11 +98,14 @@ export const AttachedDirAssertion = (props) => {
 };
 
 /* Render the directory content in a list */
-const getAttachedDirContent = (assertion, reportUid) => {
-  const content = [];
+const getAttachedDirContent = (
+  assertion: AttachedDirProps["assertion"],
+  reportUid: AttachedDirProps["reportUid"]
+) => {
+  const content: React.ReactNode[] = [];
   assertion.file_list.forEach((entry, index) => {
     const fileLink = getAttachmentUrl(entry, reportUid, assertion.dst_path);
-    const filename = entry.split("/").pop();
+    const filename = entry.slice(entry.lastIndexOf("/") + 1);
     const pos = filename.lastIndexOf(".");
     const ext_name =
       pos >= 0

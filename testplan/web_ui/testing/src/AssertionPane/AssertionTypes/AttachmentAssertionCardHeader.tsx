@@ -3,7 +3,12 @@ import { CardHeader, Button } from "@material-ui/core";
 import { GetApp } from "@material-ui/icons";
 import _ from "lodash";
 
-function AttachmentAssertionCardHeader(props) {
+function AttachmentAssertionCardHeader(props: {
+  src: string;
+  file_name: string;
+  file_size: number;
+  extra_action_items?: React.ReactNode;
+}) {
   const idx = props.file_name.lastIndexOf(".");
   const ext_name =
     idx === -1

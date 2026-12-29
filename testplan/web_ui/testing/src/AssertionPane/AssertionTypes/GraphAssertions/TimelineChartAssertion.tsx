@@ -1,4 +1,3 @@
-import PropTypes from "prop-types";
 import {
   Chart as ChartJS,
   BarElement,
@@ -12,6 +11,7 @@ import { format as dateFormat, addMinutes as dateAddMinutes } from "date-fns";
 import { Bar } from "react-chartjs-2";
 import "chartjs-adapter-date-fns";
 import { timeToTimestamp } from "../../../Common/utils";
+import type { Timestamp } from "../../../Common/types";
 import * as GraphUtil from "./graphUtils";
 
 ChartJS.register(
@@ -28,7 +28,13 @@ ChartJS.register(
  * graph_data is drawn as its own coloured floating-bar dataset, keeping the
  * bars for different series aligned to the shared row labels.
  */
-export default function TimelineChartAssertion({ assertion }) {
+export default function TimelineChartAssertion({
+  assertion,
+}: GraphUtil.GraphProps<{
+  name: string;
+  start: Timestamp;
+  end: Timestamp;
+}>) {
   const timezoneOffset = new Date().getTimezoneOffset();
   const data = assertion.graph_data;
   const graph_options = assertion.graph_options;
@@ -38,11 +44,13 @@ export default function TimelineChartAssertion({ assertion }) {
     .flat()
     .map((row) => row.name);
 
-  let minTime;
-  let maxTime;
+  let minTime: number | undefined;
+  let maxTime: number | undefined;
   let offset = 0;
   const datasets = Object.entries(data).map(([series, rows]) => {
-    const values = new Array(labels.length).fill(null);
+    const values: ([number, number] | null)[] = new Array(labels.length).fill(
+      null
+    );
 
     rows.forEach((row, i) => {
       const start = timeToTimestamp(row.start);
@@ -86,7 +94,6 @@ export default function TimelineChartAssertion({ assertion }) {
             x: {
               type: "time",
               stacked: true,
-              beginAtZero: false,
               min: minTime,
               max: maxTime,
               title: {
@@ -98,7 +105,7 @@ export default function TimelineChartAssertion({ assertion }) {
                 maxTicksLimit: 10,
                 callback: (value) => {
                   return `${dateFormat(
-                    dateAddMinutes(value, timezoneOffset),
+                    dateAddMinutes(Number(value), timezoneOffset),
                     "HH:mm:ss.SSS"
                   )}Z`;
                 },
@@ -122,19 +129,17 @@ export default function TimelineChartAssertion({ assertion }) {
             tooltip: {
               callbacks: {
                 label: (context) => {
+                  const [start, end] = context.raw as [number, number];
                   return [
                     `From: ${dateFormat(
-                      dateAddMinutes(context.raw[0], timezoneOffset),
+                      dateAddMinutes(start, timezoneOffset),
                       "HH:mm:ss.SSS"
                     )}Z`,
                     `To: ${dateFormat(
-                      dateAddMinutes(context.raw[1], timezoneOffset),
+                      dateAddMinutes(end, timezoneOffset),
                       "HH:mm:ss.SSS"
                     )}Z`,
-                    `Duration: ${(
-                      (context.raw[1] - context.raw[0]) /
-                      1000
-                    ).toFixed(2)}s`,
+                    `Duration: ${((end - start) / 1000).toFixed(2)}s`,
                   ];
                 },
               },
@@ -149,7 +154,3 @@ export default function TimelineChartAssertion({ assertion }) {
     </div>
   );
 }
-
-TimelineChartAssertion.propTypes = {
-  assertion: PropTypes.object,
-};

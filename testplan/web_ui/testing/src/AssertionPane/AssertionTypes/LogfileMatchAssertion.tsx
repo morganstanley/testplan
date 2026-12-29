@@ -1,8 +1,26 @@
 import React from "react";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { css, StyleSheet } from "aphrodite";
+import type { AssertionProps } from "../types";
 
-const LogfileMatchEntry = ({ pattern, startPos, endPos, matched }) => {
+interface LogfileMatch {
+  matched: string | null;
+  pattern: string;
+  start_pos: string;
+  end_pos: string;
+}
+
+const LogfileMatchEntry = ({
+  pattern,
+  startPos,
+  endPos,
+  matched,
+}: {
+  pattern: string;
+  startPos: string;
+  endPos: string;
+  matched: string | null;
+}) => {
   const info = matched
     ? `Match between ${startPos} and ${endPos} found.`
     : `No match from ${startPos} found, search ended at ${endPos}`;
@@ -32,7 +50,13 @@ const LogfileMatchEntry = ({ pattern, startPos, endPos, matched }) => {
   );
 };
 
-const LogfileMatchAssertion = ({ assertion }) => {
+const LogfileMatchAssertion = ({
+  assertion,
+}: AssertionProps<{
+  timeout: number;
+  results: LogfileMatch[];
+  failure: LogfileMatch[];
+}>) => {
   const { timeout, results, failure } = assertion;
 
   const timeoutMsg =

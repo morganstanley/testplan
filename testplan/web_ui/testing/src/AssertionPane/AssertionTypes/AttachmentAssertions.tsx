@@ -13,6 +13,13 @@ import {
 import TextAttachment from "./TextAttachment";
 import AttachmentAssertionCardHeader from "./AttachmentAssertionCardHeader";
 import { getAttachmentUrl } from "../../Common/utils";
+import type { AssertionProps } from "../types";
+
+type AttachmentProps = AssertionProps<{
+  orig_filename: string;
+  dst_path: string;
+  filesize: number;
+}>;
 
 /**
  * Generic file attachments component.
@@ -21,13 +28,16 @@ import { getAttachmentUrl } from "../../Common/utils";
  * preview of the file for supported filetypes. Currently images and text
  * files can be previewed.
  */
-export const AttachmentAssertion = (props) => {
+export const AttachmentAssertion = (props: AttachmentProps) => {
   const content = getAttachmentContent(props.assertion, props.reportUid);
   return content;
 };
 
 /* Render the attachment content, depending on the filetype. */
-const getAttachmentContent = (assertion, reportUid) => {
+const getAttachmentContent = (
+  assertion: AttachmentProps["assertion"],
+  reportUid: AttachmentProps["reportUid"]
+) => {
   const fileType = assertion.orig_filename.split(".").pop();
   const filePath = assertion.dst_path;
   const description = assertion.description;
@@ -63,7 +73,7 @@ const getAttachmentContent = (assertion, reportUid) => {
           <CardContent>
             <Box mx="auto" width="fit-content">
               <figure>
-                <img src={getPath} alt={description} />
+                <img src={getPath} alt={description ?? undefined} />
                 <figcaption className={css(styles.caption)}>
                   {description}
                 </figcaption>

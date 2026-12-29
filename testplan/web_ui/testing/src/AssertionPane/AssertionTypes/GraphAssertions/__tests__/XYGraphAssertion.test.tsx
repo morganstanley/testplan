@@ -1,10 +1,10 @@
-import React from "react";
+import React, { type ComponentProps } from "react";
 import { render, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
 import XYGraphAssertion from "../XYGraphAssertion";
 
-function defaultProps() {
+function defaultProps(): ComponentProps<typeof XYGraphAssertion> {
   return {
     assertion: {
       meta_type: "entry",
@@ -31,7 +31,7 @@ function defaultProps() {
 }
 
 describe("XYGraphAssertion", () => {
-  let props;
+  let props: ComponentProps<typeof XYGraphAssertion>;
 
   beforeEach(() => {
     props = defaultProps();
@@ -84,8 +84,8 @@ describe("XYGraphAssertion", () => {
 
   it("resets zoom without throwing on double click", () => {
     const component = render(<XYGraphAssertion {...props} />);
-    const chartContainer = component.container.querySelector("canvas")
-      .parentElement;
+    const chartContainer = component.container.querySelector("canvas")!
+      .parentElement!;
     expect(() => fireEvent.doubleClick(chartContainer)).not.toThrow();
   });
 

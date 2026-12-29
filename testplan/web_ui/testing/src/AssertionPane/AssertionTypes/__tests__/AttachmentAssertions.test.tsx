@@ -18,7 +18,7 @@ const defaultAssertionProps = {
 const defaultReportUid = "123";
 
 const HASH = "cd4f4c6e94971896a71b4a1d47785a90b19f6565";
-const attachment = (extension) => ({
+const attachment = (extension: string) => ({
   ...defaultAssertionProps,
   type: "Attachment",
   description: "my attachment",
@@ -30,7 +30,7 @@ const attachment = (extension) => ({
 });
 
 describe("AttachmentAssertion", () => {
-  let mock;
+  let mock: MockAdapter;
 
   beforeEach(() => {
     mock = new MockAdapter(axios);

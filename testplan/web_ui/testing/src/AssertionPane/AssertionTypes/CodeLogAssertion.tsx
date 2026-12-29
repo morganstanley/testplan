@@ -1,9 +1,11 @@
 import React from "react";
-import PropTypes from "prop-types";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import SyntacHighlighterSettings from "./SyntaxHighlighterSettings";
+import type { AssertionProps } from "../types";
 
-export default function CodeLogAssertion(props) {
+export default function CodeLogAssertion(
+  props: AssertionProps<{ language: string; code: string }>
+) {
   return (
     <SyntaxHighlighter
       language={props.assertion.language}
@@ -13,8 +15,3 @@ export default function CodeLogAssertion(props) {
     </SyntaxHighlighter>
   );
 }
-
-CodeLogAssertion.propTypes = {
-  /** Assertion being rendered */
-  assertion: PropTypes.object,
-};

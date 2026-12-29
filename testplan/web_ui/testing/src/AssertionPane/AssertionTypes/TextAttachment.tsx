@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { StyleSheet, css } from "aphrodite";
-import axios from "axios";
+import axios, { type AxiosError } from "axios";
 import SyntaxHighlighter from "react-syntax-highlighter";
 import _ from "lodash";
 import { Card, CardContent, Button } from "@material-ui/core";
@@ -13,7 +13,14 @@ const DISPLAY_NUM = 20;
 const MAX_DISPLAY_LINE = 20000;
 const MAX_DISPLAY_FILE_SIZE = 5 * 1024 * 1024; // 5 meg
 
-function loadTextFile(url, devMode, handle, handleError) {
+type LoadError = AxiosError<string | { message: string }>;
+
+function loadTextFile(
+  url: string,
+  devMode: boolean | undefined,
+  handle: (text: string) => void,
+  handleError: (error: LoadError) => void
+) {
   if (devMode) {
     const TEST_TEXT = (
       "test1\ntest2\ntest3\ntest4\ntest5\n" + "test6".repeat(55)
@@ -31,9 +38,9 @@ function loadTextFile(url, devMode, handle, handleError) {
   }
 }
 
-function getLineEnds(text) {
+function getLineEnds(text: string) {
   let sp = -1;
-  const line_ends = [];
+  const line_ends: number[] = [];
   while (true) {
     sp = text.indexOf("\n", sp + 1);
     if (sp < 0) break;
@@ -42,11 +49,16 @@ function getLineEnds(text) {
   return line_ends;
 }
 
-function TextAttachment(props) {
-  const [lines, setLines] = useState(null);
+function TextAttachment(props: {
+  src: string;
+  file_name: string;
+  file_size: number;
+  devMode?: boolean;
+}) {
+  const [lines, setLines] = useState<string | null>(null);
   const [stripPoint, setStripPoint] = useState([1, 0]);
   const [expanded, setExpanded] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
 
   const fromPosition = expanded ? [1, 0] : stripPoint;
   const tooLongToExpand = stripPoint[0] > MAX_DISPLAY_LINE - DISPLAY_NUM;
@@ -57,7 +69,7 @@ function TextAttachment(props) {
       ? { prepend: "", lineoffset: 0 }
       : { prepend: "...\n", lineoffset: -1 };
 
-  const handler = (text) => {
+  const handler = (text: string) => {
     if (_.endsWith(text, "\n")) {
       text = text.concat("<newline>");
     }
@@ -67,14 +79,14 @@ function TextAttachment(props) {
     if (line_ends.length > DISPLAY_NUM)
       setStripPoint([
         line_ends.length - DISPLAY_NUM + 2,
-        _.nth(line_ends, -DISPLAY_NUM) + 1,
+        line_ends[line_ends.length - DISPLAY_NUM] + 1,
       ]);
 
     setLines(text);
     setError(null);
   };
 
-  const errorHandler = (error) => {
+  const errorHandler = (error: LoadError) => {
     if (error.response) {
       const { data } = error.response;
       setError(typeof data === "object" ? data.message : data);
@@ -133,7 +145,7 @@ function TextAttachment(props) {
             showInlineLineNumbers={false}
             startingLineNumber={fromPosition[0] + lineoffset}
             language="text"
-            className={expanded ? css(styles.scrollable) : null}
+            className={expanded ? css(styles.scrollable) : undefined}
           >
             {prepend + lines.slice(fromPosition[1])}
           </SyntaxHighlighter>

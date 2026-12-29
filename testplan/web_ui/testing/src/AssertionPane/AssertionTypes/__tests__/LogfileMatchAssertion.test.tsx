@@ -1,10 +1,10 @@
-import React from "react";
+import React, { type ComponentProps } from "react";
 import { render } from "@testing-library/react";
 import { StyleSheetTestUtils } from "aphrodite";
 
 import LogfileMatchAssertion from "../LogfileMatchAssertion";
 
-function defaultProps() {
+function defaultProps(): ComponentProps<typeof LogfileMatchAssertion> {
   return {
     assertion: {
       utc_time: "2020-01-01T00:00:00.000000+00:00",
@@ -42,7 +42,7 @@ function defaultProps() {
 }
 
 describe("LogfileMatchAssertion", () => {
-  let props;
+  let props: ComponentProps<typeof LogfileMatchAssertion>;
   let component;
 
   beforeEach(() => {

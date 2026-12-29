@@ -1,7 +1,24 @@
+import type { AssertionProps } from "../../types";
+
 /**
  * Helper functions used to add customisation and styling to the graph and
  * chart assertions.
  */
+
+type SeriesOptions = Record<string, { colour?: string | null } | null>;
+
+interface GraphOptions {
+  xAxisTitle?: string | null;
+  yAxisTitle?: string | null;
+  legend?: boolean;
+}
+
+export type GraphProps<Row> = AssertionProps<{
+  graph_type: string;
+  graph_data: Record<string, Row[]>;
+  series_options?: SeriesOptions | null;
+  graph_options?: GraphOptions | null;
+}>;
 
 const COLOUR_PALETTE = [
   "#1c5c9c",
@@ -25,20 +42,20 @@ const COLOUR_PALETTE = [
  *                                 with the relative list of data
  * @return {dict[str, str]} Every series name and it's display colour
  */
-export function returnColour(series_options, data) {
+export function returnColour(
+  series_options: SeriesOptions | null | undefined,
+  data: Record<string, unknown[]>
+) {
   const series_names = Object.keys(data);
-  let series_colours = {};
+  let series_colours: Record<string, string> = {};
   let colour_options = COLOUR_PALETTE.slice();
 
   series_names.forEach(function (series) {
     //Assign colour from user specified options if possible
-    if (series_options != null) {
-      if (series_options[series] != null) {
-        if (series_options[series].colour != null) {
-          series_colours[series] = series_options[series].colour;
-          return;
-        }
-      }
+    const userColour = series_options?.[series]?.colour;
+    if (userColour != null) {
+      series_colours[series] = userColour;
+      return;
     }
 
     //Otherwise choose next colour available from colour palette
@@ -72,7 +89,7 @@ export function returnColour(series_options, data) {
  *
  * @return {str/null} The axis title, or null if not set
  */
-export function returnXAxisTitle(graph_options) {
+export function returnXAxisTitle(graph_options?: GraphOptions | null) {
   if (graph_options == null) {
     return;
   }
@@ -89,7 +106,7 @@ export function returnXAxisTitle(graph_options) {
  *
  * @return {str/null} The axis title, or null if not set
  */
-export function returnYAxisTitle(graph_options) {
+export function returnYAxisTitle(graph_options?: GraphOptions | null) {
   if (graph_options == null) {
     return;
   }

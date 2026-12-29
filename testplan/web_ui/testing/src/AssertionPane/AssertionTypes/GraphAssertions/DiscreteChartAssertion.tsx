@@ -1,4 +1,4 @@
-import PropTypes from "prop-types";
+import type { ReactNode } from "react";
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from "chart.js";
 import { Pie } from "react-chartjs-2";
 import * as GraphUtil from "./graphUtils";
@@ -18,14 +18,16 @@ const PIE_OPTIONS = {
  * require an XY axis). Currently will only render pie charts
  * correctly (not generalised for other charts).
  */
-function DiscreteChartAssertion({ assertion }) {
-  const components = { Pie };
+function DiscreteChartAssertion({
+  assertion,
+}: GraphUtil.GraphProps<{ name: string; angle: number; color?: string }>) {
+  const components: Record<string, typeof Pie> = { Pie };
   const data = assertion.graph_data;
   const graph_type = assertion.graph_type;
   const seriesColour = GraphUtil.returnColour(assertion.series_options, data);
   const GraphComponent = components[graph_type];
 
-  const plots = [];
+  const plots: ReactNode[] = [];
 
   for (let key in data) {
     const slices = data[key];
@@ -57,9 +59,5 @@ function DiscreteChartAssertion({ assertion }) {
     </div>
   );
 }
-DiscreteChartAssertion.propTypes = {
-  /** Assertion being rendered */
-  assertion: PropTypes.object,
-};
 
 export default DiscreteChartAssertion;

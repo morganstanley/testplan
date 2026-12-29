@@ -1,7 +1,10 @@
 import React from "react";
 import { css, StyleSheet } from "aphrodite";
+import type { AssertionProps } from "../types";
 
-const XMLCheckAssertion = ({ assertion }) => {
+const XMLCheckAssertion = ({
+  assertion,
+}: AssertionProps<{ xpath: string; xml: string }>) => {
   const { xpath, xml } = assertion;
 
   return (

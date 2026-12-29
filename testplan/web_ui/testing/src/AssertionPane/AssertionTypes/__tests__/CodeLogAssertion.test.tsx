@@ -1,9 +1,9 @@
-import React from "react";
+import React, { type ComponentProps } from "react";
 import { render } from "@testing-library/react";
 
 import CodeLogAssertion from "../CodeLogAssertion";
 
-function defaultProps() {
+function defaultProps(): ComponentProps<typeof CodeLogAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
@@ -20,7 +20,7 @@ function defaultProps() {
 }
 
 describe("CodeLogAssertion", () => {
-  let props;
+  let props: ComponentProps<typeof CodeLogAssertion>;
   let rendered;
 
   beforeEach(() => {

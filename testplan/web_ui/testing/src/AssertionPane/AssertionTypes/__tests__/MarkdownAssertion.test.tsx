@@ -1,9 +1,9 @@
-import React from "react";
+import React, { type ComponentProps } from "react";
 import { render } from "@testing-library/react";
 
 import MarkdownAssertion from "../MarkdownAssertion";
 
-function defaultProps() {
+function defaultProps(): ComponentProps<typeof MarkdownAssertion> {
   return {
     assertion: {
       category: "DEFAULT",
@@ -20,7 +20,7 @@ function defaultProps() {
 }
 
 describe("MarkdownAssertion", () => {
-  let props;
+  let props: ComponentProps<typeof MarkdownAssertion>;
   let rendered;
 
   beforeEach(() => {

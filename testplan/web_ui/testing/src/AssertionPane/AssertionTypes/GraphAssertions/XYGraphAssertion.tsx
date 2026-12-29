@@ -1,5 +1,4 @@
 import { useRef } from "react";
-import PropTypes from "prop-types";
 import {
   Chart as ChartJS,
   LineController,
@@ -12,9 +11,10 @@ import {
   CategoryScale,
   Tooltip,
   Legend,
+  type ChartOptions,
 } from "chart.js";
 import zoomPlugin from "chartjs-plugin-zoom";
-import { Line, Bar, Scatter } from "react-chartjs-2";
+import { Chart } from "react-chartjs-2";
 import * as GraphUtil from "./graphUtils";
 
 ChartJS.register(
@@ -31,33 +31,40 @@ ChartJS.register(
   zoomPlugin
 );
 
-const components = {
-  Line,
-  Scatter,
-  Bar,
+const CHART_TYPES: Record<string, "line" | "scatter" | "bar"> = {
+  Line: "line",
+  Scatter: "scatter",
+  Bar: "bar",
 };
 
-const ZOOM_OPTIONS = {
+const ZOOM_OPTIONS: NonNullable<ChartOptions["plugins"]>["zoom"] = {
   zoom: {
     drag: { enabled: true },
     mode: "xy",
   },
 };
 
+interface XYPoint {
+  x: string | number;
+  y: number;
+}
+
 /**
  * Component that are used to render a Graph (Data visualisations that require
  * an XY axis).
  */
-function XYGraphAssertion({ assertion }) {
-  const chartRef = useRef(null);
+function XYGraphAssertion({
+  assertion,
+}: GraphUtil.GraphProps<XYPoint>) {
+  const chartRef = useRef<ChartJS<"line" | "scatter" | "bar", XYPoint[]>>(null);
 
   const data = assertion.graph_data;
   const seriesColour = GraphUtil.returnColour(assertion.series_options, data);
   const graph_options = assertion.graph_options;
   const graph_type = assertion.graph_type;
-  const GraphComponent = components[graph_type];
+  const chartType = CHART_TYPES[graph_type];
 
-  if (!GraphComponent) {
+  if (!chartType) {
     return (
       <div>
         Graph type "{graph_type}" is removed and is no longer rendered
@@ -82,7 +89,8 @@ function XYGraphAssertion({ assertion }) {
       style={{ width: 750, height: 500 }}
       onDoubleClick={() => chartRef.current?.resetZoom?.()}
     >
-      <GraphComponent
+      <Chart
+        type={chartType}
         ref={chartRef}
         data={{ datasets }}
         options={{
@@ -114,10 +122,5 @@ function XYGraphAssertion({ assertion }) {
     </div>
   );
 }
-
-XYGraphAssertion.propTypes = {
-  /** Assertion being rendered */
-  assertion: PropTypes.object,
-};
 
 export default XYGraphAssertion;

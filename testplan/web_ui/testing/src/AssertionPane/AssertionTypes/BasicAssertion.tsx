@@ -1,9 +1,8 @@
 import React, { Fragment } from "react";
-import PropTypes from "prop-types";
 import { css, StyleSheet } from "aphrodite";
 import { Col, Row } from "reactstrap";
 
-import { prepareBasicContent } from "./basicAssertionUtils";
+import { prepareBasicContent, type BasicData } from "./basicAssertionUtils";
 
 /**
  * Component used to render basic, text based assertions (e.g.: basic
@@ -27,7 +26,7 @@ import { prepareBasicContent } from "./basicAssertionUtils";
  * the data to be displayed. It returns an object that fills the aforementioned
  * grid with data.
  */
-function BasicAssertion({ assertion }) {
+function BasicAssertion({ assertion }: { assertion: BasicData }) {
   const {
     preTitle,
     preContent,
@@ -80,11 +79,6 @@ function BasicAssertion({ assertion }) {
     </Fragment>
   );
 }
-
-BasicAssertion.propTypes = {
-  /**  Assertion being rendered */
-  assertion: PropTypes.object,
-};
 
 const styles = StyleSheet.create({
   contentSpan: {

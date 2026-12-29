@@ -1,5 +1,6 @@
 import React, { Fragment } from "react";
 import { hashCode } from "../../Common/utils";
+import type { Assertion } from "../../Common/types";
 import { GREEN, RED } from "../../Common/defaults";
 import _ from "lodash";
 import Linkify from "linkify-react";
@@ -10,19 +11,82 @@ import Linkify from "linkify-react";
  * Content required to render a basic assertion. The content is rendered by the
  * BasicAssertion component, refer to that component for a diagram of how each
  * content section is displayed.
- *
- * @typedef {Object} AssertionContent
- * @property {object|string|null} preTitle - Content above the assertion title
- * @property {object|string|null} preContent - Content between the preTitle and
- *                                             the title
- * @property {object|string|null} leftTitle - Left side of the title
- * @property {object|string|null} rightTitle - Right side of the title
- * @property {object|string|null} leftContent - Left side of the main content
- * @property {object|string|null} rightContent - Right side of the main content
- * @property {object|string|null} postTitle - Content immediately below the
- *                                            title
- * @property {object|string|null} postContent - Final content of assertion
  */
+type AssertionContent = Record<
+  | "preTitle"
+  | "preContent"
+  | "leftTitle"
+  | "rightTitle"
+  | "leftContent"
+  | "rightContent"
+  | "postTitle"
+  | "postContent",
+  React.ReactNode
+>;
+
+type Basic<Type extends string, Fields = unknown> = Assertion & {
+  type: Type;
+  first?: unknown;
+  second?: unknown;
+} & Fields;
+
+type Key = string | number;
+type Slice = [
+  slice: string,
+  comparisonIndices: number[],
+  mismatchIndices: number[],
+  ...rest: unknown[]
+];
+
+type MessageData = Basic<"Log" | "Fail", { message?: string | null }>;
+type EqualData = Basic<
+  "Equal",
+  { type_actual?: string; type_expected?: string }
+>;
+type ComparisonData = Basic<
+  "Greater" | "GreaterEqual" | "Less" | "LessEqual",
+  { label: string }
+>;
+type IsCloseData = Basic<
+  "IsClose",
+  { label: string; rel_tol: number; abs_tol: number }
+>;
+type ContainData = Basic<
+  "Contain" | "NotContain",
+  { member: Key; container: string }
+>;
+type LineDiffData = Basic<"LineDiff", { delta: string[] }>;
+type ExceptionData = Basic<
+  "ExceptionRaised" | "ExceptionNotRaised",
+  { expected_exceptions: string[]; raised_exception: string[] }
+>;
+type SlicesData = Basic<
+  "EqualSlices" | "EqualExcludeSlices",
+  { data: Slice[]; expected: unknown[]; actual: unknown[] }
+>;
+type KeyCheckData = Basic<
+  "DictCheck" | "FixCheck",
+  {
+    has_keys: Key[];
+    has_keys_diff: Key[];
+    absent_keys: Key[];
+    absent_keys_diff: Key[];
+  }
+>;
+type RawData = Basic<"RawAssertion", { content: string }>;
+
+export type BasicData =
+  | MessageData
+  | EqualData
+  | ComparisonData
+  | IsCloseData
+  | ContainData
+  | LineDiffData
+  | ExceptionData
+  | SlicesData
+  | KeyCheckData
+  | RawData
+  | Basic<"NotEqual" | "IsTrue" | "IsFalse">;
 
 /**
  * Prepare the content for the Log assertion.
@@ -31,7 +95,10 @@ import Linkify from "linkify-react";
  * @return {AssertionContent} Content for Log assertion
  * @private
  */
-function prepareLogContent(assertion, defaultContent) {
+function prepareLogContent(
+  assertion: MessageData,
+  defaultContent: AssertionContent
+): AssertionContent {
   let decodedMsg = null;
 
   if (assertion.message !== undefined) {
@@ -40,7 +107,7 @@ function prepareLogContent(assertion, defaultContent) {
         options={{
           target: "_blank",
           validate: {
-            url: (value) => /^https?:\/\//.test(value),
+            url: (value: string) => /^https?:\/\//.test(value),
           },
         }}
       >
@@ -66,7 +133,10 @@ function prepareLogContent(assertion, defaultContent) {
  * @return {AssertionContent} Content for Equal assertion
  * @private
  */
-function prepareEqualContent(assertion, defaultContent) {
+function prepareEqualContent(
+  assertion: EqualData,
+  defaultContent: AssertionContent
+): AssertionContent {
   let leftContent;
   let rightContent;
   if (
@@ -74,36 +144,35 @@ function prepareEqualContent(assertion, defaultContent) {
     assertion.type_expected === "str" &&
     !assertion.passed
   ) {
-    const shortLength = Math.min(
-      assertion.first.length,
-      assertion.second.length
-    );
+    const actual = String(assertion.first);
+    const expected = String(assertion.second);
+    const shortLength = Math.min(actual.length, expected.length);
     let diffPosition;
     for (diffPosition = 0; diffPosition < shortLength; diffPosition++) {
-      if (assertion.first[diffPosition] !== assertion.second[diffPosition])
+      if (actual[diffPosition] !== expected[diffPosition])
         break;
     }
 
     leftContent = [
       <span key="diffLeftEq" style={{ color: GREEN }}>
-        {assertion.second.substring(0, diffPosition)}
+        {expected.substring(0, diffPosition)}
       </span>,
       <span
         key="diffLeftNe"
         style={{ color: RED, fontWeight: "bold", textDecoration: "underline" }}
       >
-        {assertion.second.substring(diffPosition, assertion.second.length)}
+        {expected.substring(diffPosition, expected.length)}
       </span>,
     ];
     rightContent = [
       <span key="diffrightEq" style={{ color: GREEN }}>
-        {assertion.first.substring(0, diffPosition)}
+        {actual.substring(0, diffPosition)}
       </span>,
       <span
         key="diffrightNe"
         style={{ color: RED, fontWeight: "bold", textDecoration: "underline" }}
       >
-        {assertion.first.substring(diffPosition, assertion.first.length)}
+        {actual.substring(diffPosition, actual.length)}
       </span>,
     ];
   } else {
@@ -125,7 +194,10 @@ function prepareEqualContent(assertion, defaultContent) {
  * @return {AssertionContent} Content for NotEqual assertion
  * @private
  */
-function prepareNotEqualContent(assertion, defaultContent) {
+function prepareNotEqualContent(
+  assertion: BasicData,
+  defaultContent: AssertionContent
+): AssertionContent {
   let leftContent;
   let rightContent;
 
@@ -154,7 +226,10 @@ function prepareNotEqualContent(assertion, defaultContent) {
  * @return {AssertionContent} Content for comparison assertion
  * @private
  */
-function prepareComparisonContent(assertion, defaultContent) {
+function prepareComparisonContent(
+  assertion: ComparisonData,
+  defaultContent: AssertionContent
+): AssertionContent {
   const leftContent = (
     <span>
       value {assertion.label}{" "}
@@ -175,7 +250,10 @@ function prepareComparisonContent(assertion, defaultContent) {
  * @return {AssertionContent} Content for IsClose assertion
  * @private
  */
-function prepareIsCloseContent(assertion, defaultContent) {
+function prepareIsCloseContent(
+  assertion: IsCloseData,
+  defaultContent: AssertionContent
+): AssertionContent {
   const leftContent = (
     <span>
       value {assertion.label}{" "}
@@ -197,7 +275,10 @@ function prepareIsCloseContent(assertion, defaultContent) {
  * @return {AssertionContent} Content for IsTrue assertion
  * @private
  */
-function prepareIsTrueContent(assertion, defaultContent) {
+function prepareIsTrueContent(
+  assertion: BasicData,
+  defaultContent: AssertionContent
+): AssertionContent {
   const leftContent = <span>value is True</span>;
   const rightContent = <span>{assertion.passed ? `True` : `False`}</span>;
 
@@ -215,7 +296,10 @@ function prepareIsTrueContent(assertion, defaultContent) {
  * @return {AssertionContent} Content for IsFalse assertion
  * @private
  */
-function prepareIsFalseContent(assertion, defaultContent) {
+function prepareIsFalseContent(
+  assertion: BasicData,
+  defaultContent: AssertionContent
+): AssertionContent {
   const leftContent = <span>value is False</span>;
   const rightContent = <span>{assertion.passed ? `False` : `True`}</span>;
 
@@ -233,7 +317,10 @@ function prepareIsFalseContent(assertion, defaultContent) {
  * @return {AssertionContent} Content for Fail assertion
  * @private
  */
-function prepareFailContent(assertion, defaultContent) {
+function prepareFailContent(
+  assertion: MessageData,
+  defaultContent: AssertionContent
+): AssertionContent {
   let decodedMsg = null;
 
   if (assertion.message !== undefined) {
@@ -242,7 +329,7 @@ function prepareFailContent(assertion, defaultContent) {
         options={{
           target: "_blank",
           validate: {
-            url: (value) => /^https?:\/\//.test(value),
+            url: (value: string) => /^https?:\/\//.test(value),
           },
         }}
       >
@@ -270,7 +357,10 @@ function prepareFailContent(assertion, defaultContent) {
  * @return {AssertionContent} Content for Contain assertion
  * @private
  */
-function prepareContainContent(assertion, defaultContent) {
+function prepareContainContent(
+  assertion: ContainData,
+  defaultContent: AssertionContent
+): AssertionContent {
   const leftContent = <span>{assertion.member} &lt;in&gt; value</span>;
   const rightContent = <span>{assertion.container}</span>;
   return {
@@ -287,7 +377,10 @@ function prepareContainContent(assertion, defaultContent) {
  * @return {AssertionContent} Content for NotContain assertion
  * @private
  */
-function prepareNotContainContent(assertion, defaultContent) {
+function prepareNotContainContent(
+  assertion: ContainData,
+  defaultContent: AssertionContent
+): AssertionContent {
   const leftContent = <span>{assertion.member} &lt;not in&gt; value</span>;
   const rightContent = <span>{assertion.container}</span>;
 
@@ -305,7 +398,10 @@ function prepareNotContainContent(assertion, defaultContent) {
  * @return {AssertionContent} Content for LineDiff assertion
  * @private
  */
-function prepareLineDiffContent(assertion, defaultContent) {
+function prepareLineDiffContent(
+  assertion: LineDiffData,
+  defaultContent: AssertionContent
+): AssertionContent {
   const uid = hashCode(JSON.stringify(assertion));
   const leftContent = (
     <span>
@@ -342,7 +438,10 @@ function prepareLineDiffContent(assertion, defaultContent) {
  * @return {AssertionContent} Content for exception assertion
  * @private
  */
-function prepareExceptionContent(assertion, defaultContent) {
+function prepareExceptionContent(
+  assertion: ExceptionData,
+  defaultContent: AssertionContent
+): AssertionContent {
   const leftContent = <span>{assertion.expected_exceptions}</span>;
   const rightContent = (
     <span>
@@ -369,7 +468,10 @@ function prepareExceptionContent(assertion, defaultContent) {
  * @return {AssertionContent} Content for equal slices assertion
  * @private
  */
-function prepareEqualSlicesContent(assertion, defaultContent) {
+function prepareEqualSlicesContent(
+  assertion: SlicesData,
+  defaultContent: AssertionContent
+): AssertionContent {
   const preTitle = <span>Slices:</span>;
   const preContent = (
     <Fragment>
@@ -411,21 +513,21 @@ function prepareEqualSlicesContent(assertion, defaultContent) {
  * @returns {Array}
  * @private
  */
-function prepareSliceLists(list, data) {
-  const comparisonIndices = data.reduce((accumulator, line) => {
+function prepareSliceLists(list: unknown[], data: Slice[]) {
+  const comparisonIndices = data.reduce<number[]>((accumulator, line) => {
     accumulator.push(...line[1]);
     return accumulator;
   }, []);
 
-  const mismatchIndices = data.reduce((accumulator, line) => {
+  const mismatchIndices = data.reduce<number[]>((accumulator, line) => {
     accumulator.push(...line[2]);
     return accumulator;
   }, []);
 
-  list = list.length > 1 ? list : list[0].split("");
+  list = list.length > 1 ? list : String(list[0] ?? "").split("");
 
   return list
-    .map((key, index) => (
+    .map((key, index): React.ReactNode => (
       <span
         key={`slice_${list.join()}_${index}`}
         style={{
@@ -450,14 +552,17 @@ function prepareSliceLists(list, data) {
  * @return {AssertionContent} Content for dict match assertion
  * @private
  */
-function prepareDictCheckContent(assertion, defaultContent) {
+function prepareDictCheckContent(
+  assertion: KeyCheckData,
+  defaultContent: AssertionContent
+): AssertionContent {
   const preContent = (
     <span>
       Existence check: [
       {_.isEmpty(assertion.has_keys)
         ? ""
         : assertion.has_keys
-            .map((key, index) => (
+            .map((key, index): React.ReactNode => (
               <span
                 style={{
                   color:
@@ -475,7 +580,7 @@ function prepareDictCheckContent(assertion, defaultContent) {
       {_.isEmpty(assertion.absent_keys)
         ? ""
         : assertion.absent_keys
-            .map((key, index) => (
+            .map((key, index): React.ReactNode => (
               <span
                 style={{
                   color:
@@ -508,7 +613,10 @@ function prepareDictCheckContent(assertion, defaultContent) {
  * @return {AssertionContent} Content for dict match assertion
  * @private
  */
-function prepareRawAssertionContent(assertion, defaultContent) {
+function prepareRawAssertionContent(
+  assertion: RawData,
+  defaultContent: AssertionContent
+): AssertionContent {
   const preContent = <pre>{assertion.content}</pre>;
 
   return {
@@ -526,10 +634,10 @@ function prepareRawAssertionContent(assertion, defaultContent) {
  * @returns {AssertionContent} Content for the assertion based on its type.
  * @public
  */
-function prepareBasicContent(assertion) {
+function prepareBasicContent(assertion: BasicData) {
   // Default content for a basic assertion. Specific assertion types will
   // modify this content.
-  const defaultContent = {
+  const defaultContent: AssertionContent = {
     preTitle: null,
     preContent: null,
     leftTitle: "Expected:",

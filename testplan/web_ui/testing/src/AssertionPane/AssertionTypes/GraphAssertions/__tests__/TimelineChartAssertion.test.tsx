@@ -1,10 +1,10 @@
-import React from "react";
+import React, { type ComponentProps } from "react";
 import { Chart } from "chart.js";
-import { render } from "@testing-library/react";
+import { render, type RenderResult } from "@testing-library/react";
 
 import TimelineChartAssertion from "../TimelineChartAssertion";
 
-function defaultProps() {
+function defaultProps(): ComponentProps<typeof TimelineChartAssertion> {
   return {
     assertion: {
       type: "Graph",
@@ -32,11 +32,11 @@ function defaultProps() {
 }
 
 const DEFAULT_WIDTH = 300;
-const aspectRatio = ({ container }) =>
-  Chart.getChart(container.querySelector("canvas")).aspectRatio;
+const aspectRatio = ({ container }: RenderResult) =>
+  Chart.getChart(container.querySelector("canvas")!)?.aspectRatio;
 
 describe("TimelineChartAssertion", () => {
-  let props;
+  let props: ComponentProps<typeof TimelineChartAssertion>;
 
   beforeEach(() => {
     props = defaultProps();

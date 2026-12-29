@@ -1,10 +1,10 @@
-import React from "react";
+import React, { type ComponentProps } from "react";
 import { render } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
 import DiscreteChartAssertion from "../DiscreteChartAssertion";
 
-function defaultProps() {
+function defaultProps(): ComponentProps<typeof DiscreteChartAssertion> {
   return {
     assertion: {
       meta_type: "entry",
@@ -55,7 +55,7 @@ function defaultProps() {
 }
 
 describe("DiscreteChartAssertion", () => {
-  let props;
+  let props: ComponentProps<typeof DiscreteChartAssertion>;
 
   beforeEach(() => {
     props = defaultProps();
