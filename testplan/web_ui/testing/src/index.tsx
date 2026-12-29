@@ -10,7 +10,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import { BrowserRouter as Router, Route, Switch } from "react-router-dom";
 
 import { Buffer } from "buffer";
-window.Buffer = Buffer;
+Object.assign(window, { Buffer });
 
 /**
  * This single App provides multiple functions controlled via the URL path

@@ -6,8 +6,6 @@
     "moduleResolution": "bundler",
     "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom/vitest"],
     "jsx": "react-jsx",
-    "allowJs": true,
-    "checkJs": false,
     "strict": true,
     "skipLibCheck": true,
     "isolatedModules": true,

@@ -3,7 +3,7 @@ import "@testing-library/jest-dom";
 import { StyleSheetTestUtils } from "aphrodite";
 
 // Fix the issue: https://github.com/plotly/react-plotly.js/issues/115
-window.URL.createObjectURL = function () {};
+window.URL.createObjectURL = () => "";
 
 window.ResizeObserver = class {
   observe() {}
