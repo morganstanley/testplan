@@ -145,6 +145,10 @@ const _mergeCommonFields = (group) => ({
 const _preOrderFlatten = (entry, sourceParent = null) => {
   if (entry.category === "synthesized") return [];
 
+  if (isReportLeaf(entry)) {
+    return [{ source: entry, cleaned: { ...entry }, sourceParent }];
+  }
+
   const cleaned = { ...entry, entries: [] };
   const result = [{ source: entry, cleaned, sourceParent }];
   for (const child of entry.entries) {
@@ -196,7 +200,7 @@ const _tagEntriesWithSource = (entries, sourceMultitestUid) => {
   if (!entries) return;
   for (const entry of entries) {
     entry._sourceMultitestUid = sourceMultitestUid;
-    if (entry.entries && entry.entries.length > 0) {
+    if (!isReportLeaf(entry)) {
       _tagEntriesWithSource(entry.entries, sourceMultitestUid);
     }
   }
@@ -278,7 +282,7 @@ const mergeMultitestParts = (entries) => {
 
   for (const entry of entries) {
     if (Array.isArray(entry.part)) {
-      const key = entry.definition_name;
+      const key = entry.definition_name || entry.name;
       if (!partGroups[key]) {
         partGroups[key] = { index: result.length, entries: [] };
         result.push(null);
@@ -342,7 +346,7 @@ const _updateUidsForMergedTree = (entries, parentUids) => {
       entry._originalUids = entry.uids;
     }
     entry.uids = [...parentUids, entry.uid];
-    if (entry.entries) {
+    if (!isReportLeaf(entry)) {
       _updateUidsForMergedTree(entry.entries, entry.uids);
     }
   }
