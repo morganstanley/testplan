@@ -1,7 +1,9 @@
 /**
  * Sample Testplan reports to be used in development & testing.
  */
-const TESTPLAN_REPORT = {
+import { defineReport } from "./defineReport";
+
+const TESTPLAN_REPORT = defineReport({
   name: "Sample Testplan",
   status: "failed",
   uid: "520a92e4-325e-4077-93e6-55d7091a3f83",
@@ -300,9 +302,9 @@ const TESTPLAN_REPORT = {
       ],
     },
   ],
-};
+});
 // More complex error report.
-var fakeReportAssertionsError = {
+let fakeReportAssertionsError = defineReport({
   category: "testplan",
   tags_index: {},
   meta: {},
@@ -725,9 +727,9 @@ var fakeReportAssertionsError = {
       ],
     },
   ],
-};
+});
 
-var fakeReportAssertions = {
+let fakeReportAssertions = defineReport({
   category: "testplan",
   tags_index: {},
   meta: {},
@@ -3563,9 +3565,9 @@ var fakeReportAssertions = {
       ],
     },
   ],
-};
+});
 
-const taggedReport = {
+const taggedReport = defineReport({
   meta: {},
   tags_index: {
     color: ["yellow", "blue", "red", "white"],
@@ -3982,7 +3984,7 @@ const taggedReport = {
   runtime_status: "finished",
   status_override: null,
   version: 1,
-};
+});
 
 export {
   TESTPLAN_REPORT,

@@ -1,7 +1,9 @@
 /**
  * Sample Testplan reports to be used in development & testing.
  */
-const TESTPLAN_REPORT = {
+import { defineReport } from "./defineReport";
+
+const TESTPLAN_REPORT = defineReport({
   category: "testplan",
   name: "Sample Testplan",
   status: "failed",
@@ -335,10 +337,10 @@ const TESTPLAN_REPORT = {
       ],
     },
   ],
-};
+});
 
 // Simple passed report that only contains one MultiTest and one suite.
-const SIMPLE_PASSED_REPORT = {
+const SIMPLE_PASSED_REPORT = defineReport({
   category: "testplan",
   name: "Sample Testplan",
   status: "passed",
@@ -477,10 +479,10 @@ const SIMPLE_PASSED_REPORT = {
       ],
     },
   ],
-};
+});
 
 // Simple failed report that only contains one MultiTest and one suite.
-const SIMPLE_FAILED_REPORT = {
+const SIMPLE_FAILED_REPORT = defineReport({
   category: "testplan",
   name: "Sample Testplan",
   status: "failed",
@@ -613,10 +615,10 @@ const SIMPLE_FAILED_REPORT = {
       ],
     },
   ],
-};
+});
 
 // Simple error report that only contains one MultiTest and one suite.
-const SIMPLE_ERROR_REPORT = {
+const SIMPLE_ERROR_REPORT = defineReport({
   category: "testplan",
   name: "Testplan with errors",
   status: "error",
@@ -652,10 +654,10 @@ const SIMPLE_ERROR_REPORT = {
       uid: "dbc47190-505b-4153-ab3e-fec460eac78d",
     },
   ],
-};
+});
 
 // More complex error report.
-const ERROR_REPORT = {
+const ERROR_REPORT = defineReport({
   category: "testplan",
   name: "Sample Error Testplan",
   status: "error",
@@ -883,26 +885,26 @@ const ERROR_REPORT = {
       ],
     },
   ],
-};
+});
 
 /**
  * Fake interactive report. All entries start with a status of "ready".
  */
-const FakeInteractiveReport = {
-  counter: { passed: 0, failed: 0 },
+const FakeInteractiveReport = defineReport({
+  counter: { passed: 0, failed: 0, total: 0 },
   entries: [
     {
-      counter: { passed: 0, failed: 0 },
+      counter: { passed: 0, failed: 0, total: 0 },
       category: "multitest",
       description: "Interactive MTest Desc",
       entries: [
         {
-          counter: { passed: 0, failed: 0 },
+          counter: { passed: 0, failed: 0, total: 0 },
           category: "testsuite",
           description: "Interactive Suite Desc",
           entries: [
             {
-              counter: { passed: 0, failed: 0 },
+              counter: { passed: 0, failed: 0, total: 0 },
               category: "testcase",
               description: "Interactive Testcase Desc",
               entries: [],
@@ -959,7 +961,7 @@ const FakeInteractiveReport = {
   tags_index: {},
   timer: null,
   uid: "_dev",
-};
+});
 
 
 /**
@@ -967,7 +969,7 @@ const FakeInteractiveReport = {
  * Part 0: Suite0 (case1), Suite1 (case2)
  * Part 1: Suite1 (case1, case3)
  */
-const MULTITEST_PARTS_REPORT = {
+const MULTITEST_PARTS_REPORT = defineReport({
   category: "testplan",
   name: "Multitest Parts Report",
   status: "passed",
@@ -1226,13 +1228,13 @@ const MULTITEST_PARTS_REPORT = {
       ],
     },
   ],
-};
+});
 
 
 /**
  * Report with one passed MultiTest and one MultiTest containing exception
  */
-const MULTITEST_EXCEPTION_REPORT = {
+const MULTITEST_EXCEPTION_REPORT = defineReport({
   "type": "TestReport",
   "name": "Basic Assertions Example",
   "description": null,
@@ -1565,7 +1567,7 @@ const MULTITEST_EXCEPTION_REPORT = {
   "attachments": {},
   "timeout": 14400,
   "version": 1
-};
+});
 
 
 export {

@@ -40,7 +40,7 @@ export default defineConfig([
     },
   },
   {
-    files: ["src/Common/{fakeReport,sampleReports}.js"],
+    files: ["src/Common/{fakeReport,sampleReports}.ts"],
     rules: { "no-loss-of-precision": "off" },
   },
 ]);

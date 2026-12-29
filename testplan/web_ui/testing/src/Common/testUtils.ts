@@ -23,7 +23,12 @@ if (import.meta.env.MODE !== "test") {
  * @param {number} [maxSz=`arr.length`] - The max sample size to take from `arr`
  * @returns {Array<any[]>}
  */
-export const randomSamples = (arr, n = 1, minSz = 1, maxSz = arr.length) =>
+export const randomSamples = <T>(
+  arr: T[],
+  n = 1,
+  minSz = 1,
+  maxSz = arr.length
+) =>
   Array.from({ length: n }, () => _.sampleSize(arr, _.random(minSz, maxSz)));
 
 /**
@@ -115,13 +120,16 @@ export const randomSamples = (arr, n = 1, minSz = 1, maxSz = arr.length) =>
  * @returns {Object.<string, any>} A copy of `obj` that contains only
  *   `keepKeys`
  */
-export const filterObjectDeep = (obj, keepKeys) =>
+export const filterObjectDeep = (
+  obj: object,
+  keepKeys: string[]
+): Record<string, unknown> =>
   Object.fromEntries(
     Object.entries(obj)
       .filter(([prop]) => keepKeys.includes(prop))
       .map(([prop, val]) => [
         prop,
-        (function handle(v) {
+        (function handle(v: unknown): unknown {
           return Array.isArray(v)
             ? v.map((_v) => handle(_v))
             : _.isObject(v)
@@ -329,12 +337,15 @@ export const filterObjectDeep = (obj, keepKeys) =>
  * @param {boolean} [asArrays=false] - Pass `true` to return array-form paths
  * @returns {string[] | Array<string[]>}
  */
-export const getPaths = (obj, asArrays = false) =>
-  asArrays ? getPathArrays(obj) : getPathStrings(obj);
+export function getPaths(obj: object, asArrays?: false): string[];
+export function getPaths(obj: object, asArrays: true): string[][];
+export function getPaths(obj: object, asArrays = false) {
+  return asArrays ? getPathArrays(obj) : getPathStrings(obj);
+}
 
-const getPathStrings = _.memoize((obj) => {
-  const pathStrings = [];
-  (function walk(subObj, prevPathStr = "") {
+const getPathStrings = _.memoize((obj: object) => {
+  const pathStrings: string[] = [];
+  (function walk(subObj: object, prevPathStr = "") {
     for (const [prop, val] of Object.entries(subObj)) {
       const propPathString = !prevPathStr ? prop : `${prevPathStr}.${prop}`;
       pathStrings.push(propPathString);
@@ -355,7 +366,7 @@ const getPathStrings = _.memoize((obj) => {
   return pathStrings;
 });
 
-const getPathArrays = _.memoize((obj) =>
+const getPathArrays = _.memoize((obj: object) =>
   getPathStrings(obj).map((v) => _.toPath(v))
 );
 
@@ -429,12 +440,12 @@ const getPathArrays = _.memoize((obj) =>
  * @returns {string[]}
  */
 export function deriveURLPathsFromReport(
-  report,
-  aliasMap = null,
-  path2PathArrayMap = null,
-  path2ObjectPathMap = null
+  report: object,
+  aliasMap: Map<string, string> | null = null,
+  path2PathArrayMap: Map<string, string[]> | null = null,
+  path2ObjectPathMap: Map<string, string[]> | null = null
 ) {
-  const pathMap = new Map();
+  const pathMap = new Map<string, string>();
   return getPaths(report, true)
     .filter((arrayPath) => arrayPath.slice(-1)[0] === "name")
     .map((arrayPath) => {
@@ -459,11 +470,11 @@ export function deriveURLPathsFromReport(
     });
 }
 
-export const visibleText = (root) => {
+export const visibleText = (root: Node) => {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  const texts = [];
+  const texts: string[] = [];
   while (walker.nextNode()) {
-    const text = walker.currentNode.textContent.trim();
+    const text = walker.currentNode.textContent?.trim();
     if (text) texts.push(text);
   }
   return texts;

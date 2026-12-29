@@ -1,16 +1,20 @@
 import React from "react";
 
-class ErrorBoundary extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = { error: null };
-  }
+interface ErrorBoundaryState {
+  error: Error | null;
+}
 
-  static getDerivedStateFromError(error) {
+class ErrorBoundary extends React.Component<
+  { children: React.ReactElement },
+  ErrorBoundaryState
+> {
+  state: ErrorBoundaryState = { error: null };
+
+  static getDerivedStateFromError(error: Error) {
     return { error: error };
   }
 
-  componentDidCatch(error, info) {
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
     this.logErrorToServices(error, info.componentStack);
   }
 
@@ -19,11 +23,12 @@ class ErrorBoundary extends React.Component {
 
   render() {
     if (this.state.error) {
+      const { type } = this.props.children;
       return (
         <div>
           <p style={{ color: "red" }}>
             An error occurred while rendering component: "
-            {this.props.children.type.name}"
+            {typeof type === "string" ? type : type.name}"
           </p>
           <pre style={{ color: "red" }}>{this.state.error.message}</pre>
         </div>

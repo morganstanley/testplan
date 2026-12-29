@@ -22,7 +22,7 @@ describe("Common/utils", () => {
 
     it("returns an object with the expected keys when given an object with them.", () => {
       let index = 0;
-      let entry = {};
+      let entry: Record<string, unknown> = {};
       for (const attribute of NAV_ENTRY_DISPLAY_DATA) {
         entry[attribute] = index;
         index++;
@@ -39,9 +39,9 @@ describe("Common/utils", () => {
   describe("formatMilliseconds, formatSeconds and formatShortDuration", () => {
     it("returns s.SSS if the input is just less than a second", () => {
       const ms = 999;
-      var millisecondsFormatted = formatMilliseconds(ms);
-      var secondsFormatted = formatSeconds(ms / 1000);
-      var shortFormatted = formatShortDuration(ms);
+      let millisecondsFormatted = formatMilliseconds(ms);
+      let secondsFormatted = formatSeconds(ms / 1000);
+      let shortFormatted = formatShortDuration(ms);
       expect(millisecondsFormatted).toEqual("0.999s");
       expect(secondsFormatted).toEqual("0.999s");
       expect(shortFormatted).toEqual("1.0s");
@@ -51,9 +51,9 @@ describe("Common/utils", () => {
       const ms = 0;
       const s = 59000;
       const millisecondsInput = s + ms;
-      var millisecondsFormatted = formatMilliseconds(millisecondsInput);
-      var secondsFormatted = formatSeconds(millisecondsInput / 1000);
-      var shortFormatted = formatShortDuration(millisecondsInput);
+      let millisecondsFormatted = formatMilliseconds(millisecondsInput);
+      let secondsFormatted = formatSeconds(millisecondsInput / 1000);
+      let shortFormatted = formatShortDuration(millisecondsInput);
       expect(millisecondsFormatted).toEqual("59.000s");
       expect(secondsFormatted).toEqual("59.000s");
       expect(shortFormatted).toEqual("59.0s");
@@ -63,9 +63,9 @@ describe("Common/utils", () => {
       const ms = 999;
       const s = 59000;
       const millisecondsInput = s + ms;
-      var millisecondsFormatted = formatMilliseconds(millisecondsInput);
-      var secondsFormatted = formatSeconds(millisecondsInput / 1000);
-      var shortFormatted = formatShortDuration(millisecondsInput);
+      let millisecondsFormatted = formatMilliseconds(millisecondsInput);
+      let secondsFormatted = formatSeconds(millisecondsInput / 1000);
+      let shortFormatted = formatShortDuration(millisecondsInput);
       expect(millisecondsFormatted).toEqual("59.999s");
       expect(secondsFormatted).toEqual("59.999s");
       expect(shortFormatted).toEqual("1m");
@@ -76,9 +76,9 @@ describe("Common/utils", () => {
       const s = 59000;
       const m = 3540000;
       const millisecondsInput = m + s + ms;
-      var millisecondsFormatted = formatMilliseconds(millisecondsInput);
-      var secondsFormatted = formatSeconds(millisecondsInput / 1000);
-      var shortFormatted = formatShortDuration(millisecondsInput);
+      let millisecondsFormatted = formatMilliseconds(millisecondsInput);
+      let secondsFormatted = formatSeconds(millisecondsInput / 1000);
+      let shortFormatted = formatShortDuration(millisecondsInput);
       expect(millisecondsFormatted).toEqual("59m 59.999s");
       expect(secondsFormatted).toEqual("59m 59.999s");
       expect(shortFormatted).toEqual("1h");
@@ -90,9 +90,9 @@ describe("Common/utils", () => {
       const m = 3540000;
       const h = 32400000;
       const millisecondsInput = h + m + s + ms;
-      var millisecondsFormatted = formatMilliseconds(millisecondsInput);
-      var secondsFormatted = formatSeconds(millisecondsInput / 1000);
-      var shortFormatted = formatShortDuration(millisecondsInput);
+      let millisecondsFormatted = formatMilliseconds(millisecondsInput);
+      let secondsFormatted = formatSeconds(millisecondsInput / 1000);
+      let shortFormatted = formatShortDuration(millisecondsInput);
       expect(millisecondsFormatted).toEqual("9h 59m 59.999s");
       expect(secondsFormatted).toEqual("9h 59m 59.999s");
       expect(shortFormatted).toEqual("10h");
@@ -104,9 +104,9 @@ describe("Common/utils", () => {
       const m = 0;
       const h = 212400000;
       const millisecondsInput = h + m + s + ms;
-      var millisecondsFormatted = formatMilliseconds(millisecondsInput);
-      var secondsFormatted = formatSeconds(millisecondsInput / 1000);
-      var shortFormatted = formatShortDuration(millisecondsInput);
+      let millisecondsFormatted = formatMilliseconds(millisecondsInput);
+      let secondsFormatted = formatSeconds(millisecondsInput / 1000);
+      let shortFormatted = formatShortDuration(millisecondsInput);
       expect(millisecondsFormatted).toEqual("59h 0m 59.999s");
       expect(secondsFormatted).toEqual("59h 0m 59.999s");
       expect(shortFormatted).toEqual("59h:1m");

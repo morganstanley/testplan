@@ -1,6 +1,7 @@
 /**
  * Constants used across the entire application.
  */
+import type { RuntimeStatus, Status, StatusCategory } from "./types";
 
 const BLUE = "#e1f0f766";
 const DARK_BLUE = "#43aade";
@@ -31,7 +32,7 @@ const INTERACTIVE_COL_WIDTH = 28; // wider to fit interactive buttons
 
 const INDENT_MULTIPLIER = 1.5;
 
-const CATEGORIES = {
+const CATEGORIES: Record<string, string> = {
   test: "test",
   multitest: "test",
   cppunit: "test",
@@ -52,7 +53,7 @@ const CATEGORIES = {
   synthesized: "synthesized",
 };
 
-const CATEGORY_ICONS = {
+const CATEGORY_ICONS: Record<string, string> = {
   testplan: "TP",
   test: "T",
   multitest: "MT",
@@ -92,7 +93,7 @@ const ENTRY_TYPES = [
   "synthesized",
 ];
 
-const STATUS = [
+const STATUS: Status[] = [
   "error",
   "failed",
   "passed",
@@ -107,7 +108,7 @@ const STATUS = [
   "unknown",
 ];
 
-const STATUS_CATEGORY = {
+const STATUS_CATEGORY: Record<Status, StatusCategory> = {
   error: "error",
   failed: "failed",
   incomplete: "failed",
@@ -120,7 +121,7 @@ const STATUS_CATEGORY = {
   unknown: "unknown",
 };
 
-const RUNTIME_STATUS = [
+const RUNTIME_STATUS: RuntimeStatus[] = [
   "ready",
   "waiting",
   "running",
@@ -134,7 +135,7 @@ const ENV_STATUSES = {
   starting: "STARTING",
   started: "STARTED",
   stopping: "STOPPING",
-};
+} as const;
 
 const NAV_ENTRY_ACTIONS = ["play", "open", "prohibit"];
 
@@ -212,6 +213,9 @@ const VIEW_TYPE = Object.freeze({
   DEFAULT: "assertion",
 });
 
+export type ExpandStatus = (typeof EXPAND_STATUS)[keyof typeof EXPAND_STATUS];
+export type ViewType = (typeof VIEW_TYPE)[keyof typeof VIEW_TYPE];
+
 // Interval to poll for report updates over. We may want to reduce this to make
 // the UI update more quickly.
 //
@@ -221,7 +225,14 @@ const VIEW_TYPE = Object.freeze({
 const POLL_MS = 1000;
 
 // Fix specification
-let defaultFixSpec = { tags: {} };
+export interface FixTag {
+  num: number;
+  names?: string[] | null;
+  descr?: string | null;
+  enum_type?: string | null;
+}
+
+let defaultFixSpec: { tags: Record<string, FixTag> } = { tags: {} };
 
 //log types
 const LOG_TYPE = {
@@ -229,11 +240,18 @@ const LOG_TYPE = {
   warning: "WARNING",
 };
 
-
 const LOCALHOST = "localhost";
 
 //Status groups used for UI filtering, ordered by severity.
-const FILTER_STATUS_GROUPS = [
+const FILTER_STATUS_GROUPS: {
+  label: string;
+  colorStyle:
+    | "filterGroupRed"
+    | "filterGroupBlack"
+    | "filterGroupGreen"
+    | "filterGroupAmber";
+  statuses: Status[];
+}[] = [
   {
     label: "Failed",
     colorStyle: "filterGroupRed",

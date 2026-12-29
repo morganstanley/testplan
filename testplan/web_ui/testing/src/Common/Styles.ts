@@ -3,6 +3,7 @@
  */
 import { StyleSheet } from "aphrodite";
 import _ from "lodash";
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {
   faCheck,
   faCheckCircle,
@@ -20,7 +21,8 @@ import {
   BLACK,
   LIGHT_GREY,
   MEDIUM_GREY
-} from "../Common/defaults";
+} from "./defaults";
+import type { StatusCategory } from "./types";
 
 export const unselectable = {
   "moz-user-select": "-moz-none",
@@ -30,7 +32,10 @@ export const unselectable = {
   "user-select": "none",
 };
 
-export const statusStyles = {
+export const statusStyles: Record<
+  StatusCategory,
+  { color: string; icon: IconDefinition }
+> = {
   passed: {
     color: GREEN,
     icon: faCheck,

@@ -4,23 +4,24 @@
 import { NAV_ENTRY_DISPLAY_DATA, EXPAND_STATUS, VIEW_TYPE } from "./defaults";
 import JSON5 from "json5";
 import _ from "lodash";
+import type { ExpandStatus, ViewType } from "./defaults";
+import type { Interval, Timer, Timestamp } from "./types";
 
 /**
  * Calculate execution time of an entry with timer field
  */
-function calcExecutionTime(entry) {
+function calcExecutionTime(entry: { timer?: Timer | null }) {
   return calcElapsedTime(entry.timer && entry.timer.run);
 }
 
 /**
  * Calculate elapsed time of a timer field
  */
-function calcElapsedTime(timerField) {
-  let elapsed = null;
-  if (timerField && Array.isArray(timerField) && !_.isEmpty(timerField)) {
-    const interval = timerField[timerField.length - 1];
-    elapsed = timeToTimestamp(interval.end) - timeToTimestamp(interval.start);
-  }
+function calcElapsedTime(timerField?: Interval[] | null) {
+  const interval = Array.isArray(timerField) ? _.last(timerField) : null;
+  if (!interval || interval.end === null) return null;
+  const elapsed =
+    timeToTimestamp(interval.end) - timeToTimestamp(interval.start);
   return elapsed < 0 || isNaN(elapsed) ? null : elapsed;
 }
 
@@ -30,7 +31,9 @@ function calcElapsedTime(timerField) {
  * @param {object|string} time
  * @returns {number}
  */
-function timeToTimestamp(time) {
+function timeToTimestamp(time: Timestamp): number;
+function timeToTimestamp(time?: Timestamp | null): number | null | undefined;
+function timeToTimestamp(time?: Timestamp | null) {
   return typeof time === "string"
     ? new Date(time).getTime()
     : typeof time === "number"
@@ -44,8 +47,8 @@ function timeToTimestamp(time) {
  * @param {object} entry - nav entry.
  * @returns {Object}
  */
-function getNavEntryDisplayData(entry) {
-  let metadata = {};
+function getNavEntryDisplayData(entry: Record<string, unknown>) {
+  let metadata: Record<string, unknown> = {};
   for (const attribute of NAV_ENTRY_DISPLAY_DATA) {
     if (Object.hasOwn(entry, attribute)) {
       metadata[attribute] = entry[attribute];
@@ -60,7 +63,7 @@ function getNavEntryDisplayData(entry) {
  * @param iterable
  * @returns {boolean}
  */
-function any(iterable) {
+function any(iterable: ArrayLike<unknown>) {
   for (let index = 0; index < iterable.length; ++index) {
     if (iterable[index]) return true;
   }
@@ -76,7 +79,11 @@ function any(iterable) {
  * @param {boolean} reverse - if true, the sorted list is reversed
  * @returns {Array}
  */
-function sorted(iterable, key = (item) => item, reverse = false) {
+function sorted<T, K>(
+  iterable: T[],
+  key: (item: T) => K,
+  reverse = false
+) {
   return iterable.sort((firstMember, secondMember) => {
     let reverser = reverse ? 1 : -1;
 
@@ -102,8 +109,8 @@ function uniqueId() {
  * @param {string} str - string that generate hash code
  * @returns {number}
  */
-function hashCode(str) {
-  var hash = 0,
+function hashCode(str: string) {
+  let hash = 0,
     i,
     chr,
     len;
@@ -121,7 +128,7 @@ function hashCode(str) {
  * @param {object} dom - HTML DOM node
  * @returns {string}
  */
-function domToString(dom) {
+function domToString(dom: Node) {
   let tmp = document.createElement("div");
   tmp.appendChild(dom);
   return tmp.innerHTML;
@@ -132,7 +139,7 @@ function domToString(dom) {
  * @param {string} uid - string to be encoded
  * @returns {string}
  */
-function encodeURIComponent2(str) {
+function encodeURIComponent2(str: string) {
   return encodeURIComponent(encodeURIComponent(str));
 }
 
@@ -141,7 +148,7 @@ function encodeURIComponent2(str) {
  * @param {number} durationInSeconds
  * @returns {string}
  */
-function formatSeconds(durationInSeconds) {
+function formatSeconds(durationInSeconds: number) {
   let durationInMilliseconds = durationInSeconds * 1000;
   return formatMilliseconds(durationInMilliseconds);
 }
@@ -153,7 +160,7 @@ function formatSeconds(durationInSeconds) {
  * @param {number} durationInMilliseconds
  * @returns {string}
  */
-function formatMilliseconds(durationInMilliseconds) {
+function formatMilliseconds(durationInMilliseconds?: number | null) {
   if (!_.isNumber(durationInMilliseconds)) {
     return "na";
   }
@@ -185,7 +192,7 @@ function formatMilliseconds(durationInMilliseconds) {
  * @param {number} durationInMilliseconds
  * @returns {string}
  */
-function formatShortDuration(durationInMilliseconds) {
+function formatShortDuration(durationInMilliseconds?: number | null) {
   if (!_.isNumber(durationInMilliseconds)) {
     return "na";
   }
@@ -240,27 +247,25 @@ export {
  * @param {Map<T, U>} aMap - The map to reverse
  * @returns {Map<U, T>}
  */
-export const reverseMap = (aMap) =>
-  new Map(Array.from(aMap).map(([newVal, newKey]) => [newKey, newVal]));
+export const reverseMap = <K, V>(aMap: Map<K, V>) =>
+  new Map(
+    Array.from(aMap).map(([newVal, newKey]): [V, K] => [newKey, newVal])
+  );
 
 /**
  * Parse JSON string to object.
  * @param {string} data - The json string
  * @returns {object}
  */
-export const parseToJson = (data) => {
-  let result = data;
-  if (typeof data === "string" && data.length) {
-    try {
-      // Use cjson first to speed up the the process.
-      result = JSON.parse(result);
-    } catch {
-      // Try json5 if JSON string contains NaN type https://json5.org/ .
-      result = JSON5.parse(result);
-    }
+export const parseToJson = (data: unknown) => {
+  if (typeof data !== "string" || !data.length) return data;
+  try {
+    // Use cjson first to speed up the the process.
+    return JSON.parse(data);
+  } catch {
+    // Try json5 if JSON string contains NaN type https://json5.org/ .
+    return JSON5.parse(data);
   }
-
-  return result;
 };
 
 
@@ -269,7 +274,7 @@ export const parseToJson = (data) => {
  * @param {ArrayBuffer|Uint8Array|Blob} data - gzip-compressed bytes
  * @returns {Promise<string>}
  */
-export const decompressGzipToText = async (data) => {
+export const decompressGzipToText = async (data: BlobPart) => {
   const ds = new DecompressionStream("gzip");
   const blob = data instanceof Blob ? data : new Blob([data]);
   const decompressedStream = blob.stream().pipeThrough(ds);
@@ -283,7 +288,11 @@ export const decompressGzipToText = async (data) => {
  * is slightly different. We know we are running in interactive mode if there
  * is no report UID.
  */
-export const getAttachmentUrl = (filePath, reportUid, prefix) => {
+export const getAttachmentUrl = (
+  filePath: string,
+  reportUid?: string | null,
+  prefix?: string | null
+) => {
   if (_.isEmpty(prefix)) {
     prefix = "";
   } else {
@@ -302,7 +311,7 @@ export const getAttachmentUrl = (filePath, reportUid, prefix) => {
  * @param {string} attachment
  * @returns {string}
  */
-export const getResourceUrl = (resourceUid, attachment) => {
+export const getResourceUrl = (resourceUid: string, attachment?: string) => {
   if (_.isEmpty(attachment)) {
     return `/api/v1/testplan_monitor/${resourceUid}`;
   }
@@ -312,7 +321,7 @@ export const getResourceUrl = (resourceUid, attachment) => {
 /**
  * Get global expand status.
  */
-export const globalExpandStatus = () => {
+export const globalExpandStatus = (): ExpandStatus => {
   const expand = new URLSearchParams(window.location.search).get("expand");
   switch (expand) {
     case EXPAND_STATUS.EXPAND:
@@ -327,7 +336,7 @@ export const globalExpandStatus = () => {
 /**
  *  Get global View panel type.
  */
-export const globalViewPanel = () => {
+export const globalViewPanel = (): ViewType => {
   const view = new URLSearchParams(window.location.search).get("view");
   switch (view) {
     case VIEW_TYPE.ASSERTION:
@@ -346,21 +355,22 @@ export const globalViewPanel = () => {
  * @param {Object} Parameters
  */
 export const generateURLWithParameters = (
-  historyLocation,
-  newURL,
-  newParameters
+  historyLocation: { search: string },
+  newURL: string,
+  newParameters?: Record<string, string | null | undefined>
 ) => {
   const currentQuery = new URLSearchParams(historyLocation.search);
-  const newQuery = {};
+  const newQuery: Record<string, string> = {};
   for (const [key, value] of currentQuery) {
     newQuery[key] = value;
   }
   if (newParameters) {
     for (const key in newParameters) {
-      if (_.isNil(newParameters[key])) {
+      const value = newParameters[key];
+      if (_.isNil(value)) {
         delete newQuery[key];
       } else {
-        newQuery[key] = newParameters[key];
+        newQuery[key] = value;
       }
     }
   }
@@ -375,7 +385,7 @@ export const generateURLWithParameters = (
  * @param {Number} endLength
  */
 export const truncateString = (
-  str,
+  str: string,
   maxLength = 15,
   startLength = 7,
   endLength = 7
@@ -394,7 +404,7 @@ export const truncateString = (
  * Extracts the "workspace" part of the path
  * @param {String} path
  */
-export const getWorkspacePath = (path) => {
+export const getWorkspacePath = (path: string) => {
   const srcIndex = path.indexOf("/src/");
 
   if (srcIndex !== -1) {

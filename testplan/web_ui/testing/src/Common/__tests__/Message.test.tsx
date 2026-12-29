@@ -1,18 +1,17 @@
 import React from "react";
-import { render } from "@testing-library/react";
+import { render, type RenderResult } from "@testing-library/react";
 
 import Message from "../Message";
 
 function defaultProps() {
   return {
-    left: "1.5em",
     message: "test",
   };
 }
 
 describe("Message", () => {
-  let props;
-  let mountedMessage;
+  let props: ReturnType<typeof defaultProps>;
+  let mountedMessage: RenderResult | undefined;
   const renderMessage = () => {
     if (!mountedMessage) {
       mountedMessage = render(<Message {...props} />);
