@@ -1,6 +1,7 @@
 """Browser sign-in for an interactive Testplan session."""
 
 import hmac
+import re
 
 try:
     from flask import (
@@ -9,6 +10,7 @@ try:
         render_template_string,
         request,
         session,
+        url_for,
     )
     from flask.typing import ResponseReturnValue
 except ImportError as exc:
@@ -22,13 +24,29 @@ def token_matches(value: str, token: str) -> bool:
     return bool(value) and hmac.compare_digest(value.encode(), token.encode())
 
 
+def _redirect_to_report() -> ResponseReturnValue:
+    """Return to the local report using only Base64URL IDs and expand."""
+    subpath = (request.view_args or {}).get("subpath")
+    if subpath and not re.fullmatch(
+        r"[\w-]+(?:/[\w-]+)*/?", subpath, re.ASCII
+    ):
+        subpath = None
+    expand = request.args.get("expand")
+    if expand not in ("true", "false"):
+        expand = None
+    target = url_for(
+        "interactive", subpath=subpath, expand=expand, _external=False
+    )
+    return redirect(target, code=303)
+
+
 def login_page(token: str) -> ResponseReturnValue:
     """Sign in and return to the original report, including any deep link."""
     submitted = request.method == "POST"
     if submitted and token_matches(request.form.get("token", ""), token):
         session.clear()
         session["authenticated"] = True
-        return redirect(request.url, code=303)
+        return _redirect_to_report()
 
     response = Response(
         render_template_string(_LOGIN_FORM, invalid=submitted),

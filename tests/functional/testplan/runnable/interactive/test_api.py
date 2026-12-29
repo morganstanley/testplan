@@ -2,7 +2,6 @@
 
 import functools
 from unittest import mock
-from urllib.parse import urljoin
 
 import pytest
 
@@ -630,7 +629,7 @@ def test_browser_token_login(plan, session):
         allow_redirects=False,
     )
     assert response.status_code == 303
-    assert urljoin(login_url, response.headers["Location"]) == login_url
+    assert response.headers["Location"] == "/interactive/"
     cookie = response.headers["Set-Cookie"]
     assert "HttpOnly" in cookie
     assert "SameSite=Strict" in cookie
