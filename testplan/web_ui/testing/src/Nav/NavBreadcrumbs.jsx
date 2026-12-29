@@ -22,6 +22,7 @@ import {
   STATUS,
   RUNTIME_STATUS,
   CATEGORY_ICONS,
+  STATUS_CATEGORY,
 } from "../Common/defaults";
 import { statusStyles } from "../Common/Styles";
 import { generateURLWithParameters } from "../Common/utils";
@@ -208,7 +209,7 @@ const MenuEntry = (props) => {
       <Avatar className={classes.avatar}>
         {CATEGORY_ICONS[props.category]}
       </Avatar>
-      <span className={`${classes[props.status]} ${classes.breadcrumbName}`}>
+      <span className={`${classes[STATUS_CATEGORY[props.status]]} ${classes.breadcrumbName}`}>
         {props.name}
       </span>
       &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
@@ -296,7 +297,7 @@ const BreadcrumbMenu = (props) => {
       )}
       disableRipple={true}
       className={`${classes.breadcrumbMenu} ${classes.breadcrumbMenuButton} ${
-        classes[props.current.status]
+        classes[STATUS_CATEGORY[props.current.status]]
       }`}
     >
       <MenuEntry {...props.current} />
@@ -323,7 +324,7 @@ const BreadcrumbMenu = (props) => {
             <Paper style={{ maxHeight: "50vh", overflow: "auto" }}>
               <ClickAwayListener onClickAway={handleClose}>
                 <MenuList
-                  key={props.current.hash | props.current.uid}
+                  key={props.current.hash || props.current.uid}
                   autoFocusItem={open}
                   variant="selectedMenu"
                   id={menuId}
@@ -342,7 +343,7 @@ const BreadcrumbMenu = (props) => {
                     );
                     return (
                       <MenuItem
-                        key={option.hash | option.uid}
+                        key={option.hash || option.uid}
                         className={classes.breadcrumbMenu}
                         onClick={handleOnClickItem(toLink, option.uid)}
                         selected={props.nextSelectedUid === option.uid}

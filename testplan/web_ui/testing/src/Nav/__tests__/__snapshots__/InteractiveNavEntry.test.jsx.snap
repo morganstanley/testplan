@@ -646,14 +646,12 @@ exports[`InteractiveNavEntry > renders an entry with environment status STARTING
         />
       </svg>
       <svg
-        animation="none"
         aria-labelledby="svg-inline--fa-title-15"
         class="svg-inline--fa fa-toggle-on fa-w-18 inactiveEntryButton_104ny1c-o_O-environmentToggle_q5b348-o_O-busyEnvironmentToggle_2mo5qs"
         data-icon="toggle-on"
         data-prefix="fas"
         opacity="1"
         role="img"
-        transition="opacity 0.175s ease-in-out"
         viewBox="0 0 576 512"
         xmlns="http://www.w3.org/2000/svg"
       >
@@ -861,14 +859,12 @@ exports[`InteractiveNavEntry > renders an entry with environment status STOPPING
         />
       </svg>
       <svg
-        animation="pulsate 0.35s infinite"
         aria-labelledby="svg-inline--fa-title-21"
         class="svg-inline--fa fa-toggle-off fa-w-18 inactiveEntryButton_104ny1c-o_O-environmentToggle_q5b348-o_O-busyEnvironmentToggle_2mo5qs"
         data-icon="toggle-off"
         data-prefix="fas"
         opacity="0.5"
         role="img"
-        transition="opacity 0.175s ease-in-out"
         viewBox="0 0 576 512"
         xmlns="http://www.w3.org/2000/svg"
       >

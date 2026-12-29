@@ -244,12 +244,10 @@ const getStatusIcon = (
 };
 
 /**
- * Returns
+ * Pulsing icon for a changing environment.
  */
-function StartingStoppingIcon(starting) {
-    const [isPulsating, setIsPulsating] = useState(
-        starting ? false : true
-    );
+function StartingStoppingIcon({ starting }) {
+    const [isPulsating, setIsPulsating] = useState(!starting);
 
     useEffect(() => {
         const interval = setInterval(() => {
@@ -275,8 +273,6 @@ function StartingStoppingIcon(starting) {
               starting ? "Environment starting..." : "Environment stopping..."
             }
             onClick={ignoreClickEvent}
-            transition="opacity 0.175s ease-in-out"
-            animation={isPulsating ? "pulsate 0.35s infinite" : "none"}
             opacity={isPulsating ? 0.5 : 1}
         />
     );
@@ -322,7 +318,7 @@ const getEnvStatusIcon = (
       if (pendingEnvRequest === ENV_STATUSES.stopping) {
         setPendingEnvRequest("");
       };
-      return StartingStoppingIcon(false);
+      return <StartingStoppingIcon starting={false} />;
 
     case ENV_STATUSES.started:
       // Sometimes the transition is so fast, that it doesn't enter the
@@ -352,7 +348,7 @@ const getEnvStatusIcon = (
       if (pendingEnvRequest === ENV_STATUSES.starting) {
         setPendingEnvRequest("");
       };
-      return StartingStoppingIcon(true);
+      return <StartingStoppingIcon starting={true} />;
 
     default:
       return null;
