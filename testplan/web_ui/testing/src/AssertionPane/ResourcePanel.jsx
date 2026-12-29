@@ -989,41 +989,21 @@ SummaryContainer.propTypes = {
 };
 
 const normalizeTimer = (timer) => {
-  let timerArray = [];
-  if (Array.isArray(timer?.run)) {
-    for (let timerIndex in timer.run) {
-      timerArray.push({
-        setup: {
-          start: timeToTimestamp(timer.setup[timerIndex]?.start),
-          end: timeToTimestamp(timer.setup[timerIndex]?.end),
-        },
-        run: {
-          start: timeToTimestamp(timer.run[timerIndex]?.start),
-          end: timeToTimestamp(timer.run[timerIndex]?.end),
-        },
-        teardown: {
-          start: timeToTimestamp(timer.teardown[timerIndex]?.start),
-          end: timeToTimestamp(timer.teardown[timerIndex]?.end),
-        },
-      });
-    }
-  } else {
-    timerArray.push({
-      setup: {
-        start: timeToTimestamp(timer.setup?.start),
-        end: timeToTimestamp(timer.setup?.end),
-      },
-      run: {
-        start: timeToTimestamp(timer.run?.start),
-        end: timeToTimestamp(timer.run?.end),
-      },
-      teardown: {
-        start: timeToTimestamp(timer.teardown?.start),
-        end: timeToTimestamp(timer.teardown?.end),
-      },
-    });
-  }
-  return timerArray;
+  const run = timer?.run;
+  const count = Array.isArray(run) ? run.length : run ? 1 : 0;
+  const stageAt = (name, index) => {
+    const stage = timer?.[name];
+    const interval = Array.isArray(stage) ? stage[index] : stage;
+    return {
+      start: timeToTimestamp(interval?.start),
+      end: timeToTimestamp(interval?.end),
+    };
+  };
+  return _.times(count, (index) => ({
+    setup: stageAt("setup", index),
+    run: stageAt("run", index),
+    teardown: stageAt("teardown", index),
+  }));
 };
 
 const extractTimeInfo = (report) => {
@@ -1112,12 +1092,9 @@ const ResourcePanel = ({ report }) => {
     content = <div>Resource data was not collected for this test report.</div>;
   } else if (resourceMeta) {
     const { resourceEntries, timerEntries } = resourceMeta;
-    const testStartTime = Array.isArray(report.timer.run)
-      ? timeToTimestamp(report.timer.run[0].start)
-      : new Date(report.timer.run.start).getTime();
-    const testEndTime = Array.isArray(report.timer.run)
-      ? timeToTimestamp(report.timer.run[0].end)
-      : new Date(report.timer.run.end).getTime();
+    const testRun = normalizeTimer(report.timer)[0]?.run;
+    const testStartTime = testRun?.start ?? undefined;
+    const testEndTime = testRun?.end ?? undefined;
 
     if (showSummary) {
       content = (
