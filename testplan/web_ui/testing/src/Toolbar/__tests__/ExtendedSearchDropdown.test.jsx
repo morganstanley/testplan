@@ -37,9 +37,9 @@ function defaultProps() {
         },
       ],
     },
-    onNavigate: jest.fn(),
-    onClose: jest.fn(),
-    handleNavFilter: jest.fn(),
+    onNavigate: vi.fn(),
+    onClose: vi.fn(),
+    handleNavFilter: vi.fn(),
     value: {
       selectedTest: "",
       selectedTestsuite: "",
@@ -47,7 +47,7 @@ function defaultProps() {
       selectedParams: {},
       searchText: "",
     },
-    onStateChange: jest.fn(),
+    onStateChange: vi.fn(),
   };
 }
 

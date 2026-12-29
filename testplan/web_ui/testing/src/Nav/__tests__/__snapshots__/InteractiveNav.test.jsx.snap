@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`Nav with List renders and matches snapshot 1`] = `
+exports[`Nav with List > renders and matches snapshot 1`] = `
 <DocumentFragment>
   <div
     style="display: flex;"
@@ -114,7 +114,7 @@ exports[`Nav with List renders and matches snapshot 1`] = `
 </DocumentFragment>
 `;
 
-exports[`Nav with TreeView renders and matches snapshot 1`] = `
+exports[`Nav with TreeView > renders and matches snapshot 1`] = `
 <DocumentFragment>
   <div
     style="display: flex;"

@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`InteractiveNavEntry renders a testcase in "failed" state 1`] = `
+exports[`InteractiveNavEntry > renders a testcase in "failed" state 1`] = `
 <DocumentFragment>
   <div
     class="d-flex justify-content-between align-items-center"
@@ -68,7 +68,7 @@ exports[`InteractiveNavEntry renders a testcase in "failed" state 1`] = `
 </DocumentFragment>
 `;
 
-exports[`InteractiveNavEntry renders a testcase in "not_run" state 1`] = `
+exports[`InteractiveNavEntry > renders a testcase in "not_run" state 1`] = `
 <DocumentFragment>
   <div
     class="d-flex justify-content-between align-items-center"
@@ -136,7 +136,7 @@ exports[`InteractiveNavEntry renders a testcase in "not_run" state 1`] = `
 </DocumentFragment>
 `;
 
-exports[`InteractiveNavEntry renders a testcase in "passed" state 1`] = `
+exports[`InteractiveNavEntry > renders a testcase in "passed" state 1`] = `
 <DocumentFragment>
   <div
     class="d-flex justify-content-between align-items-center"
@@ -204,7 +204,7 @@ exports[`InteractiveNavEntry renders a testcase in "passed" state 1`] = `
 </DocumentFragment>
 `;
 
-exports[`InteractiveNavEntry renders a testcase in "ready" state 1`] = `
+exports[`InteractiveNavEntry > renders a testcase in "ready" state 1`] = `
 <DocumentFragment>
   <div
     class="d-flex justify-content-between align-items-center"
@@ -272,7 +272,7 @@ exports[`InteractiveNavEntry renders a testcase in "ready" state 1`] = `
 </DocumentFragment>
 `;
 
-exports[`InteractiveNavEntry renders a testcase in "resetting" state 1`] = `
+exports[`InteractiveNavEntry > renders a testcase in "resetting" state 1`] = `
 <DocumentFragment>
   <div
     class="d-flex justify-content-between align-items-center"
@@ -340,7 +340,7 @@ exports[`InteractiveNavEntry renders a testcase in "resetting" state 1`] = `
 </DocumentFragment>
 `;
 
-exports[`InteractiveNavEntry renders a testcase in "running" state 1`] = `
+exports[`InteractiveNavEntry > renders a testcase in "running" state 1`] = `
 <DocumentFragment>
   <div
     class="d-flex justify-content-between align-items-center"
@@ -408,7 +408,7 @@ exports[`InteractiveNavEntry renders a testcase in "running" state 1`] = `
 </DocumentFragment>
 `;
 
-exports[`InteractiveNavEntry renders a testcase in "waiting" state 1`] = `
+exports[`InteractiveNavEntry > renders a testcase in "waiting" state 1`] = `
 <DocumentFragment>
   <div
     class="d-flex justify-content-between align-items-center"
@@ -476,7 +476,7 @@ exports[`InteractiveNavEntry renders a testcase in "waiting" state 1`] = `
 </DocumentFragment>
 `;
 
-exports[`InteractiveNavEntry renders an entry with environment status STARTED 1`] = `
+exports[`InteractiveNavEntry > renders an entry with environment status STARTED 1`] = `
 <DocumentFragment>
   <div
     class="d-flex justify-content-between align-items-center"
@@ -582,7 +582,7 @@ exports[`InteractiveNavEntry renders an entry with environment status STARTED 1`
 </DocumentFragment>
 `;
 
-exports[`InteractiveNavEntry renders an entry with environment status STARTING 1`] = `
+exports[`InteractiveNavEntry > renders an entry with environment status STARTING 1`] = `
 <DocumentFragment>
   <div
     class="d-flex justify-content-between align-items-center"
@@ -691,7 +691,7 @@ exports[`InteractiveNavEntry renders an entry with environment status STARTING 1
 </DocumentFragment>
 `;
 
-exports[`InteractiveNavEntry renders an entry with environment status STOPPED 1`] = `
+exports[`InteractiveNavEntry > renders an entry with environment status STOPPED 1`] = `
 <DocumentFragment>
   <div
     class="d-flex justify-content-between align-items-center"
@@ -797,7 +797,7 @@ exports[`InteractiveNavEntry renders an entry with environment status STOPPED 1`
 </DocumentFragment>
 `;
 
-exports[`InteractiveNavEntry renders an entry with environment status STOPPING 1`] = `
+exports[`InteractiveNavEntry > renders an entry with environment status STOPPING 1`] = `
 <DocumentFragment>
   <div
     class="d-flex justify-content-between align-items-center"

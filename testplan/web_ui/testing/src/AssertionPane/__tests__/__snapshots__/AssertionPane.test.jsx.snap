@@ -1,9 +1,9 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`AssertionPane renders the correct HTML structure 1`] = `
+exports[`AssertionPane > renders the correct HTML structure 1`] = `
 <DocumentFragment>
   <div
-    style="padding-left: 20px; flex: 1; overflow-y: auto;"
+    style="padding-left: 20px; flex: 1 1 0%; overflow-y: auto;"
   >
     <div
       class="infiniteScrollDiv_1mdwr04"
@@ -22,7 +22,7 @@ exports[`AssertionPane renders the correct HTML structure 1`] = `
           >
             <span
               class="button_13xlah4"
-              style="order: 4; flex-grow: 4; padding: .125rem 0.75rem; display: flex; align-items: center;"
+              style="order: 4; flex-grow: 4; padding: 0.125rem 0.75rem; display: flex; align-items: center;"
             >
               <span
                 style="font-weight: bold;"

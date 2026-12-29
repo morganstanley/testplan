@@ -8,7 +8,7 @@ import "ag-grid-enterprise";
 import { LicenseManager } from "ag-grid-enterprise";
 import { processCellForClipboard } from "./tableAssertionUtils";
 
-const REACT_APP_AG_GRID_LICENSE = process.env.REACT_APP_AG_GRID_LICENSE;
+const REACT_APP_AG_GRID_LICENSE = import.meta.env.REACT_APP_AG_GRID_LICENSE;
 if (REACT_APP_AG_GRID_LICENSE) {
   LicenseManager.setLicenseKey(REACT_APP_AG_GRID_LICENSE);
 }

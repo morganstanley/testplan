@@ -46,14 +46,14 @@ describe.each([
   },
 ])("$name", ({ Button, callback, flag, title, busyTitle }) => {
   it("calls back when clicked", () => {
-    const onClick = jest.fn();
+    const onClick = vi.fn();
     render(<Button {...{ [callback]: onClick, [flag]: false }} />);
     fireEvent.click(screen.getByTitle(title));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   it("ignores clicks while in progress", () => {
-    const onClick = jest.fn();
+    const onClick = vi.fn();
     render(<Button {...{ [callback]: onClick, [flag]: true }} />);
     expect(screen.queryByTitle(title)).not.toBeInTheDocument();
     fireEvent.click(screen.getByTitle(busyTitle));

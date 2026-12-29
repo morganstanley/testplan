@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`LogfileMatchAssertion renders the correct HTML structure 1`] = `
+exports[`LogfileMatchAssertion > renders the correct HTML structure 1`] = `
 <DocumentFragment>
   <div>
     <span>
@@ -23,11 +23,11 @@ exports[`LogfileMatchAssertion renders the correct HTML structure 1`] = `
       Pattern:
     </strong>
     <span
-      style="color: black; background: rgb(245, 242, 240); text-shadow: 0 1px white; font-family: Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace; font-size: 1em; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; word-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none; padding: 0px; margin: .5em 0px; overflow: auto;"
+      style="color: black; background: rgb(245, 242, 240); text-shadow: white 0px 1px; font-family: Consolas, Monaco, Andale Mono, Ubuntu Mono, monospace; font-size: 1em; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; overflow-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none; padding: 0px; margin: 0.5em 0px; overflow: auto;"
     >
       <code
         class="language-regex"
-        style="white-space: pre; color: black; background: none; text-shadow: 0 1px white; font-family: Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace; font-size: 1em; text-align: left; word-spacing: normal; word-break: normal; word-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none;"
+        style="white-space: pre; color: black; background: none; text-shadow: white 0px 1px; font-family: Consolas, Monaco, Andale Mono, Ubuntu Mono, monospace; font-size: 1em; text-align: left; word-spacing: normal; word-break: normal; overflow-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none;"
       >
         <span
           class="token char-set"
@@ -85,11 +85,11 @@ exports[`LogfileMatchAssertion renders the correct HTML structure 1`] = `
       Pattern:
     </strong>
     <span
-      style="color: black; background: rgb(245, 242, 240); text-shadow: 0 1px white; font-family: Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace; font-size: 1em; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; word-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none; padding: 0px; margin: .5em 0px; overflow: auto;"
+      style="color: black; background: rgb(245, 242, 240); text-shadow: white 0px 1px; font-family: Consolas, Monaco, Andale Mono, Ubuntu Mono, monospace; font-size: 1em; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; overflow-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none; padding: 0px; margin: 0.5em 0px; overflow: auto;"
     >
       <code
         class="language-regex"
-        style="white-space: pre; color: black; background: none; text-shadow: 0 1px white; font-family: Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace; font-size: 1em; text-align: left; word-spacing: normal; word-break: normal; word-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none;"
+        style="white-space: pre; color: black; background: none; text-shadow: white 0px 1px; font-family: Consolas, Monaco, Andale Mono, Ubuntu Mono, monospace; font-size: 1em; text-align: left; word-spacing: normal; word-break: normal; overflow-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none;"
       >
         <span
           class="token char-set"
@@ -147,11 +147,11 @@ exports[`LogfileMatchAssertion renders the correct HTML structure 1`] = `
       Pattern:
     </strong>
     <span
-      style="color: black; background: rgb(245, 242, 240); text-shadow: 0 1px white; font-family: Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace; font-size: 1em; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; word-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none; padding: 0px; margin: .5em 0px; overflow: auto;"
+      style="color: black; background: rgb(245, 242, 240); text-shadow: white 0px 1px; font-family: Consolas, Monaco, Andale Mono, Ubuntu Mono, monospace; font-size: 1em; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; overflow-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none; padding: 0px; margin: 0.5em 0px; overflow: auto;"
     >
       <code
         class="language-regex"
-        style="white-space: pre; color: black; background: none; text-shadow: 0 1px white; font-family: Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace; font-size: 1em; text-align: left; word-spacing: normal; word-break: normal; word-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none;"
+        style="white-space: pre; color: black; background: none; text-shadow: white 0px 1px; font-family: Consolas, Monaco, Andale Mono, Ubuntu Mono, monospace; font-size: 1em; text-align: left; word-spacing: normal; word-break: normal; overflow-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none;"
       >
         <span
           class="token char-set"

@@ -27,9 +27,9 @@ describe.each([
         displayEmpty={true}
         displayTags={false}
         displayTime={false}
-        handleNavClick={jest.fn()}
-        handleClick={jest.fn()}
-        envCtrlCallback={jest.fn()}
+        handleNavClick={vi.fn()}
+        handleClick={vi.fn()}
+        envCtrlCallback={vi.fn()}
       />, { wrapper: MemoryRouter }
     );
     expect(renderedNav.asFragment()).toMatchSnapshot();

@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`Message renders the correct HTML structure 1`] = `
+exports[`Message > renders the correct HTML structure 1`] = `
 <DocumentFragment>
   <h1
     class="message_1s94nt7"

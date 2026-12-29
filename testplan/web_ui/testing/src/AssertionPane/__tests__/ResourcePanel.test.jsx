@@ -8,7 +8,7 @@ import ResourcePanel from "../ResourcePanel";
 import { RED } from "../../Common/defaults";
 
 it("shows the error in red when loading fails", async () => {
-  jest.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
   const mock = new MockAdapter(axios);
   mock.onAny().reply(404);
   const report = { resource_meta_path: "meta.json", timer: {}, entries: [] };

@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`DictMatchAllAssertion renders the correct HTML structure 1`] = `
+exports[`DictMatchAllAssertion > renders the correct HTML structure 1`] = `
 <DocumentFragment>
   <div
     class="card_10lpuz2 card"
@@ -13,7 +13,7 @@ exports[`DictMatchAllAssertion renders the correct HTML structure 1`] = `
       >
         <span
           class="button_13xlah4"
-          style="order: 4; flex-grow: 4; padding: .125rem 0.75rem; display: flex; align-items: center;"
+          style="order: 4; flex-grow: 4; padding: 0.125rem 0.75rem; display: flex; align-items: center;"
         >
           <span
             style="font-weight: bold;"
@@ -46,7 +46,7 @@ exports[`DictMatchAllAssertion renders the correct HTML structure 1`] = `
       >
         <span
           class="button_13xlah4"
-          style="order: 4; flex-grow: 4; padding: .125rem 0.75rem; display: flex; align-items: center;"
+          style="order: 4; flex-grow: 4; padding: 0.125rem 0.75rem; display: flex; align-items: center;"
         >
           <span
             style="font-weight: bold;"
@@ -69,7 +69,7 @@ exports[`DictMatchAllAssertion renders the correct HTML structure 1`] = `
         <div
           class="btn-group"
           role="group"
-          style="padding-bottom: .5rem;"
+          style="padding-bottom: 0.5rem;"
         >
           <button
             class="btn btn-outline-secondary btn-sm"
@@ -150,9 +150,15 @@ exports[`DictMatchAllAssertion renders the correct HTML structure 1`] = `
             <div
               class="ag-measurement-container"
             >
-              <div />
-              <div />
-              <div />
+              <div
+                style="width: var(--ag-row-height, 15538px);"
+              />
+              <div
+                style="width: var(--ag-header-height, 15538px);"
+              />
+              <div
+                style="width: var(--ag-list-item-height, 15538px);"
+              />
             </div>
             <div
               aria-atomic="true"
@@ -771,7 +777,7 @@ exports[`DictMatchAllAssertion renders the correct HTML structure 1`] = `
                   <div
                     class="ag-floating-top"
                     role="presentation"
-                    style="height: 0px; min-height: 0; display: none; overflow-y: hidden;"
+                    style="height: 0px; min-height: 0px; display: none; overflow-y: hidden;"
                   >
                     <!-- AG Row Container topLeft -->
                     <div
@@ -1100,7 +1106,7 @@ exports[`DictMatchAllAssertion renders the correct HTML structure 1`] = `
                   <div
                     class="ag-floating-bottom"
                     role="presentation"
-                    style="height: 0px; min-height: 0; display: none; overflow-y: hidden;"
+                    style="height: 0px; min-height: 0px; display: none; overflow-y: hidden;"
                   >
                     <!-- AG Row Container bottomLeft -->
                     <div
@@ -1449,7 +1455,7 @@ exports[`DictMatchAllAssertion renders the correct HTML structure 1`] = `
       >
         <span
           class="button_13xlah4"
-          style="order: 4; flex-grow: 4; padding: .125rem 0.75rem; display: flex; align-items: center;"
+          style="order: 4; flex-grow: 4; padding: 0.125rem 0.75rem; display: flex; align-items: center;"
         >
           <span
             style="font-weight: bold;"

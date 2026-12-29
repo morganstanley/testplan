@@ -1,15 +1,16 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`DiscreteChartAssertion renders the correct HTML structure 1`] = `
+exports[`DiscreteChartAssertion > renders the correct HTML structure 1`] = `
 <DocumentFragment>
   <div>
     <div
       style="width: 400px; height: 300px;"
     >
       <canvas
-        height="150"
+        height="0"
         role="img"
-        width="300"
+        style="display: block; box-sizing: border-box; height: 0px; width: 0px;"
+        width="0"
       />
     </div>
     <p>

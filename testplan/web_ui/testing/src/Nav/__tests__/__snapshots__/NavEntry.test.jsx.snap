@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`NavEntry renders the correct HTML structure 1`] = `
+exports[`NavEntry > renders the correct HTML structure 1`] = `
 <DocumentFragment>
   <div
     class="d-flex justify-content-between align-items-center"
@@ -49,7 +49,7 @@ exports[`NavEntry renders the correct HTML structure 1`] = `
 </DocumentFragment>
 `;
 
-exports[`NavEntry renders the correct HTML structure with status icons enabled 1`] = `
+exports[`NavEntry > renders the correct HTML structure with status icons enabled 1`] = `
 <DocumentFragment>
   <div
     class="d-flex justify-content-between align-items-center"
@@ -121,7 +121,7 @@ exports[`NavEntry renders the correct HTML structure with status icons enabled 1
 </DocumentFragment>
 `;
 
-exports[`NavEntry when prop status="failed" name div and Badge have correct styles 1`] = `
+exports[`NavEntry > when prop status="failed" name div and Badge have correct styles 1`] = `
 <DocumentFragment>
   <div
     class="d-flex justify-content-between align-items-center"
@@ -170,7 +170,7 @@ exports[`NavEntry when prop status="failed" name div and Badge have correct styl
 </DocumentFragment>
 `;
 
-exports[`NavEntry when prop status="xfail" name div and Badge have correct styles 1`] = `
+exports[`NavEntry > when prop status="xfail" name div and Badge have correct styles 1`] = `
 <DocumentFragment>
   <div
     class="d-flex justify-content-between align-items-center"

@@ -5,6 +5,7 @@
     "node": true,
     "commonjs": true
   },
+  "globals": { "vi": "readonly" },
   "extends": ["react-app"],
   "parserOptions": {
     "ecmaFeatures": {

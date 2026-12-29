@@ -10,7 +10,7 @@ describe("FilterBox", () => {
   let props;
 
   beforeEach(() => {
-    props = { width: "19.5em", handleNavFilter: jest.fn() };
+    props = { width: "19.5em", handleNavFilter: vi.fn() };
   });
 
   it("focuses the search input", () => {
@@ -32,7 +32,7 @@ describe("FilterBox", () => {
   });
 
   it("closes and resets extended search when the report changes", () => {
-    props.onExtendedSearchNavigate = jest.fn();
+    props.onExtendedSearchNavigate = vi.fn();
     const { rerender } = render(
       <FilterBox {...props} report={{ uid: "old-report", entries: [] }} />
     );
@@ -53,7 +53,7 @@ describe("FilterBox", () => {
   });
 
   it("shows extended search when navigation is available", () => {
-    props.onExtendedSearchNavigate = jest.fn();
+    props.onExtendedSearchNavigate = vi.fn();
     render(<FilterBox {...props} report={{ uid: "report", entries: [] }} />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     fireEvent.click(screen.getByTitle(EXTENDED_SEARCH));

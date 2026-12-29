@@ -20,7 +20,7 @@ function defaultProps() {
     },
     globalIsOpen: true,
     index: 0,
-    resetGlobalIsOpen: jest.fn(),
+    resetGlobalIsOpen: vi.fn(),
   };
 }
 

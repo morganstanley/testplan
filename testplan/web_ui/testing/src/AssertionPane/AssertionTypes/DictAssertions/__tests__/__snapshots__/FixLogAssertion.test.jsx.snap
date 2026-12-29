@@ -1,11 +1,11 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`FixLogAssertion renders the correct HTML structure with new format data 1`] = `
+exports[`FixLogAssertion > renders the correct HTML structure with new format data 1`] = `
 <DocumentFragment>
   <div
     class="btn-group"
     role="group"
-    style="padding-bottom: .5rem;"
+    style="padding-bottom: 0.5rem;"
   >
     <button
       class="btn btn-outline-secondary btn-sm"
@@ -68,9 +68,15 @@ exports[`FixLogAssertion renders the correct HTML structure with new format data
       <div
         class="ag-measurement-container"
       >
-        <div />
-        <div />
-        <div />
+        <div
+          style="width: var(--ag-row-height, 15538px);"
+        />
+        <div
+          style="width: var(--ag-header-height, 15538px);"
+        />
+        <div
+          style="width: var(--ag-list-item-height, 15538px);"
+        />
       </div>
       <div
         aria-atomic="true"
@@ -530,7 +536,7 @@ exports[`FixLogAssertion renders the correct HTML structure with new format data
             <div
               class="ag-floating-top"
               role="presentation"
-              style="height: 0px; min-height: 0; display: none; overflow-y: hidden;"
+              style="height: 0px; min-height: 0px; display: none; overflow-y: hidden;"
             >
               <!-- AG Row Container topLeft -->
               <div
@@ -1305,7 +1311,7 @@ exports[`FixLogAssertion renders the correct HTML structure with new format data
             <div
               class="ag-floating-bottom"
               role="presentation"
-              style="height: 0px; min-height: 0; display: none; overflow-y: hidden;"
+              style="height: 0px; min-height: 0px; display: none; overflow-y: hidden;"
             >
               <!-- AG Row Container bottomLeft -->
               <div
@@ -1643,12 +1649,12 @@ exports[`FixLogAssertion renders the correct HTML structure with new format data
 </DocumentFragment>
 `;
 
-exports[`FixLogAssertion renders the correct HTML structure with old format data 1`] = `
+exports[`FixLogAssertion > renders the correct HTML structure with old format data 1`] = `
 <DocumentFragment>
   <div
     class="btn-group"
     role="group"
-    style="padding-bottom: .5rem;"
+    style="padding-bottom: 0.5rem;"
   >
     <button
       class="btn btn-outline-secondary btn-sm"
@@ -1711,9 +1717,15 @@ exports[`FixLogAssertion renders the correct HTML structure with old format data
       <div
         class="ag-measurement-container"
       >
-        <div />
-        <div />
-        <div />
+        <div
+          style="width: var(--ag-row-height, 15538px);"
+        />
+        <div
+          style="width: var(--ag-header-height, 15538px);"
+        />
+        <div
+          style="width: var(--ag-list-item-height, 15538px);"
+        />
       </div>
       <div
         aria-atomic="true"
@@ -2173,7 +2185,7 @@ exports[`FixLogAssertion renders the correct HTML structure with old format data
             <div
               class="ag-floating-top"
               role="presentation"
-              style="height: 0px; min-height: 0; display: none; overflow-y: hidden;"
+              style="height: 0px; min-height: 0px; display: none; overflow-y: hidden;"
             >
               <!-- AG Row Container topLeft -->
               <div
@@ -2948,7 +2960,7 @@ exports[`FixLogAssertion renders the correct HTML structure with old format data
             <div
               class="ag-floating-bottom"
               role="presentation"
-              style="height: 0px; min-height: 0; display: none; overflow-y: hidden;"
+              style="height: 0px; min-height: 0px; display: none; overflow-y: hidden;"
             >
               <!-- AG Row Container bottomLeft -->
               <div

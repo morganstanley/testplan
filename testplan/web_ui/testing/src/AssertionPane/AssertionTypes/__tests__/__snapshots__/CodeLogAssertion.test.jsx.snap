@@ -1,16 +1,16 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`CodeLogAssertion renders the correct HTML structure 1`] = `
+exports[`CodeLogAssertion > renders the correct HTML structure 1`] = `
 <DocumentFragment>
   <pre
-    style="background: rgb(250, 250, 250); color: rgb(56, 56, 56); font-family: \\"Fira Code\\", \\"Fira Mono\\", Menlo, Consolas, \\"DejaVu Sans Mono\\", monospace; direction: ltr; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; line-height: 1.5; tab-size: 2; hyphens: none; padding: 1em; margin: 0.5em 0px; overflow: auto; border-radius: 0.3em;"
+    style="background: rgb(250, 250, 250); color: rgb(56, 58, 66); font-family: Fira Code, Fira Mono, Menlo, Consolas, DejaVu Sans Mono, monospace; direction: ltr; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; line-height: 1.5; tab-size: 2; hyphens: none; padding: 1em; margin: 0.5em 0px; overflow: auto; border-radius: 0.3em;"
   >
     <code
       class="language-c"
-      style="white-space: pre; background: rgb(250, 250, 250); color: rgb(56, 56, 56); font-family: \\"Fira Code\\", \\"Fira Mono\\", Menlo, Consolas, \\"DejaVu Sans Mono\\", monospace; direction: ltr; text-align: left; word-spacing: normal; word-break: normal; line-height: 1.5; tab-size: 2; hyphens: none;"
+      style="white-space: pre; background: rgb(250, 250, 250); color: rgb(56, 58, 66); font-family: Fira Code, Fira Mono, Menlo, Consolas, DejaVu Sans Mono, monospace; direction: ltr; text-align: left; word-spacing: normal; word-break: normal; line-height: 1.5; tab-size: 2; hyphens: none;"
     >
       <code
-        style="background: rgb(250, 250, 250); color: rgb(56, 56, 56); font-family: \\"Fira Code\\", \\"Fira Mono\\", Menlo, Consolas, \\"DejaVu Sans Mono\\", monospace; direction: ltr; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; line-height: 1.5; tab-size: 2; hyphens: none; float: left; padding-right: 10px;"
+        style="background: rgb(250, 250, 250); color: rgb(56, 58, 66); font-family: Fira Code, Fira Mono, Menlo, Consolas, DejaVu Sans Mono, monospace; direction: ltr; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; line-height: 1.5; tab-size: 2; hyphens: none; float: left; padding-right: 10px;"
       >
         <span
           class="react-syntax-highlighter-line-number"
@@ -51,25 +51,25 @@ exports[`CodeLogAssertion renders the correct HTML structure 1`] = `
       </code>
       <span
         class="token macro directive-hash"
-        style="color: rgb(228, 73, 228);"
+        style="color: rgb(228, 86, 73);"
       >
         #
       </span>
       <span
         class="token macro directive"
-        style="color: rgb(38, 38, 38);"
+        style="color: rgb(166, 38, 164);"
       >
         include
       </span>
       <span
         class="token macro"
-        style="color: rgb(228, 73, 228);"
+        style="color: rgb(228, 86, 73);"
       >
          
       </span>
       <span
         class="token macro"
-        style="color: rgb(79, 79, 79);"
+        style="color: rgb(80, 161, 79);"
       >
         &lt;stdio.h&gt;
       </span>
@@ -80,7 +80,7 @@ exports[`CodeLogAssertion renders the correct HTML structure 1`] = `
       <span />
       <span
         class="token"
-        style="color: rgb(38, 38, 38);"
+        style="color: rgb(166, 38, 164);"
       >
         int
       </span>
@@ -89,19 +89,19 @@ exports[`CodeLogAssertion renders the correct HTML structure 1`] = `
       </span>
       <span
         class="token"
-        style="color: rgb(64, 64, 64);"
+        style="color: rgb(64, 120, 242);"
       >
         main
       </span>
       <span
         class="token"
-        style="color: rgb(56, 56, 56);"
+        style="color: rgb(56, 58, 66);"
       >
         (
       </span>
       <span
         class="token"
-        style="color: rgb(56, 56, 56);"
+        style="color: rgb(56, 58, 66);"
       >
         )
       </span>
@@ -112,7 +112,7 @@ exports[`CodeLogAssertion renders the correct HTML structure 1`] = `
       <span />
       <span
         class="token"
-        style="color: rgb(56, 56, 56);"
+        style="color: rgb(56, 58, 66);"
       >
         {
       </span>
@@ -125,25 +125,25 @@ exports[`CodeLogAssertion renders the correct HTML structure 1`] = `
       </span>
       <span
         class="token"
-        style="color: rgb(64, 64, 64);"
+        style="color: rgb(64, 120, 242);"
       >
         printf
       </span>
       <span
         class="token"
-        style="color: rgb(56, 56, 56);"
+        style="color: rgb(56, 58, 66);"
       >
         (
       </span>
       <span
         class="token"
-        style="color: rgb(79, 79, 79);"
+        style="color: rgb(80, 161, 79);"
       >
         "Hello world!"
       </span>
       <span
         class="token"
-        style="color: rgb(56, 56, 56);"
+        style="color: rgb(56, 58, 66);"
       >
         )
       </span>
@@ -156,7 +156,7 @@ exports[`CodeLogAssertion renders the correct HTML structure 1`] = `
       </span>
       <span
         class="token"
-        style="color: rgb(38, 38, 38);"
+        style="color: rgb(166, 38, 164);"
       >
         return
       </span>
@@ -165,13 +165,13 @@ exports[`CodeLogAssertion renders the correct HTML structure 1`] = `
       </span>
       <span
         class="token"
-        style="color: rgb(1, 1, 1);"
+        style="color: rgb(183, 107, 1);"
       >
         0
       </span>
       <span
         class="token"
-        style="color: rgb(56, 56, 56);"
+        style="color: rgb(56, 58, 66);"
       >
         ;
       </span>
@@ -182,7 +182,7 @@ exports[`CodeLogAssertion renders the correct HTML structure 1`] = `
       <span />
       <span
         class="token"
-        style="color: rgb(56, 56, 56);"
+        style="color: rgb(56, 58, 66);"
       >
         }
       </span>

@@ -1,7 +1,7 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`BatchReport Merge multitest merges multitest parts when clicking merge button: after merge 1`] = `
-Array [
+exports[`BatchReport > Merge multitest > merges multitest parts when clicking merge button > after merge 1`] = `
+[
   "Search",
   "Click for help",
   "Extended Search - Search by parameters",
@@ -90,8 +90,8 @@ Array [
 ]
 `;
 
-exports[`BatchReport Merge multitest merges multitest parts when clicking merge button: before merge 1`] = `
-Array [
+exports[`BatchReport > Merge multitest > merges multitest parts when clicking merge button > before merge 1`] = `
+[
   "Search",
   "Click for help",
   "Extended Search - Search by parameters",
@@ -173,8 +173,8 @@ Array [
 ]
 `;
 
-exports[`BatchReport loads a failed simple report and navigates to first failure 1`] = `
-Array [
+exports[`BatchReport > loads a failed simple report and navigates to first failure 1`] = `
+[
   "Search",
   "Click for help",
   "Extended Search - Search by parameters",
@@ -274,8 +274,8 @@ Array [
 ]
 `;
 
-exports[`BatchReport loads a more complex error report 1`] = `
-Array [
+exports[`BatchReport > loads a more complex error report 1`] = `
+[
   "Search",
   "Click for help",
   "Extended Search - Search by parameters",
@@ -357,8 +357,8 @@ Array [
 ]
 `;
 
-exports[`BatchReport loads a more complex report 1`] = `
-Array [
+exports[`BatchReport > loads a more complex report 1`] = `
+[
   "Search",
   "Click for help",
   "Extended Search - Search by parameters",
@@ -471,8 +471,8 @@ Array [
 ]
 `;
 
-exports[`BatchReport loads a passed simple report 1`] = `
-Array [
+exports[`BatchReport > loads a passed simple report 1`] = `
+[
   "Search",
   "Click for help",
   "Extended Search - Search by parameters",
@@ -526,8 +526,8 @@ Array [
 ]
 `;
 
-exports[`BatchReport loads a report with selection at Multitest level 1`] = `
-Array [
+exports[`BatchReport > loads a report with selection at Multitest level 1`] = `
+[
   "Search",
   "Click for help",
   "Extended Search - Search by parameters",
@@ -595,8 +595,8 @@ Array [
 ]
 `;
 
-exports[`BatchReport loads a report with selection at Testcase level 1`] = `
-Array [
+exports[`BatchReport > loads a report with selection at Testcase level 1`] = `
+[
   "Search",
   "Click for help",
   "Extended Search - Search by parameters",
@@ -709,8 +709,8 @@ Array [
 ]
 `;
 
-exports[`BatchReport loads a report with selection at Testcase level and Time Information enabled 1`] = `
-Array [
+exports[`BatchReport > loads a report with selection at Testcase level and Time Information enabled 1`] = `
+[
   "Search",
   "Click for help",
   "Extended Search - Search by parameters",
@@ -847,8 +847,8 @@ Array [
 ]
 `;
 
-exports[`BatchReport loads a report with selection at Testcase level and UTC Time Information enabled 1`] = `
-Array [
+exports[`BatchReport > loads a report with selection at Testcase level and UTC Time Information enabled 1`] = `
+[
   "Search",
   "Click for help",
   "Extended Search - Search by parameters",
@@ -985,8 +985,8 @@ Array [
 ]
 `;
 
-exports[`BatchReport loads a report with selection at Testsuite level 1`] = `
-Array [
+exports[`BatchReport > loads a report with selection at Testsuite level 1`] = `
+[
   "Search",
   "Click for help",
   "Extended Search - Search by parameters",
@@ -1075,8 +1075,8 @@ Array [
 ]
 `;
 
-exports[`BatchReport renders the correct HTML structure when report with errors loaded 1`] = `
-Array [
+exports[`BatchReport > renders the correct HTML structure when report with errors loaded 1`] = `
+[
   "Search",
   "Click for help",
   "Extended Search - Search by parameters",
@@ -1121,11 +1121,11 @@ Array [
   "1",
   "While starting resource [client]
 Traceback (most recent call last):
-  File \\"/tmp/myworkspace/testplan/common/entity/base.py\\", line 143, in start
+  File "/tmp/myworkspace/testplan/common/entity/base.py", line 143, in start
     resource.start()
-  File \\"/tmp/myworkspace/testplan/testing/multitest/driver/base.py\\", line 148, in start
+  File "/tmp/myworkspace/testplan/testing/multitest/driver/base.py", line 148, in start
     self.starting()
-  File \\"/tmp/myworkspace/testplan/testing/multitest/driver/tcp/client.py\\", line 161, in starting
+  File "/tmp/myworkspace/testplan/testing/multitest/driver/tcp/client.py", line 161, in starting
     1/0
 ZeroDivisionError: integer division or modulo by zero",
 ]

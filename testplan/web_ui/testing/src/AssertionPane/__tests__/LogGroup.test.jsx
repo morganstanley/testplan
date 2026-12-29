@@ -18,7 +18,7 @@ function defaultProps() {
       },
     ],
     index: 0,
-    onClick: jest.fn(),
+    onClick: vi.fn(),
   };
 }
 

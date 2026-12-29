@@ -518,10 +518,10 @@ describe("InteractiveReport", () => {
   it("stops polling and asks for the new token on 401", async () => {
     await renderLoaded(initialReport(), { shows: "MultiTestName" });
     mock.onGet(API).reply(401);
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     await act(async () => instance.current.getReport());
-    jest.runOnlyPendingTimers();
-    jest.useRealTimers();
+    vi.runOnlyPendingTimers();
+    vi.useRealTimers();
 
     expect(instance.current.state.error.message).toBe(
       "Reload the page and enter the new session token."
@@ -530,7 +530,7 @@ describe("InteractiveReport", () => {
   });
 
   it("reloads code with POST", async () => {
-    const alert = jest.spyOn(window, "alert").mockImplementation(() => {});
+    const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
     await renderLoaded(initialReport(), { shows: "MultiTestName" });
     mock.onPost("/api/v1/interactive/reload").reply(200, {});
     await act(async () => instance.current.reloadCode());
@@ -540,9 +540,9 @@ describe("InteractiveReport", () => {
   });
 
   it("aborts Testplan with POST after confirmation", async () => {
-    jest.spyOn(window, "alert").mockImplementation(() => {});
-    const confirm = jest.spyOn(window, "confirm").mockReturnValue(true);
-    const close = jest.spyOn(window, "close").mockImplementation(() => {});
+    vi.spyOn(window, "alert").mockImplementation(() => {});
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const close = vi.spyOn(window, "close").mockImplementation(() => {});
     await renderLoaded(initialReport(), { shows: "MultiTestName" });
     mock.onPost("/api/v1/interactive/abort").reply(200, {});
     await act(async () => instance.current.abortTestplan());

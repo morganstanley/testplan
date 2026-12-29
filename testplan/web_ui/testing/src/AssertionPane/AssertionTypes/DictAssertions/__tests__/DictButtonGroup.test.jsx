@@ -24,7 +24,7 @@ function defaultProps() {
       [0, "bar", "Failed", ["int", "2"], ["int", "5"]],
       [0, "extra-key", "Failed", [null, "ABSENT"], ["int", "10"]],
     ],
-    setRowData: jest.fn(),
+    setRowData: vi.fn(),
   };
 }
 

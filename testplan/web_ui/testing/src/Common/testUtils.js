@@ -8,10 +8,10 @@
 import _ from "lodash";
 export { reverseMap } from "./utils";
 
-// `react-scripts test` sets NODE_ENV to "test". This module shouldn't be
+// `vitest` sets MODE to "test". This module shouldn't be
 // used at any other time since it would needlessly fatten the build.
 // Move a function to "../utils.js" to use something here in production.
-if (process.env.NODE_ENV !== "test") {
+if (import.meta.env.MODE !== "test") {
   throw new Error("This module is only to be used during testing");
 }
 

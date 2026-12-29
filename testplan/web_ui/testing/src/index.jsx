@@ -10,13 +10,7 @@ import "./index.css";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { BrowserRouter as Router, Route, Switch } from "react-router-dom";
 
-// create react app 5 is using webpack 5 which no more provide
-// node polyfills for teh browser without config
-// base64url using Buffer which is not available in the browser
-// the buffer package provide that but CRA does not allow to
-// configure webpack without ejecting so doing this hack here
 import { Buffer } from "buffer";
-// @ts-ignore
 window.Buffer = Buffer;
 
 /**

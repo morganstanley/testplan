@@ -1,7 +1,7 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`InteractiveReport loads the report level by level 1`] = `
-Array [
+exports[`InteractiveReport > loads the report level by level 1`] = `
+[
   "Search",
   "Click for help",
   "Extended Search - Search by parameters",
@@ -82,8 +82,8 @@ Array [
 ]
 `;
 
-exports[`InteractiveReport requests the full report first 1`] = `
-Array [
+exports[`InteractiveReport > requests the full report first 1`] = `
+[
   "Search",
   "Click for help",
   "Extended Search - Search by parameters",

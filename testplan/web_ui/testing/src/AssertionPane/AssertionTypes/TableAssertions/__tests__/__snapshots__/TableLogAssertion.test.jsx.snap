@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`TableLogAssertion renders the advanced table log HTML structure 1`] = `
+exports[`TableLogAssertion > renders the advanced table log HTML structure 1`] = `
 <DocumentFragment>
   <div
     class="preText_14l93l2"
@@ -15,9 +15,15 @@ exports[`TableLogAssertion renders the advanced table log HTML structure 1`] = `
       <div
         class="ag-measurement-container"
       >
-        <div />
-        <div />
-        <div />
+        <div
+          style="width: var(--ag-row-height, 15538px);"
+        />
+        <div
+          style="width: var(--ag-header-height, 15538px);"
+        />
+        <div
+          style="width: var(--ag-list-item-height, 15538px);"
+        />
       </div>
       <div
         aria-atomic="true"
@@ -507,7 +513,7 @@ exports[`TableLogAssertion renders the advanced table log HTML structure 1`] = `
             <div
               class="ag-floating-top"
               role="presentation"
-              style="height: 0px; min-height: 0; display: none; overflow-y: hidden;"
+              style="height: 0px; min-height: 0px; display: none; overflow-y: hidden;"
             >
               <!-- AG Row Container topLeft -->
               <div
@@ -815,7 +821,7 @@ exports[`TableLogAssertion renders the advanced table log HTML structure 1`] = `
             <div
               class="ag-floating-bottom"
               role="presentation"
-              style="height: 0px; min-height: 0; display: none; overflow-y: hidden;"
+              style="height: 0px; min-height: 0px; display: none; overflow-y: hidden;"
             >
               <!-- AG Row Container bottomLeft -->
               <div
@@ -1153,7 +1159,7 @@ exports[`TableLogAssertion renders the advanced table log HTML structure 1`] = `
 </DocumentFragment>
 `;
 
-exports[`TableLogAssertion renders the table log HTML structure 1`] = `
+exports[`TableLogAssertion > renders the table log HTML structure 1`] = `
 <DocumentFragment>
   <div
     class="preText_14l93l2"
@@ -1168,9 +1174,15 @@ exports[`TableLogAssertion renders the table log HTML structure 1`] = `
       <div
         class="ag-measurement-container"
       >
-        <div />
-        <div />
-        <div />
+        <div
+          style="width: var(--ag-row-height, 15538px);"
+        />
+        <div
+          style="width: var(--ag-header-height, 15538px);"
+        />
+        <div
+          style="width: var(--ag-list-item-height, 15538px);"
+        />
       </div>
       <div
         aria-atomic="true"
@@ -1660,7 +1672,7 @@ exports[`TableLogAssertion renders the table log HTML structure 1`] = `
             <div
               class="ag-floating-top"
               role="presentation"
-              style="height: 0px; min-height: 0; display: none; overflow-y: hidden;"
+              style="height: 0px; min-height: 0px; display: none; overflow-y: hidden;"
             >
               <!-- AG Row Container topLeft -->
               <div
@@ -1928,7 +1940,7 @@ exports[`TableLogAssertion renders the table log HTML structure 1`] = `
             <div
               class="ag-floating-bottom"
               role="presentation"
-              style="height: 0px; min-height: 0; display: none; overflow-y: hidden;"
+              style="height: 0px; min-height: 0px; display: none; overflow-y: hidden;"
             >
               <!-- AG Row Container bottomLeft -->
               <div
@@ -2266,7 +2278,7 @@ exports[`TableLogAssertion renders the table log HTML structure 1`] = `
 </DocumentFragment>
 `;
 
-exports[`TableLogAssertion renders the table log HTML structure given new format assertion 1`] = `
+exports[`TableLogAssertion > renders the table log HTML structure given new format assertion 1`] = `
 <DocumentFragment>
   <div
     class="preText_14l93l2"
@@ -2281,9 +2293,15 @@ exports[`TableLogAssertion renders the table log HTML structure given new format
       <div
         class="ag-measurement-container"
       >
-        <div />
-        <div />
-        <div />
+        <div
+          style="width: var(--ag-row-height, 15538px);"
+        />
+        <div
+          style="width: var(--ag-header-height, 15538px);"
+        />
+        <div
+          style="width: var(--ag-list-item-height, 15538px);"
+        />
       </div>
       <div
         aria-atomic="true"
@@ -2959,7 +2977,7 @@ exports[`TableLogAssertion renders the table log HTML structure given new format
             <div
               class="ag-floating-top"
               role="presentation"
-              style="height: 0px; min-height: 0; display: none; overflow-y: hidden;"
+              style="height: 0px; min-height: 0px; display: none; overflow-y: hidden;"
             >
               <!-- AG Row Container topLeft -->
               <div
@@ -3288,7 +3306,7 @@ exports[`TableLogAssertion renders the table log HTML structure given new format
             <div
               class="ag-floating-bottom"
               role="presentation"
-              style="height: 0px; min-height: 0; display: none; overflow-y: hidden;"
+              style="height: 0px; min-height: 0px; display: none; overflow-y: hidden;"
             >
               <!-- AG Row Container bottomLeft -->
               <div

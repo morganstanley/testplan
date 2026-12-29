@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { randomSamples } from "../testUtils";
 import { getPaths } from "../testUtils";
 import { reverseMap } from "../testUtils";

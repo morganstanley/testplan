@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`BasicAssertion renders the Contain assertion 1`] = `
+exports[`BasicAssertion > renders the Contain assertion 1`] = `
 <DocumentFragment>
   <div
     class="row"
@@ -77,7 +77,7 @@ exports[`BasicAssertion renders the Contain assertion 1`] = `
 </DocumentFragment>
 `;
 
-exports[`BasicAssertion renders the DictCheck assertion 1`] = `
+exports[`BasicAssertion > renders the DictCheck assertion 1`] = `
 <DocumentFragment>
   <div
     class="row"
@@ -172,7 +172,7 @@ exports[`BasicAssertion renders the DictCheck assertion 1`] = `
 </DocumentFragment>
 `;
 
-exports[`BasicAssertion renders the DictCheck assertion which has no absent key 1`] = `
+exports[`BasicAssertion > renders the DictCheck assertion which has no absent key 1`] = `
 <DocumentFragment>
   <div
     class="row"
@@ -255,7 +255,7 @@ exports[`BasicAssertion renders the DictCheck assertion which has no absent key 
 </DocumentFragment>
 `;
 
-exports[`BasicAssertion renders the Equal assertion 1`] = `
+exports[`BasicAssertion > renders the Equal assertion 1`] = `
 <DocumentFragment>
   <div
     class="row"
@@ -332,7 +332,7 @@ exports[`BasicAssertion renders the Equal assertion 1`] = `
 </DocumentFragment>
 `;
 
-exports[`BasicAssertion renders the EqualExcludeSlices assertion 1`] = `
+exports[`BasicAssertion > renders the EqualExcludeSlices assertion 1`] = `
 <DocumentFragment>
   <div
     class="row"
@@ -521,7 +521,7 @@ slice(4, 8, None)
 </DocumentFragment>
 `;
 
-exports[`BasicAssertion renders the EqualSlices assertion 1`] = `
+exports[`BasicAssertion > renders the EqualSlices assertion 1`] = `
 <DocumentFragment>
   <div
     class="row"
@@ -710,7 +710,7 @@ slice(6, 8, None)
 </DocumentFragment>
 `;
 
-exports[`BasicAssertion renders the ExceptionNotRaised assertion 1`] = `
+exports[`BasicAssertion > renders the ExceptionNotRaised assertion 1`] = `
 <DocumentFragment>
   <div
     class="row"
@@ -791,7 +791,7 @@ exports[`BasicAssertion renders the ExceptionNotRaised assertion 1`] = `
 </DocumentFragment>
 `;
 
-exports[`BasicAssertion renders the ExceptionRaised assertion 1`] = `
+exports[`BasicAssertion > renders the ExceptionRaised assertion 1`] = `
 <DocumentFragment>
   <div
     class="row"
@@ -872,7 +872,7 @@ exports[`BasicAssertion renders the ExceptionRaised assertion 1`] = `
 </DocumentFragment>
 `;
 
-exports[`BasicAssertion renders the Fail assertion 1`] = `
+exports[`BasicAssertion > renders the Fail assertion 1`] = `
 <DocumentFragment>
   <div
     class="row"
@@ -939,7 +939,7 @@ exports[`BasicAssertion renders the Fail assertion 1`] = `
 </DocumentFragment>
 `;
 
-exports[`BasicAssertion renders the FixCheck assertion 1`] = `
+exports[`BasicAssertion > renders the FixCheck assertion 1`] = `
 <DocumentFragment>
   <div
     class="row"
@@ -1040,7 +1040,7 @@ exports[`BasicAssertion renders the FixCheck assertion 1`] = `
 </DocumentFragment>
 `;
 
-exports[`BasicAssertion renders the Greater assertion 1`] = `
+exports[`BasicAssertion > renders the Greater assertion 1`] = `
 <DocumentFragment>
   <div
     class="row"
@@ -1115,7 +1115,7 @@ exports[`BasicAssertion renders the Greater assertion 1`] = `
 </DocumentFragment>
 `;
 
-exports[`BasicAssertion renders the GreaterEqual assertion 1`] = `
+exports[`BasicAssertion > renders the GreaterEqual assertion 1`] = `
 <DocumentFragment>
   <div
     class="row"
@@ -1190,7 +1190,7 @@ exports[`BasicAssertion renders the GreaterEqual assertion 1`] = `
 </DocumentFragment>
 `;
 
-exports[`BasicAssertion renders the IsClose assertion 1`] = `
+exports[`BasicAssertion > renders the IsClose assertion 1`] = `
 <DocumentFragment>
   <div
     class="row"
@@ -1265,7 +1265,7 @@ exports[`BasicAssertion renders the IsClose assertion 1`] = `
 </DocumentFragment>
 `;
 
-exports[`BasicAssertion renders the IsFalse assertion 1`] = `
+exports[`BasicAssertion > renders the IsFalse assertion 1`] = `
 <DocumentFragment>
   <div
     class="row"
@@ -1342,7 +1342,7 @@ exports[`BasicAssertion renders the IsFalse assertion 1`] = `
 </DocumentFragment>
 `;
 
-exports[`BasicAssertion renders the IsTrue assertion 1`] = `
+exports[`BasicAssertion > renders the IsTrue assertion 1`] = `
 <DocumentFragment>
   <div
     class="row"
@@ -1419,7 +1419,7 @@ exports[`BasicAssertion renders the IsTrue assertion 1`] = `
 </DocumentFragment>
 `;
 
-exports[`BasicAssertion renders the Less assertion 1`] = `
+exports[`BasicAssertion > renders the Less assertion 1`] = `
 <DocumentFragment>
   <div
     class="row"
@@ -1494,7 +1494,7 @@ exports[`BasicAssertion renders the Less assertion 1`] = `
 </DocumentFragment>
 `;
 
-exports[`BasicAssertion renders the LessEqual assertion 1`] = `
+exports[`BasicAssertion > renders the LessEqual assertion 1`] = `
 <DocumentFragment>
   <div
     class="row"
@@ -1569,7 +1569,7 @@ exports[`BasicAssertion renders the LessEqual assertion 1`] = `
 </DocumentFragment>
 `;
 
-exports[`BasicAssertion renders the LineDiff assertion 1`] = `
+exports[`BasicAssertion > renders the LineDiff assertion 1`] = `
 <DocumentFragment>
   <div
     class="row"
@@ -1640,7 +1640,7 @@ exports[`BasicAssertion renders the LineDiff assertion 1`] = `
 </DocumentFragment>
 `;
 
-exports[`BasicAssertion renders the Log assertion 1`] = `
+exports[`BasicAssertion > renders the Log assertion 1`] = `
 <DocumentFragment>
   <div
     class="row"
@@ -1709,7 +1709,7 @@ exports[`BasicAssertion renders the Log assertion 1`] = `
 </DocumentFragment>
 `;
 
-exports[`BasicAssertion renders the NotContain assertion 1`] = `
+exports[`BasicAssertion > renders the NotContain assertion 1`] = `
 <DocumentFragment>
   <div
     class="row"
@@ -1786,7 +1786,7 @@ exports[`BasicAssertion renders the NotContain assertion 1`] = `
 </DocumentFragment>
 `;
 
-exports[`BasicAssertion renders the NotEqual assertion 1`] = `
+exports[`BasicAssertion > renders the NotEqual assertion 1`] = `
 <DocumentFragment>
   <div
     class="row"
@@ -1866,7 +1866,7 @@ exports[`BasicAssertion renders the NotEqual assertion 1`] = `
 </DocumentFragment>
 `;
 
-exports[`BasicAssertion renders the highlight Equal assertion 1`] = `
+exports[`BasicAssertion > renders the highlight Equal assertion 1`] = `
 <DocumentFragment>
   <div
     class="row"

@@ -1,6 +1,6 @@
 import React from "react";
+import { Chart } from "chart.js";
 import { render } from "@testing-library/react";
-import "@testing-library/jest-dom";
 
 import TimelineChartAssertion from "../TimelineChartAssertion";
 
@@ -31,6 +31,10 @@ function defaultProps() {
   };
 }
 
+const DEFAULT_WIDTH = 300;
+const aspectRatio = ({ container }) =>
+  Chart.getChart(container.querySelector("canvas")).aspectRatio;
+
 describe("TimelineChartAssertion", () => {
   let props;
 
@@ -45,19 +49,13 @@ describe("TimelineChartAssertion", () => {
 
   it("sizes the chart based on the number of rows", () => {
     const component = render(<TimelineChartAssertion {...props} />);
-    expect(component.container.querySelector("canvas")).toHaveAttribute(
-      "height",
-      "20"
-    );
+    expect(aspectRatio(component)).toBe(DEFAULT_WIDTH / 20);
   });
 
   it("renders without rows", () => {
     props.assertion.graph_data = { Drivers: [] };
     const component = render(<TimelineChartAssertion {...props} />);
-    expect(component.container.querySelector("canvas")).toHaveAttribute(
-      "height",
-      "10"
-    );
+    expect(aspectRatio(component)).toBe(DEFAULT_WIDTH / 10);
   });
 
   it("renders a canvas for multi-series data with distinct series colours", () => {

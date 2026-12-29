@@ -1,14 +1,15 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`TimelineChartAssertion renders the correct HTML structure 1`] = `
+exports[`TimelineChartAssertion > renders the correct HTML structure 1`] = `
 <DocumentFragment>
   <div
     style="width: 100%;"
   >
     <canvas
-      height="20"
+      height="0"
       role="img"
-      width="300"
+      style="display: block; box-sizing: border-box; height: 0px; width: 0px;"
+      width="0"
     />
   </div>
 </DocumentFragment>

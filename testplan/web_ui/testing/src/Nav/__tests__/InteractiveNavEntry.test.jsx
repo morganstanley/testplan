@@ -135,7 +135,7 @@ describe("InteractiveNavEntry", () => {
   });
 
   it("calls handleClick when the play button is clicked", () => {
-    const handleClick = jest.fn();
+    const handleClick = vi.fn();
     const { getByTitle } = render(
       <InteractiveNavEntry
         {...props}
@@ -149,7 +149,7 @@ describe("InteractiveNavEntry", () => {
   });
 
   it("calls handleClick when the replay button is clicked", () => {
-    const handleClick = jest.fn();
+    const handleClick = vi.fn();
     const { getByTitle } = render(
       <InteractiveNavEntry
         {...props}
@@ -221,7 +221,7 @@ describe("InteractiveNavEntry", () => {
   });
 
   it("calls callback to start environment when toggle is clicked", () => {
-    const envCtrlCallback = jest.fn();
+    const envCtrlCallback = vi.fn();
     const { getByTitle } = render(
       <InteractiveNavEntry
         {...props}
@@ -241,7 +241,7 @@ describe("InteractiveNavEntry", () => {
 
   it("calls callback to stop environment when toggle is clicked", () => {
     getDefaultStore().set(pendingEnvRequestAtom, "");
-    const envCtrlCallback = jest.fn();
+    const envCtrlCallback = vi.fn();
     const { getByTitle } = render(
       <InteractiveNavEntry
         {...props}
@@ -263,7 +263,7 @@ describe("InteractiveNavEntry", () => {
 
   it("disables action when environment change request sent", () => {
     getDefaultStore().set(pendingEnvRequestAtom, "STARTING");
-    const envCtrlCallback = jest.fn();
+    const envCtrlCallback = vi.fn();
     const { getByTitle } = render(
       <InteractiveNavEntry
         {...props}
@@ -282,7 +282,7 @@ describe("InteractiveNavEntry", () => {
 
   it("clears pending environment request when backend acknowledged", () => {
     getDefaultStore().set(pendingEnvRequestAtom, "STARTING");
-    const envCtrlCallback = jest.fn();
+    const envCtrlCallback = vi.fn();
     const { getByTitle } = render(
       <InteractiveNavEntry
         {...props}

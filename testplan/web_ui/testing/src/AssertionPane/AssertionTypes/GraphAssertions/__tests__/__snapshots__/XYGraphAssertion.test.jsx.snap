@@ -1,14 +1,15 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`XYGraphAssertion renders the correct HTML structure 1`] = `
+exports[`XYGraphAssertion > renders the correct HTML structure 1`] = `
 <DocumentFragment>
   <div
     style="width: 750px; height: 500px;"
   >
     <canvas
-      height="150"
+      height="0"
       role="img"
-      width="300"
+      style="display: block; box-sizing: border-box; touch-action: auto; user-select: none; height: 0px; width: 0px;"
+      width="0"
     />
   </div>
 </DocumentFragment>

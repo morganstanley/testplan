@@ -18,7 +18,7 @@ function defaultProps() {
   return {
     status: "passed",
     buttons: TOOLBAR_BUTTONS_BATCH,
-    handleNavFilter: jest.fn(),
+    handleNavFilter: vi.fn(),
     filterBoxWidth: `${COLUMN_WIDTH}em`,
   };
 }
@@ -55,12 +55,12 @@ describe("Toolbar", () => {
   });
 
   it("inserts extra buttons into the toolbar", () => {
-    const runAllCbk = jest.fn();
+    const runAllCbk = vi.fn();
     props.extraButtons = [
       RunAllButton({ running: false, runAllCbk }),
-      ReloadButton({ reloading: false, reloadCbk: jest.fn() }),
-      ResetButton({ resetting: false, resetStateCbk: jest.fn() }),
-      AbortButton({ aborting: false, abortCbk: jest.fn() }),
+      ReloadButton({ reloading: false, reloadCbk: vi.fn() }),
+      ResetButton({ resetting: false, resetStateCbk: vi.fn() }),
+      AbortButton({ aborting: false, abortCbk: vi.fn() }),
     ];
     render(<Toolbar {...props} />);
     expect(screen.getByTitle("Reload code")).toBeInTheDocument();

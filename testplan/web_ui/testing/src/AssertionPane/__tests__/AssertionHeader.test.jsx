@@ -24,7 +24,7 @@ const props = {
   },
   displayPath: false,
   uid: "c260c2af-888a-4853-86b2-82a14f44066e", // generated
-  toggleExpand: jest.fn(),
+  toggleExpand: vi.fn(),
   showStatusIcons: false,
 };
 
