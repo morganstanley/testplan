@@ -30,7 +30,6 @@ const styles = StyleSheet.create({
   },
   filterLabel: {
     width: "100%",
-    display: "inlinde-block",
     cursor: "pointer",
     padding: "0.2em",
     "padding-right": "1em",

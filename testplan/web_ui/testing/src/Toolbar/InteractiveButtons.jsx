@@ -246,7 +246,7 @@ const ModalRender = (
 ) => {
   if (exporterState.available === undefined) {
     return (
-      <div class="d-flex justify-content-center">
+      <div className="d-flex justify-content-center">
         <Spinner style={{ width: "3rem", height: "3rem" }} />
       </div>
     );
@@ -257,8 +257,8 @@ const ModalRender = (
   }
 
   const availableExporters = exporterState.available.map((item, i) => (
-    <FormGroup check>
-      <Label check key={`available-exporters-${i}`}>
+    <FormGroup check key={`available-exporters-${i}`}>
+      <Label check>
         <Input
           type="checkbox"
           checked={checkedExporters[item]}
