@@ -1,42 +1,32 @@
-import React from "react";
-
 import { TESTPLAN_REPORT } from "../../Common/sampleReports";
 import {
   PropagateIndices,
   MergeSplittedReport,
   applyPartsMerge,
 } from "../reportUtils";
+import type {
+  ReportEntry,
+  ReportItem,
+  Status,
+  TestCaseEntry,
+  TestGroupEntry,
+  TestplanReport,
+} from "../../Common/types";
 
 describe("Report/reportUtils", () => {
   describe("PropagateIndices", () => {
-    let report;
-    let multitest;
-    let suiteA;
-    let suiteB;
-    let testcase;
-    let testplanEntries = {};
+    let report: TestplanReport;
+    let multitest: TestGroupEntry;
+    let suiteA: TestGroupEntry;
+    let suiteB: TestGroupEntry;
+    let testcase: TestCaseEntry;
 
     beforeEach(() => {
       report = PropagateIndices(TESTPLAN_REPORT);
       multitest = report.entries[0];
-      suiteA = multitest.entries[0];
-      suiteB = multitest.entries[1];
-      testcase = suiteA.entries[0];
-      testplanEntries = {
-        testplan: report,
-        multitest: multitest,
-        testsuite: suiteA,
-        testcase: testcase,
-      };
-    });
-
-    afterEach(() => {
-      report = undefined;
-      multitest = undefined;
-      suiteA = undefined;
-      suiteB = undefined;
-      testcase = undefined;
-      testplanEntries = {};
+      suiteA = multitest.entries[0] as TestGroupEntry;
+      suiteB = multitest.entries[1] as TestGroupEntry;
+      testcase = suiteA.entries[0] as TestCaseEntry;
     });
 
     it(
@@ -78,9 +68,10 @@ describe("Report/reportUtils", () => {
       expect(multitest.tags_index).toEqual(expected);
     });
 
-    [
+    it.each<[string, () => ReportItem, string[]]>([
       [
         "testplan",
+        () => report,
         [
           "Sample Testplan|testplan",
           "Primary|multitest",
@@ -94,6 +85,7 @@ describe("Report/reportUtils", () => {
       ],
       [
         "multitest",
+        () => multitest,
         [
           "Primary|multitest",
           "Sample Testplan|testplan",
@@ -105,6 +97,7 @@ describe("Report/reportUtils", () => {
       ],
       [
         "testsuite",
+        () => suiteA,
         [
           "AlphaSuite|testsuite",
           "Primary|multitest",
@@ -115,6 +108,7 @@ describe("Report/reportUtils", () => {
       ],
       [
         "testcase",
+        () => testcase,
         [
           "test_equality_passing|testcase",
           "AlphaSuite|testsuite",
@@ -122,16 +116,12 @@ describe("Report/reportUtils", () => {
           "Sample Testplan|testplan",
         ],
       ],
-    ].forEach(([entryType, nameTypeIndex]) => {
-      it(
-        `${entryType} name_type_index - stores ancestors & ` +
-          "descendents names & types",
-        () => {
-          const entry = testplanEntries[entryType];
-          expect(entry.name_type_index).toEqual(nameTypeIndex);
-        }
-      );
-    });
+    ])(
+      "%s name_type_index - stores ancestors & descendents names & types",
+      (_, getEntry, nameTypeIndex) => {
+        expect(getEntry().name_type_index).toEqual(nameTypeIndex);
+      }
+    );
   });
 
   it("Merge splitted JSON report", () => {
@@ -283,16 +273,20 @@ describe("Report/reportUtils", () => {
       project: "testplan",
       timeout: 14400,
     };
-    const resultReport = MergeSplittedReport(mainReport, assertions, structure);
+    const resultReport = MergeSplittedReport(
+      mainReport as unknown as TestplanReport,
+      assertions as unknown as Parameters<typeof MergeSplittedReport>[1],
+      structure as unknown as TestGroupEntry[]
+    );
     expect(resultReport).toEqual(expected);
   });
 
   describe("applyPartsMerge", () => {
-    const setParentUidsRec = (node, ancestors) => {
+    const setParentUidsRec = (node: ReportEntry, ancestors: string[]) => {
       if (!node.parent_uids) {
         node.parent_uids = ancestors;
       }
-      if (node.entries && node.entries.length > 0) {
+      if (node.type !== "TestCaseReport") {
         const nextAncestors = [...ancestors, node.name];
         for (const child of node.entries) {
           setParentUidsRec(child, nextAncestors);
@@ -300,8 +294,12 @@ describe("Report/reportUtils", () => {
       }
     };
 
-    const createPart = (partIndex, totalParts, overrides = {}) => {
-      const part = {
+    const createPart = (
+      partIndex: number,
+      totalParts: number,
+      overrides: Partial<TestGroupEntry> = {}
+    ) => {
+      const part: TestGroupEntry = {
         uid: `multitest_part${partIndex}`,
         name: `MyMultitest - part ${partIndex}/${totalParts}`,
         definition_name: "MyMultitest",
@@ -317,15 +315,16 @@ describe("Report/reportUtils", () => {
         entries: [],
         ...overrides,
       };
-      if (part.entries && part.entries.length > 0) {
-        for (const child of part.entries) {
-          setParentUidsRec(child, ["testplan", part.name]);
-        }
+      for (const child of part.entries) {
+        setParentUidsRec(child, ["testplan", part.name]);
       }
       return part;
     };
 
-    const createSuite = (name, overrides = {}) => ({
+    const createSuite = (
+      name: string,
+      overrides: Partial<TestGroupEntry> = {}
+    ): TestGroupEntry => ({
       uid: `suite_${name}`,
       name,
       definition_name: name,
@@ -339,7 +338,11 @@ describe("Report/reportUtils", () => {
       ...overrides,
     });
 
-    const createTestCase = (name, uid, status = "passed") => ({
+    const createTestCase = (
+      name: string,
+      uid: string,
+      status: Status = "passed"
+    ): TestCaseEntry => ({
       uid,
       name,
       definition_name: name,
@@ -352,10 +355,14 @@ describe("Report/reportUtils", () => {
         total: 1,
         error: status === "error" ? 1 : 0,
       },
+      timer: {},
       entries: [],
     });
 
-    const createParametrization = (name, overrides = {}) => ({
+    const createParametrization = (
+      name: string,
+      overrides: Partial<TestGroupEntry> = {}
+    ): TestGroupEntry => ({
       uid: `param_${name}`,
       name,
       definition_name: name,
@@ -370,14 +377,19 @@ describe("Report/reportUtils", () => {
       ...overrides,
     });
 
+    const createReport = (entries: TestGroupEntry[]): TestplanReport => ({
+      uid: "testplan",
+      name: "testplan",
+      status: "passed",
+      timer: {},
+      entries,
+    });
+
     it("does not merge entries without part field", () => {
-      const report = {
-        uid: "testplan",
-        entries: [
-          { uid: "mt1", name: "Multitest1", definition_name: "Multitest1" },
-          { uid: "mt2", name: "Multitest2", definition_name: "Multitest2" },
-        ],
-      };
+      const report = createReport([
+        createSuite("Multitest1", { uid: "mt1" }),
+        createSuite("Multitest2", { uid: "mt2" }),
+      ]);
       const result = applyPartsMerge(report);
       expect(result.entries).toHaveLength(2);
       expect(result.entries[0].uid).toBe("mt1");
@@ -394,7 +406,7 @@ describe("Report/reportUtils", () => {
         counter: { passed: 2, failed: 1, total: 3, error: 0 },
       });
 
-      const report = { uid: "testplan", entries: [part0, part1] };
+      const report = createReport([part0, part1]);
       const result = applyPartsMerge(report);
 
       expect(result.entries).toHaveLength(1);
@@ -414,18 +426,11 @@ describe("Report/reportUtils", () => {
     });
 
     it("preserves order when mixing parts and non-parts", () => {
-      const standalone = {
-        uid: "standalone",
-        name: "Standalone",
-        definition_name: "Standalone",
-      };
+      const standalone = createSuite("Standalone", { uid: "standalone" });
       const part0 = createPart(0, 2);
       const part1 = createPart(1, 2);
 
-      const report = {
-        uid: "testplan",
-        entries: [part0, part1, standalone],
-      };
+      const report = createReport([part0, part1, standalone]);
       const result = applyPartsMerge(report);
 
       expect(result.entries).toHaveLength(2);
@@ -441,7 +446,7 @@ describe("Report/reportUtils", () => {
         counter: { passed: 3, failed: 1, total: 4, error: 0 },
       });
 
-      const report = { uid: "testplan", entries: [part0, part1] };
+      const report = createReport([part0, part1]);
       const result = applyPartsMerge(report);
 
       expect(result.entries[0].counter).toEqual({
@@ -455,18 +460,30 @@ describe("Report/reportUtils", () => {
     it("merges xpass, xfail, skipped and xpass-strict counters across parts", () => {
       const part0 = createPart(0, 2, {
         counter: {
-          passed: 1, failed: 0, total: 6, error: 0,
-          xpass: 2, xfail: 1, skipped: 1, "xpass-strict": 1,
+          passed: 1,
+          failed: 0,
+          total: 6,
+          error: 0,
+          xpass: 2,
+          xfail: 1,
+          skipped: 1,
+          "xpass-strict": 1,
         },
       });
       const part1 = createPart(1, 2, {
         counter: {
-          passed: 0, failed: 0, total: 7, error: 0,
-          xpass: 1, xfail: 2, skipped: 2, "xpass-strict": 2,
+          passed: 0,
+          failed: 0,
+          total: 7,
+          error: 0,
+          xpass: 1,
+          xfail: 2,
+          skipped: 2,
+          "xpass-strict": 2,
         },
       });
 
-      const report = { uid: "testplan", entries: [part0, part1] };
+      const report = createReport([part0, part1]);
       const result = applyPartsMerge(report);
 
       expect(result.entries[0].counter).toEqual({
@@ -485,7 +502,7 @@ describe("Report/reportUtils", () => {
       const part0 = createPart(0, 2, { status: "passed" });
       const part1 = createPart(1, 2, { status: "failed" });
 
-      const report = { uid: "testplan", entries: [part0, part1] };
+      const report = createReport([part0, part1]);
       const result = applyPartsMerge(report);
 
       expect(result.entries[0].status).toBe("failed");
@@ -495,7 +512,7 @@ describe("Report/reportUtils", () => {
       const suite = createSuite("SuiteA");
       const part0 = createPart(0, 1, { entries: [suite] });
 
-      const report = { uid: "testplan", entries: [part0] };
+      const report = createReport([part0]);
       const result = applyPartsMerge(report);
 
       const mergedSuite = result.entries[0].entries[0];
@@ -504,14 +521,13 @@ describe("Report/reportUtils", () => {
 
     it("filters out synthesized entries", () => {
       const suite = createSuite("SuiteA");
-      const synthesized = {
+      const synthesized = createSuite("Environment Start", {
         uid: "env_start",
         category: "synthesized",
-        name: "Environment Start",
-      };
+      });
       const part0 = createPart(0, 1, { entries: [synthesized, suite] });
 
-      const report = { uid: "testplan", entries: [part0] };
+      const report = createReport([part0]);
       const result = applyPartsMerge(report);
 
       expect(result.entries[0].entries).toHaveLength(1);
@@ -521,7 +537,7 @@ describe("Report/reportUtils", () => {
     it("does not mutate original report", () => {
       const part0 = createPart(0, 2);
       const part1 = createPart(1, 2);
-      const report = { uid: "testplan", entries: [part0, part1] };
+      const report = createReport([part0, part1]);
 
       const originalEntries = [...report.entries];
       applyPartsMerge(report);
@@ -536,12 +552,15 @@ describe("Report/reportUtils", () => {
       const part0 = createPart(0, 2, { entries: [suiteA_part0] });
       const part1 = createPart(1, 2, { entries: [suiteA_part1] });
 
-      const report = { uid: "testplan", entries: [part0, part1] };
+      const report = createReport([part0, part1]);
       const result = applyPartsMerge(report);
 
       const mergedSuite = result.entries[0].entries[0];
       expect(mergedSuite.uid).toBe("suiteA_part0");
-      expect(mergedSuite._allPartUids).toEqual(["suiteA_part0", "suiteA_part1"]);
+      expect(mergedSuite._allPartUids).toEqual([
+        "suiteA_part0",
+        "suiteA_part1",
+      ]);
     });
 
     it("merges counters and status for duplicate suites", () => {
@@ -558,7 +577,7 @@ describe("Report/reportUtils", () => {
       const part0 = createPart(0, 2, { entries: [suiteA_part0] });
       const part1 = createPart(1, 2, { entries: [suiteA_part1] });
 
-      const report = { uid: "testplan", entries: [part0, part1] };
+      const report = createReport([part0, part1]);
       const result = applyPartsMerge(report);
 
       const mergedSuite = result.entries[0].entries[0];
@@ -583,13 +602,14 @@ describe("Report/reportUtils", () => {
       const part0 = createPart(0, 2, { entries: [suiteA_part0] });
       const part1 = createPart(1, 2, { entries: [suiteA_part1] });
 
-      const report = { uid: "testplan", entries: [part0, part1] };
+      const report = createReport([part0, part1]);
       const result = applyPartsMerge(report);
 
       const mergedSuite = result.entries[0].entries[0];
-      expect(mergedSuite.entries).toHaveLength(2);
-      expect(mergedSuite.entries[0].uid).toBe("test1_uid");
-      expect(mergedSuite.entries[1].uid).toBe("test2_uid");
+      expect(mergedSuite.entries).toMatchObject([
+        { uid: "test1_uid" },
+        { uid: "test2_uid" },
+      ]);
     });
 
     it("test cases retain _sourceMultitestUid for assertion lookup", () => {
@@ -604,12 +624,14 @@ describe("Report/reportUtils", () => {
       const part0 = createPart(0, 2, { entries: [suiteA_part0] });
       const part1 = createPart(1, 2, { entries: [suiteA_part1] });
 
-      const report = { uid: "testplan", entries: [part0, part1] };
+      const report = createReport([part0, part1]);
       const result = applyPartsMerge(report);
 
       const mergedSuite = result.entries[0].entries[0];
-      expect(mergedSuite.entries[0]._sourceMultitestUid).toBe("multitest_part0");
-      expect(mergedSuite.entries[1]._sourceMultitestUid).toBe("multitest_part1");
+      expect(mergedSuite.entries).toMatchObject([
+        { _sourceMultitestUid: "multitest_part0" },
+        { _sourceMultitestUid: "multitest_part1" },
+      ]);
     });
 
     it("merges three or more parts correctly", () => {
@@ -626,7 +648,7 @@ describe("Report/reportUtils", () => {
         counter: { passed: 3, failed: 1, total: 4 },
       });
 
-      const report = { uid: "testplan", entries: [part0, part1, part2] };
+      const report = createReport([part0, part1, part2]);
       const result = applyPartsMerge(report);
 
       expect(result.entries).toHaveLength(1);
@@ -675,7 +697,7 @@ describe("Report/reportUtils", () => {
         counter: { passed: 2, failed: 0, total: 2, error: 0 },
       });
 
-      const report = { uid: "testplan", entries: [part0, part1] };
+      const report = createReport([part0, part1]);
       const result = applyPartsMerge(report);
 
       expect(result.entries).toHaveLength(1);
@@ -683,15 +705,13 @@ describe("Report/reportUtils", () => {
       expect(merged.entries).toHaveLength(2);
 
       const mergedSuite0 = merged.entries[0];
-      expect(mergedSuite0.entries).toHaveLength(1);
-      expect(mergedSuite0.entries[0].uid).toBe("case0_uid");
+      expect(mergedSuite0.entries).toMatchObject([{ uid: "case0_uid" }]);
 
       const mergedSuite1 = merged.entries[1];
-      expect(mergedSuite1.entries).toHaveLength(3);
-      expect(mergedSuite1.entries.map((e) => e.uid)).toEqual([
-        "case1_uid",
-        "case2_uid",
-        "case3_uid",
+      expect(mergedSuite1.entries).toMatchObject([
+        { uid: "case1_uid" },
+        { uid: "case2_uid" },
+        { uid: "case3_uid" },
       ]);
       expect(mergedSuite1.counter).toEqual({
         passed: 3,
@@ -726,7 +746,7 @@ describe("Report/reportUtils", () => {
       const part0 = createPart(0, 2, { entries: [suiteA_part0] });
       const part1 = createPart(1, 2, { entries: [suiteA_part1] });
 
-      const report = { uid: "testplan", entries: [part0, part1] };
+      const report = createReport([part0, part1]);
       const result = applyPartsMerge(report);
 
       expect(result.entries).toHaveLength(1);
@@ -737,7 +757,7 @@ describe("Report/reportUtils", () => {
       expect(mergedSuite.definition_name).toBe("SuiteA");
       expect(mergedSuite.entries).toHaveLength(1);
 
-      const mergedParam = mergedSuite.entries[0];
+      const mergedParam = mergedSuite.entries[0] as TestGroupEntry;
       expect(mergedParam.definition_name).toBe("ParamGroup");
       expect(mergedParam.entries).toHaveLength(2);
       expect(mergedParam.entries[0].uid).toBe("test_x1");
@@ -746,14 +766,15 @@ describe("Report/reportUtils", () => {
 
     it("merges nested suite/param when parent_uids holds uids that diverge from names", () => {
       // For custom-named entries.
-      const buildBranch = (partUid) => {
+      const buildBranch = (partUid: string) => {
+        const suiteUids = ["testplan", partUid, `suite_uid_${partUid}`];
         const testCase = createTestCase("case", `case_uid_${partUid}`);
         const param = createParametrization("Custom Param", {
           uid: `param_uid_${partUid}`,
           entries: [testCase],
-          parent_uids: ["testplan", partUid, `suite_uid_${partUid}`],
+          parent_uids: suiteUids,
         });
-        testCase.parent_uids = [...param.parent_uids, param.uid];
+        testCase.parent_uids = [...suiteUids, param.uid];
         return createSuite("Custom Suite", {
           uid: `suite_uid_${partUid}`,
           entries: [param],
@@ -768,7 +789,7 @@ describe("Report/reportUtils", () => {
         entries: [buildBranch("multitest_part1")],
       });
 
-      const report = { uid: "testplan", entries: [part0, part1] };
+      const report = createReport([part0, part1]);
       const result = applyPartsMerge(report);
 
       const mergedSuite = result.entries[0].entries[0];
@@ -776,12 +797,12 @@ describe("Report/reportUtils", () => {
       expect(mergedSuite.entries).toHaveLength(1);
 
       const mergedParam = mergedSuite.entries[0];
-      expect(mergedParam.name).toBe("Custom Param");
+      expect(mergedParam).toMatchObject({ name: "Custom Param" });
       expect(mergedParam.entries).toHaveLength(2);
     });
 
     it("merges status across the full precedence order", () => {
-      const cases = [
+      const cases: [Status, Status, Status][] = [
         ["error", "incomplete", "error"],
         ["incomplete", "xpass-strict", "incomplete"],
         ["xpass-strict", "failed", "xpass-strict"],
@@ -796,7 +817,7 @@ describe("Report/reportUtils", () => {
       for (const [statusA, statusB, expected] of cases) {
         const part0 = createPart(0, 2, { status: statusA });
         const part1 = createPart(1, 2, { status: statusB });
-        const report = { uid: "testplan", entries: [part0, part1] };
+        const report = createReport([part0, part1]);
         const result = applyPartsMerge(report);
         expect(result.entries[0].status).toBe(expected);
       }
@@ -810,10 +831,10 @@ describe("Report/reportUtils", () => {
         counter: { passed: 1, failed: 0, total: 2, unstable: 2 },
       });
 
-      const report = { uid: "testplan", entries: [part0, part1] };
+      const report = createReport([part0, part1]);
       const result = applyPartsMerge(report);
 
-      expect(result.entries[0].counter.unstable).toBe(3);
+      expect(result.entries[0].counter?.unstable).toBe(3);
     });
   });
 });

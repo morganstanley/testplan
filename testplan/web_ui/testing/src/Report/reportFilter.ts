@@ -1,7 +1,14 @@
 import _ from "lodash";
+import type { ReportEntry } from "../Common/types";
+import type { SearchTerm } from "../Parser/SearchFieldParser";
 import { isReportLeaf } from "./reportUtils";
 
-const name_filter = (level, entry, filter) => {
+export interface NavFilter {
+  text: string | null;
+  filters: SearchTerm[] | null;
+}
+
+const name_filter = (level: string, entry: ReportEntry, filter: string[]) => {
   // TODO: use a more structured form for name_type_index
   const names = _(entry.name_type_index)
     .filter((name) => name.endsWith(`|${level}`))
@@ -13,7 +20,7 @@ const name_filter = (level, entry, filter) => {
   );
 };
 
-const tag_filter = (entry, filter) => {
+const tag_filter = (entry: ReportEntry, filter: string[]) => {
   //flatten the string: list map to the form the search is coming
   const tags = _(entry.tags_index)
     .flatMap((tags, name) =>
@@ -24,21 +31,22 @@ const tag_filter = (entry, filter) => {
   return _(filter).every((tag) => tags.includes(tag.toLowerCase()));
 };
 
-const regexp_filter = (entry, filter) => {
+const regexp_filter = (entry: ReportEntry, filter: string | string[]) => {
   if (filter === "") {
     return true;
   }
 
-  const regexp = new RegExp(filter);
+  const regexp = new RegExp(String(filter));
 
-  const names = entry.name_type_index.map(
+  const names = _.map(
+    entry.name_type_index,
     (name_type) => name_type.split("|")[0]
   );
 
-  return names.some((name) => name.match(regexp));
+  return names.some((name) => regexp.test(name));
 };
 
-const free_text_filter = (entry, filter) => {
+const free_text_filter = (entry: ReportEntry, filter: string) => {
   if (filter === "") return true;
 
   const names = _(entry.name_type_index)
@@ -78,28 +86,35 @@ const free_text_filter = (entry, filter) => {
     .some();
 };
 
-const or_filter = (entry, filters) => {
+const or_filter = (entry: ReportEntry, filters: SearchTerm[]) => {
   return _(filters).some((filter) => processFilter(entry, filter));
 };
 
-const filter_processors = {
-  "free-text": free_text_filter,
-  regexp: regexp_filter,
-  tag: tag_filter,
-  test: _.partial(name_filter, "multitest"),
-  suite: _.partial(name_filter, "testsuite"),
-  case: _.partial(name_filter, "testcase"),
-  OR: or_filter,
-};
-
-const processFilter = (entry, filter) => {
-  if (filter_processors[filter.type]) {
-    return filter_processors[filter.type](entry, filter.search);
+const processFilter = (entry: ReportEntry, filter: SearchTerm): boolean => {
+  switch (filter.type) {
+    case "free-text":
+      return free_text_filter(entry, filter.search);
+    case "regexp":
+      return regexp_filter(entry, filter.search);
+    case "tag":
+      return tag_filter(entry, filter.search);
+    case "test":
+      return name_filter("multitest", entry, filter.search);
+    case "suite":
+      return name_filter("testsuite", entry, filter.search);
+    case "case":
+      return name_filter("testcase", entry, filter.search);
+    case "OR":
+      return or_filter(entry, filter.search);
+    default:
+      return true;
   }
-  return true;
 };
 
-const filterEntries = (entries, filters) => {
+const filterEntries = <T extends ReportEntry>(
+  entries: T[],
+  filters: SearchTerm[]
+): T[] => {
   return (
     _(entries)
       .filter((entry) =>
@@ -120,7 +135,7 @@ const filterEntries = (entries, filters) => {
         (entry) =>
           isReportLeaf(entry) ||
           entry.entries.length > 0 ||
-          entry.logs.length > 0
+          !_.isEmpty(entry.logs)
       )
       .value()
   );

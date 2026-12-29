@@ -5,7 +5,7 @@ import React, { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { TZDate } from "@date-fns/tz";
 import _ from "lodash";
-import axios from "axios";
+import axios, { type AxiosRequestConfig } from "axios";
 import AssertionPane from "../AssertionPane/AssertionPane";
 import ResourcePanel from "../AssertionPane/ResourcePanel";
 import Message from "../Common/Message";
@@ -14,9 +14,23 @@ import {
   getAttachmentUrl,
   parseToJson,
   decompressGzipToText,
+  timeToTimestamp,
 } from "./../Common/utils";
 import { VIEW_TYPE } from "../Common/defaults";
 import { filterEntries } from "./reportFilter";
+import type { NavFilter } from "./reportFilter";
+import type { ViewType } from "../Common/defaults";
+import type {
+  Assertion,
+  Counter,
+  ReportEntry,
+  ReportItem,
+  Status,
+  Tags,
+  TestCaseEntry,
+  TestGroupEntry,
+  TestplanReport,
+} from "../Common/types";
 
 /**
  * Test if a given report entry is a leaf node, i.e. there is no report entry
@@ -25,22 +39,23 @@ import { filterEntries } from "./reportFilter";
  * While there is no type attribute on TestGroupReport shallow objects,
  * undefined !== "TestCaseReport" will still make it work here.
  *
- * @param {Object} entry - Report entry to be tested.
- * @returns {Boolean} - true if it is such leaf node.
+ * @param entry - Report entry to be tested.
+ * @returns - true if it is such leaf node.
  */
-const isReportLeaf = (entry) => entry.type === "TestCaseReport";
+const isReportLeaf = (entry: ReportItem): entry is TestCaseEntry =>
+  entry.type === "TestCaseReport";
 
 /**
  * Merge two tag objects into a single tag object.
  *
- * @param {Object} tagsA - first tag object, contains simple & named tags.
- * @param {Object} tagsB - second tag object, contains simple & named tags.
- * @returns {Object} - merged tag object.
+ * @param tagsA - first tag object, contains simple & named tags.
+ * @param tagsB - second tag object, contains simple & named tags.
+ * @returns - merged tag object.
  * @private
  */
-function _mergeTags(tagsA, tagsB) {
+function _mergeTags(tagsA: Tags, tagsB: Tags) {
   // Don't edit one of the objects in place, copy to new object.
-  let mergedTags = {};
+  let mergedTags: Tags = {};
   for (const tagName in tagsA) {
     if (Object.hasOwn(tagsA, tagName)) {
       mergedTags[tagName] = tagsA[tagName];
@@ -66,23 +81,24 @@ function _mergeTags(tagsA, tagsB) {
 /**
  * Merge counters from multiple report entries.
  *
- * @param {Array} parts - Array of report entries to merge counters from.
- * @returns {Object} - Merged counter object.
+ * @param parts - Array of report entries to merge counters from.
+ * @returns - Merged counter object.
  * @private
  */
-const _mergeCounters = (parts) => {
-  const merged = { passed: 0, failed: 0, total: 0 };
+const _mergeCounters = (parts: ReportEntry[]) => {
+  const merged: Counter = { passed: 0, failed: 0, total: 0 };
   for (const part of parts) {
     for (const [key, value] of Object.entries(part.counter || {})) {
       if (typeof value === "number") {
-        merged[key] = (merged[key] || 0) + value;
+        const status = key as keyof Counter;
+        merged[status] = (merged[status] || 0) + value;
       }
     }
   }
   return merged;
 };
 
-const STATUS_PRECEDENCE = [
+const STATUS_PRECEDENCE: Status[] = [
   "error",
   "incomplete",
   "xpass-strict",
@@ -98,11 +114,11 @@ const STATUS_PRECEDENCE = [
 /**
  * Compute combined status from multiple report entries.
  *
- * @param {Array} parts - Array of report entries.
- * @returns {string} - Combined status.
+ * @param parts - Array of report entries.
+ * @returns - Combined status.
  * @private
  */
-const _mergeStatus = (parts) => {
+const _mergeStatus = (parts: ReportEntry[]): Status => {
   for (const status of STATUS_PRECEDENCE) {
     if (parts.some((p) => p.status === status)) return status;
   }
@@ -112,17 +128,17 @@ const _mergeStatus = (parts) => {
 /**
  * Build common merged fields from a group of entries.
  *
- * @param {Array} group - Array of entries to merge.
- * @returns {Object} - Common merged fields.
+ * @param group - Array of entries to merge.
+ * @returns - Common merged fields.
  * @private
  */
-const _mergeCommonFields = (group) => ({
+const _mergeCommonFields = (group: ReportEntry[]) => ({
   counter: _mergeCounters(group),
   timer: null,
   status: _mergeStatus(group),
   status_override:
     group.find((e) => e.status_override)?.status_override ?? null,
-  tags: group.reduce((acc, e) => _mergeTags(acc, e.tags || {}), {}),
+  tags: group.reduce<Tags>((acc, e) => _mergeTags(acc, e.tags || {}), {}),
   logs: group.flatMap((e) => e.logs || []),
   _allPartUids: [
     ...new Set(
@@ -131,18 +147,27 @@ const _mergeCommonFields = (group) => ({
   ],
 });
 
+interface FlatEntry {
+  source: ReportEntry;
+  cleaned: ReportEntry;
+  sourceParent: ReportEntry | null;
+}
+
 /**
  * Flatten a report entry tree pre-order, recording each entry's real
  * parent as we walk. Synthesized entries are skipped.
  *
  * Tracks parentage by object reference.
  *
- * @param {Object} entry - The entry to flatten.
- * @param {Object|null} sourceParent - The original parent entry, if any.
- * @returns {Array} - Flattened array of {source, cleaned, sourceParent}.
+ * @param entry - The entry to flatten.
+ * @param sourceParent - The original parent entry, if any.
+ * @returns - Flattened array of {source, cleaned, sourceParent}.
  * @private
  */
-const _preOrderFlatten = (entry, sourceParent = null) => {
+const _preOrderFlatten = (
+  entry: ReportEntry,
+  sourceParent: ReportEntry | null = null
+): FlatEntry[] => {
   if (entry.category === "synthesized") return [];
 
   if (isReportLeaf(entry)) {
@@ -150,7 +175,7 @@ const _preOrderFlatten = (entry, sourceParent = null) => {
   }
 
   const cleaned = { ...entry, entries: [] };
-  const result = [{ source: entry, cleaned, sourceParent }];
+  const result: FlatEntry[] = [{ source: entry, cleaned, sourceParent }];
   for (const child of entry.entries) {
     result.push(..._preOrderFlatten(child, entry));
   }
@@ -163,15 +188,18 @@ const _preOrderFlatten = (entry, sourceParent = null) => {
  * If a structure entry (suite/parametrization) already exists, merge
  * metadata. If a test case, always append.
  *
- * @param {Object} root - The root of the merged tree.
- * @param {Object} item - {source, cleaned, sourceParent} from the flatten.
- * @param {Map} sourceToMerged - Source group node -> its merged node.
+ * @param root - The root of the merged tree.
+ * @param item - {source, cleaned, sourceParent} from the flatten.
+ * @param sourceToMerged - Source group node -> its merged node.
  * @private
  */
-const _addEntryToMerged = (root, item, sourceToMerged) => {
+const _addEntryToMerged = (
+  root: TestGroupEntry,
+  item: FlatEntry,
+  sourceToMerged: Map<ReportEntry, TestGroupEntry>
+) => {
   const { source, cleaned, sourceParent } = item;
-  const parent =
-    sourceParent === null ? root : sourceToMerged.get(sourceParent);
+  const parent = (sourceParent && sourceToMerged.get(sourceParent)) || root;
 
   if (isReportLeaf(cleaned)) {
     parent.entries.push(cleaned);
@@ -179,7 +207,7 @@ const _addEntryToMerged = (root, item, sourceToMerged) => {
   }
 
   const existing = parent.entries.find((e) => e.name === cleaned.name);
-  if (existing) {
+  if (existing && !isReportLeaf(existing)) {
     Object.assign(existing, _mergeCommonFields([existing, cleaned]));
     sourceToMerged.set(source, existing);
   } else {
@@ -192,11 +220,14 @@ const _addEntryToMerged = (root, item, sourceToMerged) => {
  * Recursively tag all entries with their source multitest UID.
  * This is needed so test cases know which assertion file to look in.
  *
- * @param {Array} entries - Array of entries to tag.
- * @param {string} sourceMultitestUid - The UID of the source multitest.
+ * @param entries - Array of entries to tag.
+ * @param sourceMultitestUid - The UID of the source multitest.
  * @private
  */
-const _tagEntriesWithSource = (entries, sourceMultitestUid) => {
+const _tagEntriesWithSource = (
+  entries: ReportEntry[],
+  sourceMultitestUid: string
+) => {
   if (!entries) return;
   for (const entry of entries) {
     entry._sourceMultitestUid = sourceMultitestUid;
@@ -211,13 +242,13 @@ const _tagEntriesWithSource = (entries, sourceMultitestUid) => {
  * Uses round-robin insertion: process each part until a testcase is inserted,
  * then move to the next part. This preserves correct test case ordering.
  *
- * @param {string} baseName - The base name (definition_name) for the merged entry.
- * @param {Array} parts - Array of part entries to merge.
- * @returns {Object} - Merged multitest entry.
+ * @param baseName - The base name (definition_name) for the merged entry.
+ * @param parts - Array of part entries to merge.
+ * @returns - Merged multitest entry.
  * @private
  */
-const _mergeParts = (baseName, parts) => {
-  const sortedParts = _.sortBy(parts, (p) => p.part[0]);
+const _mergeParts = (baseName: string, parts: TestGroupEntry[]) => {
+  const sortedParts = _.sortBy(parts, (p) => p.part?.[0]);
   const first = sortedParts[0];
 
   for (const part of sortedParts) {
@@ -231,7 +262,7 @@ const _mergeParts = (baseName, parts) => {
   // [0, 0, 0...] for each part
   const pointers = sortedParts.map(() => 0);
 
-  const merged = {
+  const merged: TestGroupEntry = {
     ...first,
     name: `${baseName} [Merged]`,
     part: null,
@@ -240,7 +271,7 @@ const _mergeParts = (baseName, parts) => {
   };
 
   // Source node -> merged node, shared across parts.
-  const sourceToMerged = new Map();
+  const sourceToMerged = new Map<ReportEntry, TestGroupEntry>();
 
   const hasMoreEntries = () =>
     pointers.some((cursor, i) => cursor < flattenedParts[i].length);
@@ -270,22 +301,25 @@ const _mergeParts = (baseName, parts) => {
  * Parts are identified by having a non-null `part` field (e.g., [0, 2]).
  * Synthesized entries are discarded during merge.
  *
- * @param {Array} entries - Array of report entries at the same level.
- * @returns {Array} - Entries with parts merged.
+ * @param entries - Array of report entries at the same level.
+ * @returns - Entries with parts merged.
  * @private
  */
-const mergeMultitestParts = (entries) => {
+const mergeMultitestParts = (entries: TestGroupEntry[]) => {
   if (!entries || entries.length === 0) return entries;
 
-  const partGroups = {};
-  const result = [];
+  const partGroups: Record<
+    string,
+    { index: number; entries: TestGroupEntry[] }
+  > = {};
+  const result: TestGroupEntry[] = [];
 
   for (const entry of entries) {
     if (Array.isArray(entry.part)) {
       const key = entry.definition_name || entry.name;
       if (!partGroups[key]) {
         partGroups[key] = { index: result.length, entries: [] };
-        result.push(null);
+        result.push(entry);
       }
       partGroups[key].entries.push(entry);
     } else {
@@ -306,14 +340,21 @@ const mergeMultitestParts = (entries) => {
 /**
  * Merge assertions and structure into main report.
  *
- * @param {Object} mainReport - Main report with meta data.
- * @param {Object} assertions - An object which contains all assertions.
- * @param {Array} structure - Report structure.
- * @returns {Object} - Merged report.
+ * @param mainReport - Main report with meta data.
+ * @param assertions - An object which contains all assertions.
+ * @param structure - Report structure.
+ * @returns - Merged report.
  * @private
  */
-const MergeSplittedReport = (mainReport, assertions, structure) => {
-  const _mergeStructure = (_structure, _assertions) => {
+const MergeSplittedReport = (
+  mainReport: TestplanReport,
+  assertions: Record<string, Assertion[]> | null,
+  structure: TestGroupEntry[]
+) => {
+  const _mergeStructure = (
+    _structure: ReportEntry[],
+    _assertions: Record<string, Assertion[]>
+  ) => {
     _structure.forEach((element) => {
       if (isReportLeaf(element)) {
         element.entries = _assertions[element.uid] || [];
@@ -335,11 +376,14 @@ const MergeSplittedReport = (mainReport, assertions, structure) => {
  * The new uids field is for tree view node structure
  * the _originalUids is for url generation in the node
  *
- * @param {Array} entries - Array of report entries.
- * @param {Array} parentUids - Parent's uid path.
+ * @param entries - Array of report entries.
+ * @param parentUids - Parent's uid path.
  * @private
  */
-const _updateUidsForMergedTree = (entries, parentUids) => {
+const _updateUidsForMergedTree = (
+  entries: ReportEntry[],
+  parentUids: string[]
+) => {
   if (!entries) return;
   for (const entry of entries) {
     if (entry.uids) {
@@ -357,16 +401,21 @@ const _updateUidsForMergedTree = (entries, parentUids) => {
  * Creates a deep copy to avoid mutating the original.
  * Updates uids after merging so tree structure is consistent.
  *
- * @param {Object} report - The report to process.
- * @returns {Object} - Report with merged multitest parts.
+ * @param report - The report to process.
+ * @returns - Report with merged multitest parts.
  */
-const applyPartsMerge = (report) => {
+const applyPartsMerge = <T extends TestplanReport | null>(report: T): T => {
   if (!report) return report;
   const cloned = _.cloneDeep(report);
   cloned.entries = mergeMultitestParts(cloned.entries);
   _updateUidsForMergedTree(cloned.entries, [cloned.uid]);
   return cloned;
 };
+
+interface Indices {
+  tags_index: Tags;
+  name_type_index: string[];
+}
 
 /**
  * Propagate indices through report to be utilised by filter box. A single entry
@@ -376,22 +425,22 @@ const applyPartsMerge = (report) => {
  *   * name_type_index - its, its ancestors & its descendents names & types.
  *   * uids - the entity uids from root to this entity
  *
- * @param {Array} entries - Array of Testplan report entries.
- * @param {Object|undefined} parentIndices - An entry's parent's tags_index &
+ * @param entries - Array of Testplan report entries.
+ * @param parentIndices - An entry's parent's tags_index &
  * name_type_index.
- * @returns {Object} - The indices for all of the entries in the "entries"
+ * @returns - The indices for all of the entries in the "entries"
  * Array.
  * @private
  */
-const propagateIndicesRecur = (entries, parentIndices) => {
-  if (parentIndices === undefined) {
-    parentIndices = {
-      tags_index: {},
-      name_type_index: [],
-      uids: [],
-    };
+const propagateIndicesRecur = (
+  entries: ReportItem[],
+  parentIndices: Indices & { uids: string[] } = {
+    tags_index: {},
+    name_type_index: [],
+    uids: [],
   }
-  let indices = {
+) => {
+  let indices: Indices = {
     tags_index: {},
     name_type_index: [],
   };
@@ -399,7 +448,7 @@ const propagateIndicesRecur = (entries, parentIndices) => {
   for (let entry of entries) {
     let entryType = entry.category;
     // Initialize indices.
-    let tagsIndex = {};
+    let tagsIndex: Tags = {};
     const entryNameType = entry.name + "|" + entryType;
     let nameTypeIndex = _.uniq([
       entryNameType,
@@ -407,7 +456,7 @@ const propagateIndicesRecur = (entries, parentIndices) => {
     ]);
 
     let tags = parentIndices.tags_index;
-    if (Object.hasOwn(entry, "tags")) {
+    if (entry.tags) {
       entry.tags = _mergeTags(entry.tags, parentIndices.tags_index);
       tags = entry.tags;
     }
@@ -451,18 +500,21 @@ const propagateIndicesRecur = (entries, parentIndices) => {
  *   * name_type_index - its, its ancestors & its descendents names & types.
  *   * uids - the entity uids from root to this entity
  *
- * @param {Array} entries - A single Testplan report in an Array.
- * @returns {Array} - The Testplan report with indices, in an Array.
+ * @param entries - A single Testplan report in an Array.
+ * @returns - The Testplan report with indices, in an Array.
  */
-const PropagateIndices = (report) => {
-  propagateIndicesRecur([report], undefined);
+const PropagateIndices = (report: TestplanReport) => {
+  propagateIndicesRecur([report]);
   return report;
 };
 
 /**
  * Get the current report data, status and fetch message as required.
  */
-const GetReportState = (state) => {
+const GetReportState = (state: {
+  report: TestplanReport | null;
+  loading: boolean;
+}) => {
   // Handle the Testplan report if it has been fetched.
   if (!state.report) {
     // The Testplan report hasn't been fetched yet.
@@ -480,7 +532,7 @@ const GetReportState = (state) => {
 };
 
 // TODO: use TanStack Query
-let assertionsCache = {};
+let assertionsCache: Record<string, Record<string, Assertion[]>> = {};
 
 /**
  * Get the component to display in the centre pane.
@@ -493,17 +545,31 @@ const CenterPane = ({
   displayTime,
   UTCTime,
   reportVersion = 0,
+}: {
+  reportState: {
+    report: TestplanReport | null;
+    error: { message: string } | null;
+    filter?: string[] | null;
+    currentPanelView?: ViewType;
+  };
+  reportFetchMessage: string | null;
+  reportUid?: string | null;
+  selectedEntries: ReportItem[];
+  displayTime: boolean;
+  UTCTime: boolean;
+  reportVersion?: number;
 }) => {
-  const [assertions, setAssertions] = useState(null);
+  const [assertions, setAssertions] = useState<Assertion[] | null>(null);
   const selectedEntry = _.last(selectedEntries);
   useEffect(() => {
-    if (selectedEntries.length === 0 || reportFetchMessage) {
+    if (!selectedEntry || reportFetchMessage) {
       return;
     }
 
     if (assertions === null) {
       if (
         selectedEntry.entries.length === 0 &&
+        selectedEntry.counter &&
         selectedEntry.counter.total > 0 &&
         reportUid !== null &&
         selectedEntries.length > 1
@@ -526,14 +592,14 @@ const CenterPane = ({
           setAssertions(_assertions);
         } else {
           const fetchUrl = getAttachmentUrl(assertionFileName, reportUid);
-          const axiosConfig =
+          const axiosConfig: AxiosRequestConfig =
             reportVersion >= 4
               ? { responseType: "arraybuffer" }
-              : { transformResponse: (d) => d };
+              : { transformResponse: (d: string) => d };
           axios
             .get(fetchUrl, axiosConfig)
             .then(async (response) => {
-              let assertions;
+              let assertions: Record<string, Assertion[]>;
               if (reportVersion >= 4) {
                 const text = await decompressGzipToText(response.data);
                 assertions = parseToJson(text);
@@ -562,7 +628,7 @@ const CenterPane = ({
         // version 1&2 report structure
         const _assertions = getAssertions(
           selectedEntries,
-          _.last(selectedEntries).entries,
+          isReportLeaf(selectedEntry) ? selectedEntry.entries : [],
           displayTime,
           UTCTime
         );
@@ -583,12 +649,7 @@ const CenterPane = ({
   const logs = selectedEntry?.logs || [];
   const selectedDescription = selectedEntries
     .slice(-1)
-    .map((element) => {
-      return element.description;
-    })
-    .filter((element) => {
-      return element; // filter empty description
-    });
+    .flatMap(({ description }) => description || []);
 
   if (reportState.error) {
     return <Message message={`Error: ${reportState.error.message}`} />;
@@ -598,7 +659,10 @@ const CenterPane = ({
     return <Message message={reportFetchMessage} />;
   }
 
-  if (reportState.currentPanelView === VIEW_TYPE.RESOURCE) {
+  if (
+    reportState.currentPanelView === VIEW_TYPE.RESOURCE &&
+    reportState.report
+  ) {
     return <ResourcePanel key="resourcePanel" report={reportState.report} />;
   }
 
@@ -607,20 +671,19 @@ const CenterPane = ({
   }
 
   if (
-    (assertions !== null && assertions.length > 0) ||
-    logs.length > 0 ||
-    selectedDescription.length > 0
+    selectedEntry &&
+    ((assertions !== null && assertions.length > 0) ||
+      logs.length > 0 ||
+      selectedDescription.length > 0)
   ) {
     return (
       <AssertionPane
-        key={selectedEntry ? selectedEntry.hash || selectedEntry.uid : null}
+        key={selectedEntry.hash || selectedEntry.uid}
         assertions={assertions || []}
         logs={logs}
         descriptionEntries={selectedDescription}
-        left={reportState.navWidth}
         testcaseUid={selectedEntry.uid}
         filter={reportState.filter}
-        displayPath={reportState.displayPath}
         reportUid={reportUid}
       />
     );
@@ -632,28 +695,30 @@ const CenterPane = ({
   }
 };
 
-/** TODO */
 const getAssertions = (
-  selectedEntries,
-  assertions = [],
-  displayTime,
-  UTCTime
+  selectedEntries: ReportItem[],
+  assertions: Assertion[] = [],
+  displayTime: boolean,
+  UTCTime: boolean
 ) => {
   // get timezone from nearest (test-level) report (defaults to utc)
   const IANAtz = selectedEntries.find((e) => e.timezone)?.timezone || "UTC";
 
   // get all assertions from groups and list them sequentially in an array
-  const getAssertionsRecursively = (links, entries) => {
+  const getAssertionsRecursively = (
+    links: Assertion[],
+    entries: Assertion[]
+  ) => {
     for (let i = 0; i < entries.length; ++i) {
       if (entries[i].type === "Group") {
-        getAssertionsRecursively(links, entries[i].entries);
+        getAssertionsRecursively(links, entries[i].entries || []);
       } else {
         links.push(entries[i]);
       }
     }
   };
 
-  const createTimeInfoString = (entry, UTCTime) => {
+  const createTimeInfoString = (entry: Assertion, UTCTime: boolean) => {
     // new entry structure
     if (entry.timestamp) {
       let d = new TZDate(entry.timestamp * 1000, IANAtz);
@@ -672,7 +737,7 @@ const getAssertions = (
     return format(new Date(timestamp), "HH:mm:ss.SSS") + label;
   };
 
-  const getTimeDelta = (prevEntry, currentEntry) => {
+  const getTimeDelta = (prevEntry: Assertion, currentEntry: Assertion) => {
     if (prevEntry.utc_time && currentEntry.utc_time) {
       const previousEntryTime = new Date(prevEntry.utc_time).getTime();
       const currentEntryTime = new Date(currentEntry.utc_time).getTime();
@@ -687,7 +752,7 @@ const getAssertions = (
 
   const selectedEntry = selectedEntries[selectedEntries.length - 1];
   if (selectedEntry && isReportLeaf(selectedEntry)) {
-    let links = [];
+    let links: Assertion[] = [];
     getAssertionsRecursively(links, assertions);
 
     // get time information of each assertion if needed
@@ -700,27 +765,21 @@ const getAssertions = (
       // calculate the time elapsed between assertions
       for (let i = links.length - 1; i > 0; --i) {
         let duration = `(+${getTimeDelta(links[i - 1], links[i])})`;
-        links[i].timeInfoArray.push(duration);
+        links[i].timeInfoArray?.push(duration);
       }
       if (links.length > 0) {
         let duration = "Unknown";
-        if (selectedEntry.timer && selectedEntry.timer.run) {
-          if (links[0].utc_time) {
-            const previousEntryTime = new Date(
-              selectedEntry.timer.run.at(-1).start
-            );
-            const currentEntryTime = new Date(links[0].utc_time);
-            duration = formatMilliseconds(currentEntryTime - previousEntryTime);
-          } else if (links[0].timestamp) {
-            const previousEntryTime = selectedEntry.timer.run.at(-1).start;
-            const currentEntryTime = links[0].timestamp;
-            duration = formatMilliseconds(
-              (currentEntryTime - previousEntryTime) * 1000
-            );
-          }
+        const runStart = timeToTimestamp(
+          selectedEntry.timer?.run?.at(-1)?.start
+        );
+        const firstTime = timeToTimestamp(
+          links[0].utc_time || links[0].timestamp
+        );
+        if (runStart && firstTime) {
+          duration = formatMilliseconds(firstTime - runStart);
         }
         duration = "(+" + duration + ")";
-        links[0].timeInfoArray.push(duration);
+        links[0].timeInfoArray?.push(duration);
       }
     } else {
       for (let i = 0; i < links.length; ++i) {
@@ -736,7 +795,7 @@ const getAssertions = (
 /**
  * Get a message relating to the progress of fetching the testplan report.
  */
-const getReportFetchMessage = (state) => {
+const getReportFetchMessage = (state: { loading: boolean }) => {
   if (state.loading) {
     return "Fetching Testplan report...";
   } else {
@@ -747,14 +806,17 @@ const getReportFetchMessage = (state) => {
 /**
  * Get the selected entries in the report, from their UIDs.
  */
-const GetSelectedEntries = (selectedUIDs, report) => {
+const GetSelectedEntries = (
+  selectedUIDs: (string | undefined)[],
+  report?: ReportItem | null
+): ReportItem[] => {
   const [headSelectedUID, ...tailSelectedUIDs] = selectedUIDs;
   if (!headSelectedUID || !report) {
     return [];
   }
 
-  if (tailSelectedUIDs.length > 0) {
-    const targetUid = tailSelectedUIDs[0];
+  const targetUid = tailSelectedUIDs[0];
+  if (targetUid && !isReportLeaf(report)) {
     const childEntry = report.entries.find(
       (entry) =>
         entry.uid === targetUid ||
@@ -768,10 +830,10 @@ const GetSelectedEntries = (selectedUIDs, report) => {
 
 /**
  * Auto-select the first failed entry in the report when it is first loaded.
- * @param {reportNode} reportEntry - the current report entry to select from.
- * @return {Array[string]} List of UIDs of the currently selected entries.
+ * @param reportEntry - the current report entry to select from.
+ * @return List of UIDs of the currently selected entries.
  */
-const findFirstFailure = (reportEntry) => {
+const findFirstFailure = (reportEntry: ReportItem): string[] => {
   if (!isReportLeaf(reportEntry)) {
     for (const entry of reportEntry.entries) {
       if (entry.status === "failed" || entry.status === "error") {
@@ -782,7 +844,7 @@ const findFirstFailure = (reportEntry) => {
   return [reportEntry.uid];
 };
 
-const filterReport = (report, filter) => {
+const filterReport = (report: TestplanReport, filter: NavFilter) => {
   if (filter.filters === null) {
     return { filter, report };
   }
@@ -796,7 +858,10 @@ const filterReport = (report, filter) => {
   };
 };
 
-const getSelectedUIDsFromPath = ({ uid, selection }, uidDecoder) => {
+const getSelectedUIDsFromPath = (
+  { uid, selection }: { uid?: string; selection?: string },
+  uidDecoder?: (uid: string) => string
+) => {
   const uids = [uid, ...(selection ? selection.split("/") : [])];
   return uidDecoder ? uids.map((uid) => (uid ? uidDecoder(uid) : uid)) : uids;
 };
