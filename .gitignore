@@ -34,6 +34,7 @@ Dockerfile
 /testplan/web_ui/testing/coverage
 /testplan/web_ui/testing/build
 !/testplan/web_ui/testing/package.json
+!/testplan/web_ui/testing/tsconfig.json
 
 .DS_Store
 .env.local
