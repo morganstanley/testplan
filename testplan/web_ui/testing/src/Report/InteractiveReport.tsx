@@ -4,16 +4,17 @@
  * interactive API backend to be running.
  */
 // React needs to be in scope for JSX
-import React from "react";
+import React, { type MouseEvent } from "react";
 import { StyleSheet, css } from "aphrodite";
 import axios from "axios";
 import { Redirect } from "react-router-dom";
-import { generatePath } from "react-router";
 import base64url from "base64url";
 import { useAtomValue } from "jotai";
 import _ from "lodash";
 
-import BaseReport from "./BaseReport";
+import BaseReport, { initialReportState } from "./BaseReport";
+import type { ReportProps, ReportRouteProps, ReportState } from "./BaseReport";
+import { generateSelectionPath } from "./path";
 import Toolbar from "../Toolbar/Toolbar";
 import {
   ReloadButton,
@@ -40,11 +41,16 @@ import { GetNavBreadcrumbs } from "../Nav/navUtils";
 import { encodeURIComponent2, parseToJson } from "../Common/utils";
 
 import { POLL_MS, CATEGORIES } from "../Common/defaults";
-import {
-  AssertionContext,
-  defaultAssertionStatus,
-  pendingEnvRequestAtom,
-} from "../Common/context";
+import { AssertionContext, pendingEnvRequestAtom } from "../Common/context";
+import type { PendingEnvRequest } from "../Common/context";
+import type {
+  ReportEntry,
+  ReportItem,
+  RuntimeStatus,
+  TestCaseEntry,
+  TestGroupEntry,
+  TestplanReport,
+} from "../Common/types";
 import { ErrorBoundary } from "../Common/ErrorBoundary";
 import {
   displayTimeInfoPreference,
@@ -53,13 +59,30 @@ import {
 
 const api_prefix = "/api/v1/interactive";
 
+/** Entry without its children, as the API sends it. */
+type ShallowGroup = Omit<TestGroupEntry, "entries">;
+
+/** Name and category only, for a filtered run. */
+interface PrunedEntry {
+  name: string;
+  category: string;
+  entries?: PrunedEntry[];
+}
+
+/** Entry as sent to the API. */
+type ShallowEntry = Omit<ReportItem, "entries" | "type"> & {
+  type?: ReportItem["type"];
+  entry_uids?: string[];
+  entries?: PrunedEntry[];
+};
+
 /**
  * Interactive report viewer. As opposed to a batch report, an interactive
  * report starts off with no test results and fills up with results as
  * the tests are run interactively. Tests can be run by clicking buttons in
  * the UI.
  */
-const InteractiveReport = (props) => {
+const InteractiveReport = (props: ReportRouteProps) => {
   const displayTimeInfo = useAtomValue(displayTimeInfoPreference);
   const pendingEnvRequest = useAtomValue(pendingEnvRequestAtom);
   const UTCTimeInfo = useAtomValue(timeInfoUTCPreference);
@@ -72,8 +95,28 @@ const InteractiveReport = (props) => {
     />
   );
 };
-class InteractiveReportComponent extends BaseReport {
-  constructor(props) {
+
+interface InteractiveReportProps extends ReportProps {
+  pendingEnvRequest?: PendingEnvRequest;
+  poll_intervall?: number;
+  /** Whether the full report is still needed */
+  firstGet?: boolean;
+}
+
+interface InteractiveReportState extends ReportState {
+  resetting: boolean;
+  reloading: boolean;
+  running: boolean;
+  aborting: boolean;
+}
+
+class InteractiveReportComponent extends BaseReport<
+  InteractiveReportProps,
+  InteractiveReportState
+> {
+  firstGet: boolean;
+
+  constructor(props: InteractiveReportProps) {
     super(props);
     this.setReport = this.setReport.bind(this);
     this.getReport = this.getReport.bind(this);
@@ -84,35 +127,31 @@ class InteractiveReportComponent extends BaseReport {
     this.reloadCode = this.reloadCode.bind(this);
     this.envCtrlCallback = this.envCtrlCallback.bind(this);
     this.handleClick = this.handleClick.bind(this);
-    this.handleExtendedSearchNavigate = this.handleExtendedSearchNavigate.bind(
-      this
-    );
-    this.firstGet = props.firstGet !== undefined
-      ? props.firstGet
-      : true; // Initialize from props
+    this.handleExtendedSearchNavigate =
+      this.handleExtendedSearchNavigate.bind(this);
+    this.firstGet = props.firstGet ?? true;
 
     this.state = {
-      ...this.state,
+      ...initialReportState,
       navWidth: `${INTERACTIVE_COL_WIDTH}em`,
       resetting: false,
       reloading: false,
       running: false,
       aborting: false,
-      assertionStatus: defaultAssertionStatus,
     };
   }
 
-  setReport(report) {
+  setReport(report: TestplanReport) {
     const processedReport = PropagateIndices(report);
     const filteredReport = filterReport(
       processedReport,
       this.state.filteredReport.filter
     );
-    this.setState((state, props) => ({
+    this.setState({
       report: processedReport,
       filteredReport,
       loading: false,
-    }));
+    });
   }
 
   /**
@@ -189,9 +228,9 @@ class InteractiveReportComponent extends BaseReport {
    * Get the top-level Tests, including their suites and testcases, from the
    * backend.
    */
-  getTests() {
+  getTests(): Promise<TestGroupEntry[]> {
     return axios
-      .get("/api/v1/interactive/report/tests", {
+      .get<ShallowGroup[]>("/api/v1/interactive/report/tests", {
         transformResponse: parseToJson,
       })
       .then((response) => {
@@ -219,12 +258,18 @@ class InteractiveReportComponent extends BaseReport {
   /**
    * Get the suites owned by a particular test from the backend.
    */
-  getSuites(newTest, existingTest) {
+  getSuites(
+    newTest: ShallowGroup,
+    existingTest?: TestGroupEntry | null
+  ): Promise<ReportEntry[]> {
     const encoded_test_uid = encodeURIComponent2(newTest.uid);
     return axios
-      .get(`/api/v1/interactive/report/tests/${encoded_test_uid}/suites`, {
-        transformResponse: parseToJson,
-      })
+      .get<ShallowGroup[]>(
+        `/api/v1/interactive/report/tests/${encoded_test_uid}/suites`,
+        {
+          transformResponse: parseToJson,
+        }
+      )
       .then((response) => {
         return Promise.all(
           response.data.map((newSuite) => {
@@ -247,11 +292,15 @@ class InteractiveReportComponent extends BaseReport {
   /**
    * Get the testcases owned by a particular test suite from the backend.
    */
-  getTestCases(test, newSuite, existingSuite) {
+  getTestCases(
+    test: ShallowGroup,
+    newSuite: ShallowGroup,
+    existingSuite?: ReportEntry | null
+  ): Promise<ReportEntry[]> {
     const encoded_test_uid = encodeURIComponent2(test.uid);
     const encoded_suite_uid = encodeURIComponent2(newSuite.uid);
     return axios
-      .get(
+      .get<(TestCaseEntry | ShallowGroup)[]>(
         `/api/v1/interactive/report/tests/${encoded_test_uid}/suites/` +
           `${encoded_suite_uid}/testcases`,
         { transformResponse: parseToJson }
@@ -262,11 +311,12 @@ class InteractiveReportComponent extends BaseReport {
             switch (newTestCase.category) {
               case CATEGORIES.testcase:
               case CATEGORIES.synthesized:
-                return newTestCase;
+                return newTestCase as TestCaseEntry;
 
               case CATEGORIES.parametrization: {
                 const existingParametrization =
                   existingSuite &&
+                  !isReportLeaf(existingSuite) &&
                   existingSuite.entries.find(
                     (entry) => entry.uid === newTestCase.uid
                   );
@@ -280,7 +330,7 @@ class InteractiveReportComponent extends BaseReport {
                     newSuite,
                     newTestCase
                   ).then((parametrizations) => ({
-                    ...newTestCase,
+                    ...(newTestCase as ShallowGroup),
                     entries: parametrizations,
                   }));
                 } else {
@@ -301,7 +351,11 @@ class InteractiveReportComponent extends BaseReport {
   /**
    * Get the parametrizations owned by a particular testcase from the backend.
    */
-  getParametrizations(test, suite, testcase) {
+  getParametrizations(
+    test: ShallowGroup,
+    suite: ShallowGroup,
+    testcase: { uid: string }
+  ): Promise<TestCaseEntry[]> {
     const encoded_test_uid = encodeURIComponent2(test.uid);
     const encoded_suite_uid = encodeURIComponent2(suite.uid);
     const encoded_testcase_uid = encodeURIComponent2(testcase.uid);
@@ -317,7 +371,7 @@ class InteractiveReportComponent extends BaseReport {
   /**
    * Request to update an entry in the report via PUT.
    */
-  putUpdatedReportEntry(updatedReportEntry) {
+  putUpdatedReportEntry(updatedReportEntry: ShallowEntry) {
     const apiUrl = this.getApiUrl(updatedReportEntry);
     return axios
       .put(apiUrl, updatedReportEntry, { transformResponse: parseToJson })
@@ -337,8 +391,12 @@ class InteractiveReportComponent extends BaseReport {
   /**
    * Get the API URL for requesting to update the state of a report entry.
    */
-  getApiUrl(updatedReportEntry) {
-    switch (updatedReportEntry.parent_uids.length) {
+  getApiUrl(updatedReportEntry: ShallowEntry) {
+    const parentUids = updatedReportEntry.parent_uids;
+    if (!parentUids) {
+      throw new Error("Missing parent entries");
+    }
+    switch (parentUids.length) {
       case 0:
         return api_prefix + "/report";
 
@@ -348,17 +406,15 @@ class InteractiveReportComponent extends BaseReport {
       }
 
       case 2: {
-        const test_uid = encodeURIComponent2(updatedReportEntry.parent_uids[1]);
+        const test_uid = encodeURIComponent2(parentUids[1]);
         const suite_uid = encodeURIComponent2(updatedReportEntry.uid);
 
         return api_prefix + `/report/tests/${test_uid}/suites/${suite_uid}`;
       }
 
       case 3: {
-        const test_uid = encodeURIComponent2(updatedReportEntry.parent_uids[1]);
-        const suite_uid = encodeURIComponent2(
-          updatedReportEntry.parent_uids[2]
-        );
+        const test_uid = encodeURIComponent2(parentUids[1]);
+        const suite_uid = encodeURIComponent2(parentUids[2]);
         const testcase_uid = encodeURIComponent2(updatedReportEntry.uid);
 
         return (
@@ -370,13 +426,9 @@ class InteractiveReportComponent extends BaseReport {
       }
 
       case 4: {
-        const test_uid = encodeURIComponent2(updatedReportEntry.parent_uids[1]);
-        const suite_uid = encodeURIComponent2(
-          updatedReportEntry.parent_uids[2]
-        );
-        const testcase_uid = encodeURIComponent2(
-          updatedReportEntry.parent_uids[3]
-        );
+        const test_uid = encodeURIComponent2(parentUids[1]);
+        const suite_uid = encodeURIComponent2(parentUids[2]);
+        const testcase_uid = encodeURIComponent2(parentUids[3]);
         const param_uid = encodeURIComponent2(updatedReportEntry.uid);
 
         return (
@@ -389,19 +441,16 @@ class InteractiveReportComponent extends BaseReport {
       }
 
       default:
-        throw new Error(
-          "Unexpected number of parent entries: " +
-            updatedReportEntry.parent_uids
-        );
+        throw new Error("Unexpected number of parent entries: " + parentUids);
     }
   }
 
   /**
    * Update an entry in the report.
    */
-  setShallowReportEntry(shallowReportEntry) {
-    this.setState((state, props) => ({
-      report: this.updateReportEntryRecur(shallowReportEntry, state.report),
+  setShallowReportEntry(shallowReportEntry: ShallowEntry) {
+    this.setState(({ report }) => ({
+      report: report && this.updateReportEntryRecur(shallowReportEntry, report),
     }));
   }
 
@@ -409,29 +458,32 @@ class InteractiveReportComponent extends BaseReport {
    * Update a single entry in the report tree recursively. This function
    * returns a new report object, it does not mutate the current report.
    */
-  updateReportEntryRecur(shallowReportEntry, currEntry, depth = 0) {
-    if (depth < shallowReportEntry.parent_uids.length) {
-      if (currEntry.uid === shallowReportEntry.parent_uids[depth]) {
-        return {
-          ...currEntry,
-          hash: null, // clear the hash on the path down to the change, as we
-          // do not know what it would be safe bet to set null
-          entries: currEntry.entries.map((entry) =>
-            this.updateReportEntryRecur(shallowReportEntry, entry, depth + 1)
-          ),
-        };
-      } else {
-        return currEntry;
-      }
-    } else if (depth === shallowReportEntry.parent_uids.length) {
-      if (shallowReportEntry.uid === currEntry.uid) {
-        return this.unshallowReportEntry(shallowReportEntry, currEntry);
-      } else {
-        return currEntry;
-      }
-    } else if (depth > shallowReportEntry.parent_uids.length) {
+  updateReportEntryRecur<T extends ReportItem>(
+    shallowReportEntry: ShallowEntry,
+    currEntry: T,
+    depth = 0
+  ): T {
+    const parentUids = shallowReportEntry.parent_uids || [];
+    if (depth > parentUids.length) {
       throw new Error("Recursed too far down...");
     }
+    if (depth === parentUids.length) {
+      return shallowReportEntry.uid === currEntry.uid
+        ? this.unshallowReportEntry(shallowReportEntry, currEntry)
+        : currEntry;
+    }
+    if (currEntry.uid !== parentUids[depth] || isReportLeaf(currEntry)) {
+      return currEntry;
+    }
+    const entries: ReportEntry[] = currEntry.entries;
+    return {
+      ...currEntry,
+      hash: null, // clear the hash on the path down to the change, as we
+      // do not know what it would be safe bet to set null
+      entries: entries.map((entry) =>
+        this.updateReportEntryRecur(shallowReportEntry, entry, depth + 1)
+      ),
+    };
   }
 
   /**
@@ -439,8 +491,12 @@ class InteractiveReportComponent extends BaseReport {
    * entries, by stealing the entries (and some other metadata) from
    * the current entry.
    */
-  unshallowReportEntry(shallowReportEntry, currReportEntry) {
-    const newEntry = {
+  unshallowReportEntry<T extends ReportItem>(
+    { entry_uids, ...shallowReportEntry }: ShallowEntry,
+    currReportEntry: T
+  ): T {
+    return {
+      ...currReportEntry,
       ...shallowReportEntry,
       entries: currReportEntry.entries,
       tags: currReportEntry.tags,
@@ -448,16 +504,15 @@ class InteractiveReportComponent extends BaseReport {
       name_type_index: currReportEntry.name_type_index,
       uids: currReportEntry.uids,
       counter: currReportEntry.counter,
+      // Stale after a status change
+      action: undefined,
     };
-    delete newEntry.entry_uids;
-
-    return newEntry;
   }
 
   /**
    * Handle the play/reset buttons being clicked on a Nav entry.
    */
-  handleClick(e, reportEntry, action) {
+  handleClick(e: MouseEvent, reportEntry: ReportEntry, action: RuntimeStatus) {
     e.preventDefault();
     e.stopPropagation();
     const updatedReportEntry = {
@@ -470,13 +525,17 @@ class InteractiveReportComponent extends BaseReport {
   /**
    * Handle an environment toggle button being clicked on a Nav entry.
    *
-   * @param {object} e - Click event
-   * @param {ReportNode} reportEntry - entry in the report whose environment
+   * @param e - Click event
+   * @param reportEntry - entry in the report whose environment
    *                                   has been toggled.
-   * @param {string} action - What action to take on the environment, expected
+   * @param action - What action to take on the environment, expected
    *                          to be one of "start" or "stop".
    */
-  envCtrlCallback(e, reportEntry, action) {
+  envCtrlCallback(
+    e: MouseEvent,
+    reportEntry: ReportEntry,
+    action: "start" | "stop"
+  ) {
     e.preventDefault();
     e.stopPropagation();
     const updatedReportEntry = {
@@ -489,10 +548,10 @@ class InteractiveReportComponent extends BaseReport {
   /**
    * Convert an environment action into a requested environment status.
    *
-   * @param {string} action - environment action, one of "start" or "stop".
-   * @return {string} env_status value to use in API request.
+   * @param action - environment action, one of "start" or "stop".
+   * @return env_status value to use in API request.
    */
-  actionToEnvStatus(action) {
+  actionToEnvStatus(action: "start" | "stop") {
     switch (action) {
       case "start":
         return ENV_STATUSES.starting;
@@ -509,23 +568,22 @@ class InteractiveReportComponent extends BaseReport {
    * Prunes the report entry recursively so that only name, category, and
    * entries attributes are preserved.
    */
-  pruneReportEntry(reportEntry) {
-    const { name, category, entries } = reportEntry;
+  pruneReportEntry(reportEntry: ReportEntry): PrunedEntry | null {
+    const { name, category } = reportEntry;
     if (category === "synthesized") {
       return null;
     }
-    const pruneEntry = {
-      name: name,
-      category: category,
-    };
+    const pruneEntry: PrunedEntry = { name, category };
 
-    if (!isReportLeaf(reportEntry) && !_.isEmpty(entries)) {
-      pruneEntry.entries = entries
-        .map((entry) => this.pruneReportEntry(entry))
-        .filter((entry) => entry !== null);
+    if (!isReportLeaf(reportEntry) && !_.isEmpty(reportEntry.entries)) {
+      pruneEntry.entries = this.pruneReportEntries(reportEntry.entries);
     }
 
     return pruneEntry;
+  }
+
+  pruneReportEntries(entries: ReportEntry[]) {
+    return entries.flatMap((entry) => this.pruneReportEntry(entry) || []);
   }
 
   /**
@@ -533,29 +591,31 @@ class InteractiveReportComponent extends BaseReport {
    * with an array of entry UIDs if no filter is present.
    * In case there is a non-empty filter text, the entries attribute is pruned.
    */
-  shallowReportEntry(reportEntry) {
+  shallowReportEntry(reportEntry: ReportItem): ShallowEntry {
     const { entries, ...shallowEntry } = reportEntry;
 
     if (isReportLeaf(reportEntry)) {
       return shallowEntry;
     }
 
-    shallowEntry.entry_uids = entries.map((entry) => entry.uid);
-
     const filter = this.state.filteredReport.filter;
-    if (filter.text || filter.filters?.length) {
-      shallowEntry.entries = entries
-        .map((entry) => this.pruneReportEntry(entry))
-        .filter((entry) => entry !== null);
-    }
-
-    return shallowEntry;
+    return {
+      ...shallowEntry,
+      entry_uids: reportEntry.entries.map((entry) => entry.uid),
+      ...((filter.text || filter.filters?.length) && {
+        entries: this.pruneReportEntries(reportEntry.entries),
+      }),
+    };
   }
 
   /**
    * Send request of start all tests to server.
    */
   runAll() {
+    const { report } = this.state.filteredReport;
+    if (!report) {
+      return;
+    }
     if (
       this.state.resetting ||
       this.state.reloading ||
@@ -566,8 +626,8 @@ class InteractiveReportComponent extends BaseReport {
       alert("There is a pending request, please wait!");
     } else {
       const updatedReportEntry = {
-        ...this.shallowReportEntry(this.state.filteredReport.report),
-        runtime_status: "running",
+        ...this.shallowReportEntry(report),
+        runtime_status: "running" as const,
       };
       this.putUpdatedReportEntry(updatedReportEntry);
       this.setState({ running: true });
@@ -578,7 +638,9 @@ class InteractiveReportComponent extends BaseReport {
    * Reset the report state to "resetting" and request the change to server.
    */
   resetReport() {
+    const { report } = this.state;
     if (
+      !report ||
       this.state.resetting ||
       this.state.reloading ||
       this.state.aborting ||
@@ -587,8 +649,8 @@ class InteractiveReportComponent extends BaseReport {
       return;
     } else {
       const updatedReportEntry = {
-        ...this.shallowReportEntry(this.state.report),
-        runtime_status: "resetting",
+        ...this.shallowReportEntry(report),
+        runtime_status: "resetting" as const,
       };
       this.putUpdatedReportEntry(updatedReportEntry);
       this.setState({ resetting: true });
@@ -607,7 +669,7 @@ class InteractiveReportComponent extends BaseReport {
     ) {
       return;
     }
-    let currentTime = new Date();
+    const startTime = Date.now();
     this.setState({ reloading: true });
     this.resetAssertionStatus();
     return axios
@@ -617,7 +679,7 @@ class InteractiveReportComponent extends BaseReport {
           alert(response.data.errmsg);
           console.error(response.data);
         }
-        let duration = new Date() - currentTime;
+        const duration = Date.now() - startTime;
         if (duration < 1000) {
           setTimeout(() => {
             this.setState({ reloading: false });
@@ -668,12 +730,14 @@ class InteractiveReportComponent extends BaseReport {
 
   /**
    * Handle navigation from extended search.
-   * @param {Array} uids - Array of UIDs from report root to target entry
+   * @param uids - Array of UIDs from report root to target entry
    */
-  handleExtendedSearchNavigate(uids) {
-    if (!uids || uids.length === 0) return;
-    const [uid, ...selection] = uids.map((entryUid) => base64url(entryUid));
-    const newPath = generatePath(this.props.match.path, { uid, selection });
+  handleExtendedSearchNavigate(uids: string[]) {
+    if (uids.length === 0) return;
+    const newPath = generateSelectionPath(
+      this.props.match.path,
+      uids.map((uid) => base64url(uid))
+    );
     this.props.history.push(newPath);
   }
 
@@ -684,10 +748,9 @@ class InteractiveReportComponent extends BaseReport {
     if (this.props.match.params.uid === undefined && this.state.report) {
       return (
         <Redirect
-          to={generatePath(this.props.match.path, {
-            uid: base64url(this.state.report.uid),
-            selection: undefined,
-          })}
+          to={generateSelectionPath(this.props.match.path, [
+            base64url(this.state.report.uid),
+          ])}
         />
       );
     }
@@ -700,11 +763,9 @@ class InteractiveReportComponent extends BaseReport {
     );
     const centerPane = (
       <CenterPane
-        key={`center-pane-${
-          selectedEntries
-            ? selectedEntries.map((entry) => entry.hash).join(",")
-            : ""
-        }`}
+        key={`center-pane-${selectedEntries
+          .map((entry) => entry.hash)
+          .join(",")}`}
         reportState={this.state}
         reportFetchMessage={reportFetchMessage}
         reportUid={null}
@@ -725,7 +786,6 @@ class InteractiveReportComponent extends BaseReport {
           updateExpandStatusFunc={this.updateGlobalExpand}
           handleNavFilter={this.handleNavFilter}
           updateFilterFunc={noop}
-          updateEmptyDisplayFunc={noop}
           updateTagsDisplayFunc={noop}
           onExtendedSearchNavigate={this.handleExtendedSearchNavigate}
           extraButtons={[

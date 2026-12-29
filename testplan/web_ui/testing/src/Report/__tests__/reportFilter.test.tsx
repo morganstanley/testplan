@@ -5,6 +5,7 @@ import axios from "axios";
 import MockAdapter from "axios-mock-adapter";
 import _ from "lodash";
 
+import type { TestplanReport } from "../../Common/types";
 import { taggedReport } from "../../Common/fakeReport";
 import { MULTITEST_EXCEPTION_REPORT } from "../../Common/sampleReports";
 import { PropagateIndices } from "../reportUtils";
@@ -12,23 +13,27 @@ import SearchFieldParser from "../../Parser/SearchFieldParser";
 import { filterEntries } from "../reportFilter";
 import BatchReport from "../BatchReport";
 
+type Validation = [path: string, value: string | number];
+
 describe("Report/reportFilter", () => {
-  let report;
-  const validate = (search_string, ...validations) => {
+  let report: TestplanReport;
+  const validate = (search_string: string, ...validations: Validation[]) => {
     const filter = SearchFieldParser.parse(search_string);
     const filtered = filterEntries(report.entries, filter);
     const [paths, expected_values] = _.unzip(validations);
-    expect(_.at(filtered, paths)).toEqual(expected_values);
+    expect(_.at({ ...filtered, length: filtered.length }, paths)).toEqual(
+      expected_values
+    );
   };
 
-  const empty_result = ["length", 0];
+  const empty_result: Validation = ["length", 0];
 
   beforeAll(() => {
     report = PropagateIndices(taggedReport);
   });
 
   describe("multitest filter", () => {
-    const multitest_primary = [
+    const multitest_primary: Validation[] = [
       ["length", 1],
       ["[0].name", "Primary"],
       ["[0].entries.length", 2],
@@ -36,7 +41,7 @@ describe("Report/reportFilter", () => {
       ["[0].entries[1].entries.length", 3],
     ];
 
-    it.each([
+    it.each<[string, ...Validation[]]>([
       //case insensitive
       ["primary", ...multitest_primary],
       ["mt:primary", ...multitest_primary],
@@ -55,7 +60,7 @@ describe("Report/reportFilter", () => {
   });
 
   describe("suite filter", () => {
-    const suite_gamma = [
+    const suite_gamma: Validation[] = [
       ["length", 1],
       ["[0].name", "Secondary"],
       ["[0].entries.length", 1],
@@ -63,7 +68,7 @@ describe("Report/reportFilter", () => {
       ["[0].entries[0].entries.length", 3],
     ];
 
-    it.each([
+    it.each<[string, ...Validation[]]>([
       //case insensitive
       ["gamma", ...suite_gamma],
       ["s:gamma", ...suite_gamma],
@@ -82,7 +87,7 @@ describe("Report/reportFilter", () => {
   });
 
   describe("testcase filter", () => {
-    const testcase_3 = [
+    const testcase_3: Validation[] = [
       ["length", 2],
       ["[0].entries.length", 1],
       ["[0].entries[0].name", "Beta"],
@@ -94,7 +99,7 @@ describe("Report/reportFilter", () => {
       ["[1].entries[0].entries[0].name", "test_3"],
     ];
 
-    it.each([
+    it.each<[string, ...Validation[]]>([
       //case insensitive
       ["Test_3", ...testcase_3],
       ["c:Test_3", ...testcase_3],
@@ -113,7 +118,7 @@ describe("Report/reportFilter", () => {
   });
 
   describe("tag filter", () => {
-    const tag_server = [
+    const tag_server: Validation[] = [
       ["length", 2],
       ["[0].entries.length", 1],
       ["[0].entries[0].name", "Beta"],
@@ -125,7 +130,7 @@ describe("Report/reportFilter", () => {
       ["[1].entries[0].entries.length", 3],
     ];
 
-    it.each([
+    it.each<[string, ...Validation[]]>([
       //case insensitive
       ["Server", ...tag_server],
       ["tag:Server", ...tag_server],
@@ -141,7 +146,7 @@ describe("Report/reportFilter", () => {
   });
 
   describe("named tag filter", () => {
-    const tag_blue = [
+    const tag_blue: Validation[] = [
       ["length", 2],
       ["[0].entries.length", 1],
       ["[0].entries[0].name", "Beta"],
@@ -154,7 +159,7 @@ describe("Report/reportFilter", () => {
       ["[1].entries[0].entries[0].name", "test_2"],
     ];
 
-    it.each([
+    it.each<[string, ...Validation[]]>([
       //case insensitive
       ["color=Blue", ...tag_blue],
       ["tag:color=Blue", ...tag_blue],
@@ -177,7 +182,7 @@ describe("Report/reportFilter", () => {
   });
 
   describe("multiple terms", () => {
-    const primary_testcase_3 = [
+    const primary_testcase_3: Validation[] = [
       ["length", 1],
       ["[0].name", "Primary"],
       ["[0].entries.length", 1],
@@ -186,7 +191,7 @@ describe("Report/reportFilter", () => {
       ["[0].entries[0].entries[0].name", "test_3"],
     ];
 
-    const secondary_testcase_3 = [
+    const secondary_testcase_3: Validation[] = [
       ["length", 1],
       ["[0].name", "Secondary"],
       ["[0].entries.length", 1],
@@ -195,7 +200,7 @@ describe("Report/reportFilter", () => {
       ["[0].entries[0].entries[0].name", "test_3"],
     ];
 
-    it.each([
+    it.each<[string, ...Validation[]]>([
       ["mt:primary c:test_3", ...primary_testcase_3],
       ["s:beta c:test_3", ...primary_testcase_3],
       ["tag:color=blue c:test_3", ...primary_testcase_3],
@@ -206,7 +211,7 @@ describe("Report/reportFilter", () => {
   });
 
   describe("grouped terms", () => {
-    const tag_blue_server = [
+    const tag_blue_server: Validation[] = [
       ["length", 2],
       ["[0].entries.length", 1],
       ["[0].entries[0].name", "Beta"],
@@ -218,7 +223,7 @@ describe("Report/reportFilter", () => {
       ["[1].entries[0].entries[0].name", "test_2"],
     ];
 
-    const tag_red_client = [
+    const tag_red_client: Validation[] = [
       ["length", 1],
       ["[0].entries.length", 1],
       ["[0].entries[0].name", "Gamma"],
@@ -227,7 +232,7 @@ describe("Report/reportFilter", () => {
       ["[0].entries[0].entries[1].name", "test_2"],
     ];
 
-    it.each([
+    it.each<[string, ...Validation[]]>([
       ["tag:server tag:color=blue", ...tag_blue_server],
       ["tag:(server color=blue)", ...tag_blue_server],
       ["tag:(client color=red)", ...tag_red_client],
@@ -235,7 +240,7 @@ describe("Report/reportFilter", () => {
     ])('should filter correctly with: "%s"', validate);
   });
 
-  const tag_blue_or_server = [
+  const tag_blue_or_server: Validation[] = [
     ["length", 2],
     ["[0].entries.length", 1],
     ["[0].entries[0].name", "Beta"],
@@ -245,7 +250,7 @@ describe("Report/reportFilter", () => {
     ["[1].entries[0].entries.length", 3],
   ];
 
-  const all = [
+  const all: Validation[] = [
     ["length", 2],
     ["[0].entries.length", 2],
     ["[0].entries[0].name", "Alpha"],
@@ -258,7 +263,7 @@ describe("Report/reportFilter", () => {
   ];
 
   describe("OR terms", () => {
-    it.each([
+    it.each<[string, ...Validation[]]>([
       ["tag:server OR tag:color=blue", ...tag_blue_or_server],
       ["{tag:server tag:color=blue}", ...tag_blue_or_server],
       ["tag:server OR tag:color=blue OR mt:primary", ...all],
@@ -267,7 +272,7 @@ describe("Report/reportFilter", () => {
   });
 
   describe("Free Text", () => {
-    it.each([
+    it.each<[string, ...Validation[]]>([
       ["server color=blue", ...tag_blue_or_server],
       ["server blue", ...tag_blue_or_server],
       ["primary server", ...all],
@@ -288,7 +293,7 @@ describe("Report/reportFilter (e2e via BatchReport)", () => {
   // triggers a fetch for its assertions file.
   const failingMt = MULTITEST_EXCEPTION_REPORT.entries[0]; // "Basic Assertions Test"
 
-  let mock;
+  let mock: MockAdapter;
 
   beforeEach(() => {
     mock = new MockAdapter(axios);

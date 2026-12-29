@@ -2,11 +2,17 @@
 import React from "react";
 import { StyleSheet, css } from "aphrodite";
 import axios from "axios";
-import PropTypes from "prop-types";
 import _ from "lodash";
 
-import { parseToJson, globalViewPanel, generateURLWithParameters } from "../Common/utils";
-import BaseReport from "./BaseReport";
+import {
+  parseToJson,
+  globalViewPanel,
+  generateURLWithParameters,
+} from "../Common/utils";
+import type { ViewType } from "../Common/defaults";
+import type { Assertion, Status, TestplanReport } from "../Common/types";
+import BaseReport, { initialReportState } from "./BaseReport";
+import type { ReportProps, ReportRouteProps, ReportState } from "./BaseReport";
 import Toolbar from "../Toolbar/Toolbar";
 import NavBreadcrumbs from "../Nav/NavBreadcrumbs";
 import Nav from "../Nav/Nav";
@@ -44,7 +50,7 @@ import {
  *   * render toolbar, nav & assertion components.
  */
 
-const BatchReport = (props) => {
+const BatchReport = (props: ReportRouteProps) => {
   const displayTimeInfo = useAtomValue(displayTimeInfoPreference);
   const UTCTimeInfo = useAtomValue(timeInfoUTCPreference);
   const mergeParts = useAtomValue(mergeMultitestPartsPreference);
@@ -57,29 +63,39 @@ const BatchReport = (props) => {
     />
   );
 };
-class BatchReportComponent extends BaseReport {
-  constructor(props) {
+
+type BatchReportProps = ReportProps & { mergeParts: boolean };
+
+interface BatchReportState extends ReportState {
+  filter: Status[] | null;
+  displayTags: boolean;
+  currentPanelView: ViewType;
+}
+
+class BatchReportComponent extends BaseReport<
+  BatchReportProps,
+  BatchReportState
+> {
+  constructor(props: BatchReportProps) {
     super(props);
     this.setReport = this.setReport.bind(this);
     this.getReport = this.getReport.bind(this);
     this.updateTagsDisplay = this.updateTagsDisplay.bind(this);
     this.updateFilter = this.updateFilter.bind(this);
     this.updatePanelView = this.updatePanelView.bind(this);
-    this.handleExtendedSearchNavigate = this.handleExtendedSearchNavigate.bind(
-      this
-    );
+    this.handleExtendedSearchNavigate =
+      this.handleExtendedSearchNavigate.bind(this);
 
     this.state = {
-      ...this.state,
+      ...initialReportState,
       navWidth: `${COLUMN_WIDTH}em`,
-      testcaseUid: null,
       filter: null,
       displayTags: false,
       currentPanelView: globalViewPanel(),
     };
   }
 
-  setReport(report) {
+  setReport(report: TestplanReport) {
     const processedReport = PropagateIndices(report);
     const filteredReport = filterReport(
       processedReport,
@@ -117,7 +133,7 @@ class BatchReportComponent extends BaseReport {
   getReport() {
     // Inspect the UID to determine the report to render. As a special case,
     // we will display a fake report for development purposes.
-    const uid = this.props.match.params.uid;
+    const uid = this.props.match.params.uid ?? "";
     axios
       .get("/api/v1/metadata/fix-spec/tags")
       .then((metadataRes) => {
@@ -148,7 +164,7 @@ class BatchReportComponent extends BaseReport {
           .then((response) => {
             const rawReport = response.data;
             if (rawReport.version === 2) {
-              const assertionsReq = axios.get(
+              const assertionsReq = axios.get<Record<string, Assertion[]>>(
                 `/api/v1/reports/${uid}/attachments/` +
                   `${rawReport.assertions_file}`,
                 { transformResponse: parseToJson }
@@ -158,31 +174,30 @@ class BatchReportComponent extends BaseReport {
                   `${rawReport.structure_file}`,
                 { transformResponse: parseToJson }
               );
-              axios
-                .all([assertionsReq, structureReq])
-                .then(
-                  axios.spread((assertionsRes, structureRes) => {
-                    if (!assertionsRes.data) {
-                      console.error(assertionsRes);
-                      alert(
-                        "Failed to parse assertion datails!\n" +
-                          "Please report this issue to the Testplan team."
-                      );
-                    }
-                    const mergedReport = MergeSplittedReport(
-                      rawReport,
-                      assertionsRes.data,
-                      structureRes.data
+              Promise.all([assertionsReq, structureReq])
+                .then(([assertionsRes, structureRes]) => {
+                  if (!assertionsRes.data) {
+                    console.error(assertionsRes);
+                    alert(
+                      "Failed to parse assertion datails!\n" +
+                        "Please report this issue to the Testplan team."
                     );
-                    this.setReport(this.updateReportUID(mergedReport, uid));
-                  })
-                )
+                  }
+                  const mergedReport = MergeSplittedReport(
+                    rawReport,
+                    assertionsRes.data,
+                    structureRes.data
+                  );
+                  this.setReport(this.updateReportUID(mergedReport, uid));
+                })
                 .catch(this.setError);
             } else if (rawReport.version >= 3) {
-                axios.get(
+              axios
+                .get(
                   `/api/v1/reports/${uid}/attachments/${rawReport.structure_file}`,
                   { transformResponse: parseToJson }
-                ).then(structureRes => {
+                )
+                .then((structureRes) => {
                   if (!structureRes.data) {
                     console.error(structureRes);
                     alert(
@@ -191,12 +206,13 @@ class BatchReportComponent extends BaseReport {
                     );
                   }
                   const mergedReport = MergeSplittedReport(
-                      rawReport,
-                      null,
-                      structureRes.data,
-                    );
+                    rawReport,
+                    null,
+                    structureRes.data
+                  );
                   this.setReport(this.updateReportUID(mergedReport, uid));
-                }).catch(this.setError);
+                })
+                .catch(this.setError);
             } else {
               this.setReport(this.updateReportUID(rawReport, uid));
             }
@@ -206,38 +222,38 @@ class BatchReportComponent extends BaseReport {
     }
   }
 
-  updateReportUID(report, uid) {
+  updateReportUID(report: TestplanReport, uid: string) {
     return { ...report, uid };
   }
 
   /**
    * Update the global filter state of the entry.
    *
-   * @param {Array} filter - array of status strings to include.
+   * @param filter - array of status strings to include.
    * @public
    */
-  updateFilter(filter) {
+  updateFilter(filter: Status[]) {
     this.setState({ filter: filter });
   }
 
   /**
    * Update tag display of each navigation entry.
    *
-   * @param {boolean} displayTags.
+   * @param displayTags.
    * @public
    */
-  updateTagsDisplay(displayTags) {
+  updateTagsDisplay(displayTags: boolean) {
     this.setState({ displayTags: displayTags });
   }
 
   /**
    * Update view type of the right panel.
    *
-   * @param {VIEW_TYPE} view_type.
+   * @param view_type.
    * @public
    */
-  updatePanelView(view_type) {
-    this.setState({currentPanelView: view_type});
+  updatePanelView(view_type: ViewType) {
+    this.setState({ currentPanelView: view_type });
     const newUrl = generateURLWithParameters(
       window.location,
       window.location.pathname,
@@ -248,10 +264,10 @@ class BatchReportComponent extends BaseReport {
 
   /**
    * Handle navigation from extended search.
-   * @param {Array} uids - Array of UIDs from report root to target entry
+   * @param uids - Array of UIDs from report root to target entry
    */
-  handleExtendedSearchNavigate(uids) {
-    if (!uids || uids.length === 0) return;
+  handleExtendedSearchNavigate(uids: string[]) {
+    if (uids.length === 0) return;
     const newPath = generateSelectionPath(this.props.match.path, uids);
     this.props.history.push(newPath);
   }
@@ -272,24 +288,27 @@ class BatchReportComponent extends BaseReport {
       displayReport
     );
 
-    if (selectedEntries.length) {
-      window.document.title = `${_.last(selectedEntries).name} | \
+    const selectedEntry = _.last(selectedEntries);
+    if (selectedEntry) {
+      window.document.title = `${selectedEntry.name} | \
                                ${selectedEntries
                                  .slice(0, -1)
                                  .map((entry) => entry.name)
                                  .join(" > ")}`;
     }
 
-    const centerPane = <CenterPane
-      key={`center-pane-${this.props.match.params.selection}`}
-      reportState={this.state}
-      reportFetchMessage={reportFetchMessage}
-      reportUid={this.props.match.params.uid}
-      selectedEntries={selectedEntries}
-      displayTime={this.props.displayTime}
-      UTCTime={this.props.UTCTime}
-      reportVersion={this.state.report?.version || 0}
-    />;
+    const centerPane = (
+      <CenterPane
+        key={`center-pane-${this.props.match.params.selection}`}
+        reportState={this.state}
+        reportFetchMessage={reportFetchMessage}
+        reportUid={this.props.match.params.uid}
+        selectedEntries={selectedEntries}
+        displayTime={this.props.displayTime}
+        UTCTime={this.props.UTCTime}
+        reportVersion={this.state.report?.version || 0}
+      />
+    );
 
     return (
       <div className={css(styles.batchReport)}>
@@ -334,10 +353,6 @@ class BatchReportComponent extends BaseReport {
     );
   }
 }
-
-BatchReport.propTypes = {
-  match: PropTypes.object,
-};
 
 const styles = StyleSheet.create({
   batchReport: {

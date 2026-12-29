@@ -6,6 +6,7 @@ import MockAdapter from "axios-mock-adapter";
 import _ from "lodash";
 
 import BatchReport from "../BatchReport";
+import type { TestGroupEntry, TestplanReport } from "../../Common/types";
 import { visibleText } from "../../Common/testUtils";
 import {
   TESTPLAN_REPORT,
@@ -16,12 +17,12 @@ import {
   MULTITEST_PARTS_REPORT,
 } from "../../Common/sampleReports";
 
-const renderBatchReport = (uid, selection = undefined) => {
+const renderBatchReport = (uid?: string, selection?: string) => {
   const initialPath = selection
     ? `/testplan/${uid}/${selection}`
     : `/testplan/${uid}`;
 
-  const locationRef = { current: null };
+  const locationRef = {} as { current: ReturnType<typeof useLocation> };
 
   const LocationCapture = () => {
     locationRef.current = useLocation();
@@ -41,10 +42,18 @@ const renderBatchReport = (uid, selection = undefined) => {
   return { ...result, location: locationRef };
 };
 
-let mock;
+let mock: MockAdapter;
 
-const mockReport = (uid, report) =>
+const mockReport = (uid: string, report: TestplanReport) =>
   mock.onGet(`/api/v1/reports/${uid}`).reply(200, report);
+
+const expandEntry = (name: string) => {
+  const icon = screen
+    .getByText(name)
+    .closest(".MuiTreeItem-root")
+    ?.querySelector(".MuiTreeItem-iconContainer");
+  fireEvent.click(icon as Element);
+};
 
 const requestedUrls = () => mock.history.get.map(({ url }) => url);
 
@@ -91,7 +100,7 @@ describe("BatchReport", () => {
     // stub the assertion call since we will navigate to the failed testcase
     mock
       .onGet(primaryMtAssertionsUrl)
-      .reply(200, { [primaryMt.entries[0].entries[0].uid]: [] });
+      .reply(200, { [String(primaryMt.entries[0].entries[0].uid)]: [] });
 
     mockReport(uid, SIMPLE_FAILED_REPORT);
     const { location, container } = renderBatchReport(uid);
@@ -115,7 +124,7 @@ describe("BatchReport", () => {
     // stub the assertion call since we will navigate to the failed testcase
     mock
       .onGet(primaryMtAssertionsUrl)
-      .reply(200, { [primaryMt.entries[0].entries[0].uid]: [] });
+      .reply(200, { [String(primaryMt.entries[0].entries[0].uid)]: [] });
 
     mockReport(uid, TESTPLAN_REPORT);
     const { location, container } = renderBatchReport(uid);
@@ -167,7 +176,7 @@ describe("BatchReport", () => {
     const primaryMtAssertionsUrl = `/api/v1/reports/${uid}/attachments/assertions_${primaryMt.uid}`;
     mock
       .onGet(primaryMtAssertionsUrl)
-      .reply(200, { [primaryMt.entries[0].entries[0].uid]: [] });
+      .reply(200, { [String(primaryMt.entries[0].entries[0].uid)]: [] });
 
     mockReport(uid, TESTPLAN_REPORT);
     const { location, container } = renderBatchReport(uid, selection);
@@ -187,7 +196,7 @@ describe("BatchReport", () => {
     const primaryMtAssertionsUrl = `/api/v1/reports/${uid}/attachments/assertions_${primaryMt.uid}`;
     mock
       .onGet(primaryMtAssertionsUrl)
-      .reply(200, { [primaryMt.entries[0].entries[0].uid]: [] });
+      .reply(200, { [String(primaryMt.entries[0].entries[0].uid)]: [] });
 
     localStorage.setItem("displayTimeInfo", JSON.stringify(true));
     localStorage.setItem("UTCTimeInfo", JSON.stringify(true));
@@ -210,7 +219,7 @@ describe("BatchReport", () => {
     const primaryMtAssertionsUrl = `/api/v1/reports/${uid}/attachments/assertions_${primaryMt.uid}`;
     mock
       .onGet(primaryMtAssertionsUrl)
-      .reply(200, { [primaryMt.entries[0].entries[0].uid]: [] });
+      .reply(200, { [String(primaryMt.entries[0].entries[0].uid)]: [] });
 
     localStorage.setItem("displayTimeInfo", JSON.stringify(true));
 
@@ -266,18 +275,8 @@ describe("BatchReport", () => {
         ).toBeInTheDocument();
       });
 
-      const mt_part0_text = screen.getByText("SplitMultiTest - part(0/2)");
-      const mt_part0_treeItem = mt_part0_text.closest(".MuiTreeItem-root");
-      const mt_part0_expandIcon = mt_part0_treeItem.querySelector(
-        ".MuiTreeItem-iconContainer"
-      );
-      fireEvent.click(mt_part0_expandIcon);
-      const suite1_text = screen.getByText("Suite1");
-      const suite1_treeItem = suite1_text.closest(".MuiTreeItem-root");
-      const suite1_expandIcon = suite1_treeItem.querySelector(
-        ".MuiTreeItem-iconContainer"
-      );
-      fireEvent.click(suite1_expandIcon);
+      expandEntry("SplitMultiTest - part(0/2)");
+      expandEntry("Suite1");
 
       // Should only see case 2
       expect(screen.queryByText("case1")).not.toBeInTheDocument();
@@ -299,19 +298,8 @@ describe("BatchReport", () => {
       });
 
       // Expand the merged multitest to see suites
-      const merged_mt_text = screen.getByText("SplitMultiTest [Merged]");
-      const merged_mt_treeItem = merged_mt_text.closest(".MuiTreeItem-root");
-      const merged_mt_expandIcon = merged_mt_treeItem.querySelector(
-        ".MuiTreeItem-iconContainer"
-      );
-      fireEvent.click(merged_mt_expandIcon);
-      const merged_suite1_text = screen.getByText("Suite1");
-      const merged_suite1_treeItem =
-        merged_suite1_text.closest(".MuiTreeItem-root");
-      const merged_suite1_expandIcon = merged_suite1_treeItem.querySelector(
-        ".MuiTreeItem-iconContainer"
-      );
-      fireEvent.click(merged_suite1_expandIcon);
+      expandEntry("SplitMultiTest [Merged]");
+      expandEntry("Suite1");
 
       // Can see case 1 - 3 in order in the snapshot
       expect(screen.getByText("case1")).toBeInTheDocument();
@@ -361,10 +349,10 @@ describe("BatchReport", () => {
       const part0AssertionsUrl = `/api/v1/reports/${uid}/attachments/assertions_${part0.uid}`;
       mock
         .onGet(part1AssertionsUrl)
-        .reply(200, { [part1.entries[0].entries[0].uid]: [] });
+        .reply(200, { [String(part1.entries[0].entries[0].uid)]: [] });
       mock
         .onGet(part0AssertionsUrl)
-        .reply(200, { [part0.entries[1].entries[0].uid]: [] });
+        .reply(200, { [String(part0.entries[1].entries[0].uid)]: [] });
 
       mockReport(uid, MULTITEST_PARTS_REPORT);
       const { location } = renderBatchReport(uid);
@@ -380,18 +368,8 @@ describe("BatchReport", () => {
         expect(screen.getByText("SplitMultiTest [Merged]")).toBeInTheDocument();
       });
 
-      const merged_mt_text = screen.getByText("SplitMultiTest [Merged]");
-      const merged_mt_treeItem = merged_mt_text.closest(".MuiTreeItem-root");
-      const merged_mt_expandIcon = merged_mt_treeItem.querySelector(
-        ".MuiTreeItem-iconContainer"
-      );
-      fireEvent.click(merged_mt_expandIcon);
-      const suite1_text = screen.getByText("Suite1");
-      const suite1_treeItem = suite1_text.closest(".MuiTreeItem-root");
-      const suite1_expandIcon = suite1_treeItem.querySelector(
-        ".MuiTreeItem-iconContainer"
-      );
-      fireEvent.click(suite1_expandIcon);
+      expandEntry("SplitMultiTest [Merged]");
+      expandEntry("Suite1");
       const case1_text = screen.getByText("case1");
       fireEvent.click(case1_text);
 
@@ -430,9 +408,11 @@ describe("BatchReport", () => {
     });
 
     it("merges status and counter correctly when a testcase fails", async () => {
-      const reportWithFailure = _.cloneDeep(MULTITEST_PARTS_REPORT);
+      const reportWithFailure: TestplanReport = _.cloneDeep(
+        MULTITEST_PARTS_REPORT
+      );
       const part1 = reportWithFailure.entries[1];
-      const part1Suite1 = part1.entries[0];
+      const part1Suite1 = part1.entries[0] as TestGroupEntry;
       const part1Case1 = part1Suite1.entries[0];
       part1Case1.status = "failed";
       part1Case1.counter = { passed: 0, failed: 1, error: 0, total: 1 };
@@ -448,7 +428,7 @@ describe("BatchReport", () => {
       // stub the assertion call since we will navigate to the failed testcase
       mock
         .onGet(part1AssertionsUrl)
-        .reply(200, { [part1.entries[0].entries[0].uid]: [] });
+        .reply(200, { [String(part1Case1.uid)]: [] });
 
       mockReport(uid, reportWithFailure);
       renderBatchReport(uid);
@@ -466,11 +446,11 @@ describe("BatchReport", () => {
       // Check the counter display shows correct merged values (3 passed / 1 failed)
       // Navigate from the merged multitest element to its parent label, then find the counter
       const mergedMtLabel = mergedMtText.closest(".MuiTreeItem-label");
-      const counterSpan = mergedMtLabel.querySelector(
+      const counterSpan = mergedMtLabel?.querySelector(
         '[title="passed/unstable/failed testcases"]'
       );
-      const passedCount = counterSpan.querySelector('[class*="passed"]');
-      const failedCount = counterSpan.querySelector('[class*="failed"]');
+      const passedCount = counterSpan?.querySelector('[class*="passed"]');
+      const failedCount = counterSpan?.querySelector('[class*="failed"]');
 
       expect(passedCount).toHaveTextContent("3");
       expect(failedCount).toHaveTextContent("1");

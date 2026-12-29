@@ -1,5 +1,5 @@
 /* Tests the InteractiveReport component. */
-import React, { createRef } from "react";
+import React, { createRef, type RefObject } from "react";
 import {
   act,
   fireEvent,
@@ -16,18 +16,27 @@ import { getDefaultStore } from "jotai";
 
 import { InteractiveReportComponent } from "../InteractiveReport";
 import { pendingEnvRequestAtom } from "../../Common/context";
+import type {
+  ReportItem,
+  TestGroupEntry,
+  TestplanReport,
+} from "../../Common/types";
+import type { SearchTerm } from "../../Parser/SearchFieldParser";
+import { isReportLeaf } from "../reportUtils";
 import { visibleText } from "../../Common/testUtils";
 import { useTreeViewPreference } from "../../UserSettings/UserSettings";
 
-const complete = (report) => {
+const complete = (report: unknown) => {
   let hash = 0;
-  const visit = (entry) => {
+  const visit = (entry: ReportItem) => {
     entry.hash = ++hash;
     entry.counter = { passed: 0, failed: 0, error: 0, total: 0 };
-    entry.entries.forEach(visit);
+    if (!isReportLeaf(entry)) {
+      entry.entries.forEach(visit);
+    }
   };
-  visit(report);
-  return report;
+  visit(report as TestplanReport);
+  return report as TestplanReport;
 };
 
 const initialReport = () =>
@@ -311,23 +320,35 @@ const CASES = `${SUITES}/SuiteUID/testcases`;
 const PARAMS = `${CASES}/ParametrizationUID/parametrizations`;
 const TO_SUITE = ["MultiTestUID", "SuiteUID"];
 
-const shallow = ({ entries, ...entry }, changes = {}) => ({
+const shallow = (
+  { entries, ...entry }: TestplanReport | TestGroupEntry,
+  changes: Partial<TestGroupEntry> = {}
+) => ({
   ...entry,
   entry_uids: entries.map(({ uid }) => uid),
   ...changes,
 });
 
+interface Named {
+  name: string;
+  category: string;
+  entries?: Named[];
+}
+
 describe("InteractiveReport", () => {
-  let mock;
-  let instance;
-  let location;
+  let mock: MockAdapter;
+  let instance: RefObject<InteractiveReportComponent>;
+  let location: ReturnType<typeof useLocation>;
 
   const LocationCapture = () => {
     location = useLocation();
     return null;
   };
 
-  const renderReport = ({ selection = [], firstGet = true } = {}) => {
+  const renderReport = ({
+    selection = [],
+    firstGet = true,
+  }: { selection?: string[]; firstGet?: boolean } = {}) => {
     instance = createRef();
     const path = ["TestplanUID", ...selection].map((uid) => base64url(uid));
     return render(
@@ -339,6 +360,8 @@ describe("InteractiveReport", () => {
             <InteractiveReportComponent
               {...routeProps}
               ref={instance}
+              displayTime={false}
+              UTCTime={false}
               poll_intervall={1000000}
               firstGet={firstGet}
             />
@@ -348,21 +371,29 @@ describe("InteractiveReport", () => {
     );
   };
 
-  const renderLoaded = async (report, { selection, shows }) => {
+  const renderLoaded = async (
+    report: TestplanReport,
+    { selection, shows }: { selection?: string[]; shows: string }
+  ) => {
     mock.onGet(API).replyOnce(200, report);
     const rendered = renderReport({ selection });
     await screen.findByText(shows);
     return rendered;
   };
 
-  const navEntry = (name) =>
-    within(screen.getByText(name, { selector: "a *" }).closest("a"));
-  const urls = (method) => mock.history[method].map(({ url }) => url);
+  const navEntry = (name: string) =>
+    within(
+      screen
+        .getByText(name, { selector: "a *" })
+        .closest("a") as HTMLAnchorElement
+    );
+  const urls = (method: "get" | "post" | "put") =>
+    mock.history[method].map(({ url }) => url);
   const lastPut = async () => {
     await waitFor(() => expect(mock.history.put).toHaveLength(1));
     return JSON.parse(mock.history.put[0].data);
   };
-  const categories = (entries) =>
+  const categories = (entries: Named[]): string[] =>
     entries.flatMap((entry) => [
       entry.category,
       ...categories(entry.entries || []),
@@ -382,7 +413,7 @@ describe("InteractiveReport", () => {
   it("navigates to encoded extended search results", async () => {
     await renderLoaded(initialReport(), { shows: "MultiTestName" });
     act(() =>
-      instance.current.handleExtendedSearchNavigate([
+      instance.current?.handleExtendedSearchNavigate([
         "TestplanUID",
         "MultiTestUID",
         "SuiteUID",
@@ -406,8 +437,8 @@ describe("InteractiveReport", () => {
   it("loads the report level by level", async () => {
     const report = initialReport();
     const [multitest] = report.entries;
-    const [suite] = multitest.entries;
-    const parametrization = suite.entries[2];
+    const suite = multitest.entries[0] as TestGroupEntry;
+    const parametrization = suite.entries[2] as TestGroupEntry;
     mock.onGet(API).reply(200, shallow(report));
     mock.onGet(TESTS).reply(200, [shallow(multitest)]);
     mock.onGet(SUITES).reply(200, [shallow(suite)]);
@@ -425,7 +456,7 @@ describe("InteractiveReport", () => {
   });
 
   it.each([
-    ["a multitest", [], "MultiTestName", `${TESTS}/MultiTestUID`],
+    ["a multitest", [] as string[], "MultiTestName", `${TESTS}/MultiTestUID`],
     ["a suite", ["MultiTestUID"], "SuiteName", `${SUITES}/SuiteUID`],
     ["a testcase", TO_SUITE, "testcaseName", `${CASES}/testcaseUID`],
     [
@@ -448,7 +479,9 @@ describe("InteractiveReport", () => {
     const report = initialReport();
     await renderLoaded(report, { shows: "MultiTestName" });
     mock.onGet(API).reply(200, shallow(report));
-    await act(async () => instance.current.getReport());
+    await act(async () => {
+      await instance.current?.getReport();
+    });
     await waitFor(() => expect(mock.history.get).toHaveLength(2));
     await act(async () => {});
     expect(urls("get")).toEqual([API, API]);
@@ -458,18 +491,20 @@ describe("InteractiveReport", () => {
   it("shows testcase updates", async () => {
     const report = initialReport();
     const [multitest] = report.entries;
-    const [suite] = multitest.entries;
+    const suite = multitest.entries[0] as TestGroupEntry;
     await renderLoaded(report, {
       selection: TO_SUITE,
       shows: "testcaseName",
     });
-    const running = { runtime_status: "running", hash: 54321 };
+    const running = { runtime_status: "running" as const, hash: 54321 };
     mock.onGet(API).reply(200, shallow(report, running));
     mock.onGet(TESTS).reply(200, [shallow(multitest, running)]);
     mock.onGet(SUITES).reply(200, [shallow(suite, running)]);
     mock.onGet(CASES).reply(200, [{ ...suite.entries[1], ...running }]);
 
-    await act(async () => instance.current.getReport());
+    await act(async () => {
+      await instance.current?.getReport();
+    });
 
     await waitFor(() =>
       expect(
@@ -514,11 +549,13 @@ describe("InteractiveReport", () => {
     await renderLoaded(initialReport(), { shows: "MultiTestName" });
     mock.onGet(API).reply(401);
     vi.useFakeTimers();
-    await act(async () => instance.current.getReport());
+    await act(async () => {
+      await instance.current?.getReport();
+    });
     vi.runOnlyPendingTimers();
     vi.useRealTimers();
 
-    expect(instance.current.state.error.message).toBe(
+    expect(instance.current?.state.error?.message).toBe(
       "Reload the page and enter the new session token."
     );
     expect(urls("get")).toEqual([API, API]);
@@ -528,7 +565,7 @@ describe("InteractiveReport", () => {
     const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
     await renderLoaded(initialReport(), { shows: "MultiTestName" });
     mock.onPost("/api/v1/interactive/reload").reply(200, {});
-    await act(async () => instance.current.reloadCode());
+    await act(async () => instance.current?.reloadCode());
 
     expect(urls("post")).toEqual(["/api/v1/interactive/reload"]);
     expect(alert).not.toHaveBeenCalled();
@@ -540,7 +577,7 @@ describe("InteractiveReport", () => {
     const close = vi.spyOn(window, "close").mockImplementation(() => {});
     await renderLoaded(initialReport(), { shows: "MultiTestName" });
     mock.onPost("/api/v1/interactive/abort").reply(200, {});
-    await act(async () => instance.current.abortTestplan());
+    await act(async () => instance.current?.abortTestplan());
 
     expect(confirm).toHaveBeenCalled();
     expect(urls("post")).toEqual(["/api/v1/interactive/abort"]);
@@ -548,7 +585,7 @@ describe("InteractiveReport", () => {
   });
 
   describe("with a filter", () => {
-    const filters = [{ type: "regexp", search: "MultiTest" }];
+    const filters: SearchTerm[] = [{ type: "regexp", search: "MultiTest" }];
 
     it.each(["", "MultiTest"])(
       "runs only real tests when the text is '%s'",
@@ -556,13 +593,15 @@ describe("InteractiveReport", () => {
         await renderLoaded(initialReportWithEnvSuites(), {
           shows: "MultiTestName",
         });
-        act(() => instance.current.handleNavFilter({ text, filters }));
-        act(() => instance.current.runAll());
+        act(() => instance.current?.handleNavFilter({ text, filters }));
+        act(() => instance.current?.runAll());
 
         const data = await lastPut();
         expect(urls("put")).toEqual([API]);
         expect(data.runtime_status).toBe("running");
-        expect(data.entries.map(({ name }) => name)).toEqual(["MultiTestName"]);
+        expect(data.entries.map(({ name }: Named) => name)).toEqual([
+          "MultiTestName",
+        ]);
         expect(categories(data.entries)).toEqual([
           "multitest",
           "testsuite",
@@ -576,7 +615,7 @@ describe("InteractiveReport", () => {
         shows: "MultiTestName",
       });
       act(() =>
-        instance.current.handleNavFilter({ text: "MultiTest", filters })
+        instance.current?.handleNavFilter({ text: "MultiTest", filters })
       );
       fireEvent.click(navEntry("MultiTestName").getByTitle("Run tests"));
 

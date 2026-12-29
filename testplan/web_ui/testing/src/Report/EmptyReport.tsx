@@ -7,17 +7,10 @@ import { StyleSheet, css } from "aphrodite";
 
 import Message from "../Common/Message";
 import Toolbar from "../Toolbar/Toolbar";
-import { COLUMN_WIDTH } from "../Common/defaults";
+import { COLUMN_WIDTH, EXPAND_STATUS } from "../Common/defaults";
 
-const EmptyReport = (props) => {
-  let message;
-  if (props.message) {
-    message = props.message;
-  } else {
-    message = "404: Page Not Found";
-  }
-
-  const centerPane = <Message message={message} />;
+const EmptyReport = ({ message }: { message?: string }) => {
+  const centerPane = <Message message={message || "404: Page Not Found"} />;
 
   const noop = () => undefined;
 
@@ -25,13 +18,11 @@ const EmptyReport = (props) => {
     <div className={css(styles.emptyReport)}>
       <Toolbar
         filterBoxWidth={`${COLUMN_WIDTH}em`}
-        status={undefined}
+        expandStatus={EXPAND_STATUS.DEFAULT}
+        updateExpandStatusFunc={noop}
         handleNavFilter={noop}
         updateFilterFunc={noop}
-        updateEmptyDisplayFunc={noop}
         updateTagsDisplayFunc={noop}
-        updateTimeDisplayFunc={noop}
-        extraButtons={[]}
       />
       <div
         style={{
