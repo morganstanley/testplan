@@ -1,12 +1,7 @@
 import React from "react";
-import { shallow } from "enzyme";
-import { StyleSheetTestUtils } from "aphrodite";
+import { render, screen } from "@testing-library/react";
 
 import FixCellRenderer from "../FixCellRenderer";
-
-function defaultProps() {
-  return {};
-}
 
 function valueProps() {
   return {
@@ -39,19 +34,10 @@ function valueProps() {
   };
 }
 
-describe("DictLogAssertion", () => {
-  let props;
-  let shallowComponent;
-
-  beforeEach(() => {
-    // Stop Aphrodite from injecting styles, this crashes the tests.
-    StyleSheetTestUtils.suppressStyleInjection();
-    shallowComponent = undefined;
-  });
-
-  it("shallow renders the dict value", () => {
-    props = valueProps();
-    shallowComponent = shallow(<FixCellRenderer {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+describe("FixCellRenderer", () => {
+  it("renders the FIX value and its type", () => {
+    const { container } = render(<FixCellRenderer {...valueProps()} />);
+    expect(screen.getByText("B", { selector: "span" })).toBeInTheDocument();
+    expect(container.querySelector("sub")).toHaveTextContent("B");
   });
 });

@@ -1,12 +1,7 @@
 import React from "react";
-import { shallow, mount } from "enzyme";
-import { StyleSheetTestUtils } from "aphrodite";
+import { render, screen } from "@testing-library/react";
 
 import DictCellRenderer from "../DictCellRenderer";
-
-function defaultProps() {
-  return {};
-}
 
 function valueProps() {
   return {
@@ -65,32 +60,17 @@ function keyProps() {
   };
 }
 
-describe("DictLogAssertion", () => {
-  let props;
-  let shallowComponent;
-
-  beforeEach(() => {
-    // Stop Aphrodite from injecting styles, this crashes the tests.
-    StyleSheetTestUtils.suppressStyleInjection();
-    props = defaultProps();
-    shallowComponent = undefined;
+describe("DictCellRenderer", () => {
+  it("renders the dict value and its type", () => {
+    const { container } = render(<DictCellRenderer {...valueProps()} />);
+    expect(screen.getByText("BB")).toBeInTheDocument();
+    expect(container.querySelector("sub")).toHaveTextContent("aa");
   });
 
-  it("shallow renders the dict value", () => {
-    props = valueProps();
-    shallowComponent = shallow(<DictCellRenderer {...props} />);
-    expect(shallowComponent.find("span").text().trim()).toBe("BB");
-    expect(shallowComponent.find("sub").text().trim()).toBe("aa");
-  });
-
-  it("shallow renders the dict key", () => {
-    props = keyProps();
-    shallowComponent = mount(<DictCellRenderer {...props} />);
-    // test css style
-    expect(shallowComponent.find("div").prop("style")).toHaveProperty(
-      "marginLeft",
+  it("indents the dict key", () => {
+    render(<DictCellRenderer {...keyProps()} />);
+    expect(screen.getByText("601").closest("div").style.marginLeft).toBe(
       "1.5rem"
     );
-    expect(shallowComponent.find("span").text().trim()).toBe("601");
   });
 });

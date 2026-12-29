@@ -1,6 +1,7 @@
 import React from "react";
-import { shallow } from "enzyme";
-import { StyleSheetTestUtils } from "aphrodite";
+import { render, screen } from "@testing-library/react";
+import axios from "axios";
+import MockAdapter from "axios-mock-adapter";
 
 import PlotlyAssertion from "../PlotlyAssertion";
 
@@ -27,18 +28,16 @@ function defaultProps() {
 }
 
 describe("PlotlyAssertion", () => {
-  let props;
-  let shallowComponent;
+  it("shows a spinner while the plot data loads", () => {
+    const mock = new MockAdapter(axios);
+    mock.onAny().reply(() => new Promise(() => {}));
+    const props = defaultProps();
+    render(<PlotlyAssertion {...props} reportUid="123" />);
 
-  beforeEach(() => {
-    // Stop Aphrodite from injecting styles, this crashes the tests.
-    StyleSheetTestUtils.suppressStyleInjection();
-    props = defaultProps();
-    shallowComponent = undefined;
-  });
-
-  it("shallow renders the correct HTML structure", () => {
-    shallowComponent = shallow(<PlotlyAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    expect(mock.history.get.map(({ url }) => url)).toEqual([
+      `/api/v1/reports/123/attachments/${props.assertion.dst_path}`,
+    ]);
+    mock.restore();
   });
 });

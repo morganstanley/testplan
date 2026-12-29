@@ -1,8 +1,6 @@
 /* Test the AttachmentAssertions components. */
 import React from "react";
-import { shallow } from "enzyme";
-import { StyleSheetTestUtils } from "aphrodite";
-import Typography from "@material-ui/core/Typography";
+import { render, screen } from "@testing-library/react";
 
 import { AttachedDirAssertion } from "../AttachedDirAssertion";
 
@@ -18,11 +16,6 @@ const defaultAssertionProps = {
 const defaultReportUid = "123";
 
 describe("AttachedDirAssertion", () => {
-  beforeEach(() => {
-    // Stop Aphrodite from injecting styles, this crashes the tests.
-    StyleSheetTestUtils.suppressStyleInjection();
-  });
-
   it("renders an attached directory", () => {
     const assertionProps = {
       ...defaultAssertionProps,
@@ -35,43 +28,23 @@ describe("AttachedDirAssertion", () => {
       recursive: true,
       file_list: ["index.html", "__init__.py", "subdir/module.py"],
     };
-    const shallowComponent = shallow(
+    render(
       <AttachedDirAssertion
         assertion={assertionProps}
         reportUid={defaultReportUid}
       />
     );
 
-    expect(
-      shallowComponent
-        .find(Typography)
-        .first()
-        .children()
-        .find("span")
-        .first()
-        .text()
-    ).toBe(
-      "/tmp/testplan/basic-test/mtest/scratch/4ac48da114046bd1246631bc1feb04c4"
-    );
-    expect(
-      shallowComponent
-        .find(Typography)
-        .first()
-        .children()
-        .find("span")
-        .last()
-        .text()
-    ).toBe("3 files");
-    expect(shallowComponent.find("a").first().props().href).toBe(
-      "/api/v1/reports/123/attachments/4ac48da114046bd1246631bc1feb04c4/index.html"
-    );
-    expect(shallowComponent.find("a").first().props().target).toBe("_blank");
-    expect(shallowComponent.find("a").last().props().href).toBe(
-      "/api/v1/reports/123/attachments/4ac48da114046bd1246631bc1feb04c4/subdir/module.py"
-    );
-    expect(shallowComponent.find("a").last().props().download).toBe(
-      "module.py"
-    );
-    expect(shallowComponent).toMatchSnapshot();
+    expect(screen.getByText(assertionProps.source_path)).toBeInTheDocument();
+    expect(screen.getByText("3 files")).toBeInTheDocument();
+
+    const url =
+      "/api/v1/reports/123/attachments/4ac48da114046bd1246631bc1feb04c4";
+    const html = screen.getByText("index.html");
+    expect(html).toHaveAttribute("href", `${url}/index.html`);
+    expect(html).toHaveAttribute("target", "_blank");
+    const module = screen.getByText("subdir/module.py");
+    expect(module).toHaveAttribute("href", `${url}/subdir/module.py`);
+    expect(module).toHaveAttribute("download", "module.py");
   });
 });

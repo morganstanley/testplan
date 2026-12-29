@@ -1,6 +1,5 @@
 import React from "react";
-import { shallow } from "enzyme";
-import { StyleSheetTestUtils } from "aphrodite";
+import { render } from "@testing-library/react";
 
 import CodeLogAssertion from "../CodeLogAssertion";
 
@@ -22,17 +21,15 @@ function defaultProps() {
 
 describe("CodeLogAssertion", () => {
   let props;
-  let shallowComponent;
+  let rendered;
 
   beforeEach(() => {
-    // Stop Aphrodite from injecting styles, this crashes the tests.
-    StyleSheetTestUtils.suppressStyleInjection();
     props = defaultProps();
-    shallowComponent = undefined;
+    rendered = undefined;
   });
 
-  it("shallow renders the correct HTML structure", () => {
-    shallowComponent = shallow(<CodeLogAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+  it("renders the correct HTML structure", () => {
+    rendered = render(<CodeLogAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 });

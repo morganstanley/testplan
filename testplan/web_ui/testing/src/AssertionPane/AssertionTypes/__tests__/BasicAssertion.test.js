@@ -1,6 +1,5 @@
 import React from "react";
-import { shallow } from "enzyme";
-import { StyleSheetTestUtils } from "aphrodite";
+import { render } from "@testing-library/react";
 
 import BasicAssertion from "../BasicAssertion";
 
@@ -431,144 +430,142 @@ function propsFixCheck() {
 
 describe("BasicAssertion", () => {
   let props;
-  let shallowComponent;
+  let rendered;
 
   beforeEach(() => {
-    // Stop Aphrodite from injecting styles, this crashes the tests.
-    StyleSheetTestUtils.suppressStyleInjection();
     props = {};
-    shallowComponent = undefined;
+    rendered = undefined;
   });
 
-  it("shallow renders the Equal assertion", () => {
+  it("renders the Equal assertion", () => {
     props = propsEqual();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it("shallow renders the highlight Equal assertion", () => {
+  it("renders the highlight Equal assertion", () => {
     props = propsHighlightEqual();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it("shallow renders the NotEqual assertion", () => {
+  it("renders the NotEqual assertion", () => {
     props = propsNotEqual();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it("shallow renders the Greater assertion", () => {
+  it("renders the Greater assertion", () => {
     props = propsGreater();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it("shallow renders the GreaterEqual assertion", () => {
+  it("renders the GreaterEqual assertion", () => {
     props = propsGreaterEqual();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it("shallow renders the Less assertion", () => {
+  it("renders the Less assertion", () => {
     props = propsLess();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it("shallow renders the LessEqual assertion", () => {
+  it("renders the LessEqual assertion", () => {
     props = propsLessEqual();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it("shallow renders the IsClose assertion", () => {
+  it("renders the IsClose assertion", () => {
     props = propsIsClose();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it("shallow renders the Log assertion", () => {
+  it("renders the Log assertion", () => {
     props = propsLog();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it("shallow renders the IsTrue assertion", () => {
+  it("renders the IsTrue assertion", () => {
     props = propsIsTrue();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it("shallow renders the IsFalse assertion", () => {
+  it("renders the IsFalse assertion", () => {
     props = propsIsFalse();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it("shallow renders the Fail assertion", () => {
+  it("renders the Fail assertion", () => {
     props = propsFail();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it("shallow renders the Contain assertion", () => {
+  it("renders the Contain assertion", () => {
     props = propsContain();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it("shallow renders the NotContain assertion", () => {
+  it("renders the NotContain assertion", () => {
     props = propsNotContain();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it("shallow renders the EqualSlices assertion", () => {
+  it("renders the EqualSlices assertion", () => {
     props = propsEqualSlices();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it("shallow renders the EqualExcludeSlices assertion", () => {
+  it("renders the EqualExcludeSlices assertion", () => {
     props = propsEqualExcludeSlices();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it("shallow renders the LineDiff assertion", () => {
+  it("renders the LineDiff assertion", () => {
     props = propsLineDiff();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it("shallow renders the ExceptionRaised assertion", () => {
+  it("renders the ExceptionRaised assertion", () => {
     props = propsExceptionRaised();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it("shallow renders the ExceptionNotRaised assertion", () => {
+  it("renders the ExceptionNotRaised assertion", () => {
     props = propsExceptionNotRaised();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it("shallow renders the DictCheck assertion", () => {
+  it("renders the DictCheck assertion", () => {
     props = propsDictCheck();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it("shallow renders the DictCheck assertion which has no absent key", () => {
+  it("renders the DictCheck assertion which has no absent key", () => {
     props = propsDictCheckWithoutCheckingAbsent();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it("shallow renders the FixCheck assertion", () => {
+  it("renders the FixCheck assertion", () => {
     props = propsFixCheck();
-    shallowComponent = shallow(<BasicAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    rendered = render(<BasicAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 });

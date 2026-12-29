@@ -1,15 +1,9 @@
 import React from "react";
-import { shallow } from "enzyme";
-import { StyleSheetTestUtils } from "aphrodite";
+import { render } from "@testing-library/react";
 import XMLCheckAssertion from "../XMLCheckAssertion";
 
 describe("XMLChekAssertion", () => {
-  beforeEach(() => {
-    // Stop Aphrodite from injecting styles, this crashes the tests.
-    StyleSheetTestUtils.suppressStyleInjection();
-  });
-
-  it("shallow renders", () => {
+  it("renders", () => {
     const props = {
       assertion: {
         category: "DEFAULT",
@@ -28,7 +22,7 @@ describe("XMLChekAssertion", () => {
         utc_time: "2019-02-12T17:41:43.321534+00:00",
       },
     };
-    const shallowComponent = shallow(<XMLCheckAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    const rendered = render(<XMLCheckAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 });

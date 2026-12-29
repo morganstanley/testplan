@@ -1,5 +1,7 @@
 import "react-app-polyfill/stable";
 import "jest-canvas-mock";
+import "@testing-library/jest-dom";
+import { StyleSheetTestUtils } from "aphrodite";
 import { configure } from "enzyme";
 import Adapter from "@wojtekmaj/enzyme-adapter-react-17";
 import enableHooks from "jest-react-hooks-shallow";
@@ -14,3 +16,6 @@ enableHooks(jest, { dontMockByDefault: true });
 if (typeof window !== "undefined") {
   window.URL.createObjectURL = function () {};
 }
+
+beforeEach(() => StyleSheetTestUtils.suppressStyleInjection());
+afterEach(() => StyleSheetTestUtils.clearBufferAndResumeStyleInjection());

@@ -1,41 +1,51 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`AssertionPane shallow renders the correct HTML structure 1`] = `
-<div
-  style={
-    Object {
-      "flex": "1",
-      "overflowY": "auto",
-      "paddingLeft": "20px",
-    }
-  }
->
+exports[`AssertionPane renders the correct HTML structure 1`] = `
+<DocumentFragment>
   <div
-    className="infiniteScrollDiv_1mdwr04"
+    style="padding-left: 20px; flex: 1; overflow-y: auto;"
   >
-    <DescriptionPane />
-    <AssertionGroup
-      assertionGroupUid="22758cc5-8a89-472b-bf67-b64dbc2c0b40"
-      displayPath={false}
-      entries={
-        Array [
-          Object {
-            "category": "DEFAULT",
-            "description": null,
-            "first": "foo",
-            "label": "==",
-            "line_no": 25,
-            "machine_time": "2019-02-12T17:41:42.795536+00:00",
-            "meta_type": "assertion",
-            "passed": true,
-            "second": "foo",
-            "type": "Equal",
-            "utc_time": "2019-02-12T17:41:42.795530+00:00",
-          },
-        ]
-      }
-    />
-    <LogGroup />
+    <div
+      class="infiniteScrollDiv_1mdwr04"
+    >
+      <div
+        class="description"
+      />
+      <div
+        class="card_10lpuz2 card"
+      >
+        <div
+          class="cardHeader_1s246z6-o_O-cardHeaderColorPassed_1nxwz58 card-header"
+        >
+          <div
+            style="display: flex;"
+          >
+            <span
+              class="button_13xlah4"
+              style="order: 4; flex-grow: 4; padding: .125rem 0.75rem; display: flex; align-items: center;"
+            >
+              <span
+                style="font-weight: bold;"
+              />
+              <span>
+                (Equal)
+              </span>
+            </span>
+            <span
+              class="cardHeaderAlignRight_107ja4p"
+            />
+          </div>
+        </div>
+        <div
+          class="collapseDiv_1cips5t collapse"
+          style="padding-right: 1.25rem;"
+        >
+          <div
+            class="assertionCardBody_1t2a0td card-body"
+          />
+        </div>
+      </div>
+    </div>
   </div>
-</div>
+</DocumentFragment>
 `;

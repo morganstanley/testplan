@@ -1,57 +1,40 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`Assertion shallow renders the correct HTML structure 1`] = `
-<Card
-  className="card_10lpuz2"
->
-  <AssertionHeader
-    assertion={
-      Object {
-        "category": "DEFAULT",
-        "description": null,
-        "first": "foo",
-        "label": "==",
-        "line_no": 25,
-        "machine_time": "2019-02-12T17:41:42.795536+00:00",
-        "meta_type": "assertion",
-        "passed": true,
-        "second": "foo",
-        "type": "Equal",
-        "utc_time": "2019-02-12T17:41:42.795530+00:00",
-      }
-    }
-    index={0}
-    showStatusIcons={false}
-  />
-  <Collapse
-    appear={false}
-    className="collapseDiv_1cips5t"
-    enter={true}
-    exit={true}
-    horizontal={false}
-    in={false}
-    isOpen={false}
-    mountOnEnter={false}
-    onEnter={[Function]}
-    onEntered={[Function]}
-    onEntering={[Function]}
-    onExit={[Function]}
-    onExited={[Function]}
-    onExiting={[Function]}
-    style={
-      Object {
-        "paddingRight": "1.25rem",
-      }
-    }
-    tag="div"
-    timeout={350}
-    unmountOnExit={false}
+exports[`Assertion renders the correct HTML structure 1`] = `
+<DocumentFragment>
+  <div
+    class="card_10lpuz2 card"
   >
-    <ErrorBoundary>
-      <CardBody
-        className="assertionCardBody_1t2a0td"
+    <div
+      class="cardHeader_1s246z6-o_O-cardHeaderColorPassed_1nxwz58 card-header"
+    >
+      <div
+        style="display: flex;"
+      >
+        <span
+          class="button_13xlah4"
+          style="order: 4; flex-grow: 4; padding: .125rem 0.75rem; display: flex; align-items: center;"
+        >
+          <span
+            style="font-weight: bold;"
+          />
+          <span>
+            (Equal)
+          </span>
+        </span>
+        <span
+          class="cardHeaderAlignRight_107ja4p"
+        />
+      </div>
+    </div>
+    <div
+      class="collapseDiv_1cips5t collapse"
+      style="padding-right: 1.25rem;"
+    >
+      <div
+        class="assertionCardBody_1t2a0td card-body"
       />
-    </ErrorBoundary>
-  </Collapse>
-</Card>
+    </div>
+  </div>
+</DocumentFragment>
 `;

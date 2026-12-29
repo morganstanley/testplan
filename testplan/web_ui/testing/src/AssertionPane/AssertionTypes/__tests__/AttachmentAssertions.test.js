@@ -1,12 +1,10 @@
 /* Test the AttachmentAssertions components. */
 import React from "react";
-import { shallow } from "enzyme";
-import { StyleSheetTestUtils } from "aphrodite";
+import { render, screen } from "@testing-library/react";
+import axios from "axios";
+import MockAdapter from "axios-mock-adapter";
 
 import { AttachmentAssertion } from "../AttachmentAssertions";
-
-import TextAttachment from "../TextAttachment";
-import AttachmentAssertionCardHeader from "../AttachmentAssertionCardHeader";
 
 const defaultAssertionProps = {
   category: "DEFAULT",
@@ -19,96 +17,77 @@ const defaultAssertionProps = {
 
 const defaultReportUid = "123";
 
+const HASH = "cd4f4c6e94971896a71b4a1d47785a90b19f6565";
+const attachment = (extension) => ({
+  ...defaultAssertionProps,
+  type: "Attachment",
+  description: "my attachment",
+  dst_path: `tmpfile-${HASH}-900.${extension}`,
+  filesize: 900,
+  hash: HASH,
+  orig_filename: `tmpfile.${extension}`,
+  source_path: `/tmp/tmpfile.${extension}`,
+});
+
 describe("AttachmentAssertion", () => {
+  let mock;
+
   beforeEach(() => {
-    // Stop Aphrodite from injecting styles, this crashes the tests.
-    StyleSheetTestUtils.suppressStyleInjection();
+    mock = new MockAdapter(axios);
   });
 
-  it("renders an attached text file", () => {
-    const assertionProps = {
-      ...defaultAssertionProps,
-      type: "Attachment",
-      dst_path: "tmpthpcdtwn-cd4f4c6e94971896a71b4a1d47785a90b19f6565-900.txt",
-      filesize: 900,
-      hash: "cd4f4c6e94971896a71b4a1d47785a90b19f6565",
-      orig_filename: "tmpthpcdtwn.txt",
-      source_path: "/tmp/tmpthpcdtwn.txt",
-    };
-    const shallowComponent = shallow(
+  afterEach(() => {
+    mock.restore();
+  });
+
+  it.each([
+    ["the batch API", defaultReportUid, "/api/v1/reports/123/attachments"],
+    ["the interactive API", null, "/api/v1/interactive/attachments"],
+  ])("previews a text file from %s", async (_, reportUid, prefix) => {
+    const src = `${prefix}/tmpfile-${HASH}-900.txt`;
+    mock.onGet(src).reply(200, "file content");
+    render(
       <AttachmentAssertion
-        assertion={assertionProps}
+        assertion={attachment("txt")}
+        reportUid={reportUid}
+      />
+    );
+    expect(await screen.findByText("file content")).toBeInTheDocument();
+    expect(screen.getByText("Download").closest("a")).toHaveAttribute(
+      "href",
+      src
+    );
+  });
+
+  it("previews an image", () => {
+    const src = `/api/v1/reports/123/attachments/tmpfile-${HASH}-900.png`;
+    render(
+      <AttachmentAssertion
+        assertion={attachment("png")}
         reportUid={defaultReportUid}
       />
     );
-
-    expect(shallowComponent.find(TextAttachment).first().props().src).toBe(
-      "/api/v1/reports/123/attachments/tmpthpcdtwn-cd4f4c6e94971896a71b4a1d47785a90b19f6565-900.txt"
+    expect(screen.getByAltText("my attachment")).toHaveAttribute("src", src);
+    expect(screen.getByText("Download").closest("a")).toHaveAttribute(
+      "href",
+      src
     );
-    expect(shallowComponent).toMatchSnapshot();
   });
 
-  it("renders an attached image", () => {
-    const assertionProps = {
-      ...defaultAssertionProps,
-      type: "Attachment",
-      dst_path: "tmpthpcdtwo-ad4f4c6e94971896a71b4a1d47785a90b19f6565-990.png",
-      filesize: 990,
-      hash: "ad4f4c6e94971896a71b4a1d47785a90b19f6565",
-      orig_filename: "tmpthpcdtwo.png",
-      source_path: "/tmp/tmpthpcdtwo.png",
-    };
-    const shallowComponent = shallow(
+  it("offers only a download for an unknown filetype", () => {
+    render(
       <AttachmentAssertion
-        assertion={assertionProps}
+        assertion={attachment("xyz")}
         reportUid={defaultReportUid}
       />
     );
-    expect(
-      shallowComponent.find(AttachmentAssertionCardHeader).first().props().src
-    ).toBe(
-      "/api/v1/reports/123/attachments/tmpthpcdtwo-ad4f4c6e94971896a71b4a1d47785a90b19f6565-990.png"
+    const link = screen.getByText("Download").closest("a");
+    expect(link).toHaveAttribute(
+      "href",
+      `/api/v1/reports/123/attachments/tmpfile-${HASH}-900.xyz`
     );
-    expect(shallowComponent).toMatchSnapshot();
-  });
-
-  it("renders an unknown filetype", () => {
-    const assertionProps = {
-      ...defaultAssertionProps,
-      type: "Attachment",
-      dst_path: "tmpthpcdtwy-bd4f4c6e94971896a71b4a1d47785a90b19f6565-200.xyz",
-      filesize: 200,
-      hash: "bd4f4c6e94971896a71b4a1d47785a90b19f6565",
-      orig_filename: "tmpthpcdtwy.xyz",
-      source_path: "/tmp/tmpthpcdtwy.xyz",
-    };
-    const shallowComponent = shallow(
-      <AttachmentAssertion
-        assertion={assertionProps}
-        reportUid={defaultReportUid}
-      />
-    );
-    expect(
-      shallowComponent.find(AttachmentAssertionCardHeader).first().props().src
-    ).toBe(
-      "/api/v1/reports/123/attachments/tmpthpcdtwy-bd4f4c6e94971896a71b4a1d47785a90b19f6565-200.xyz"
-    );
-    expect(shallowComponent).toMatchSnapshot();
-  });
-
-  it("renders an attachment using interactive API", () => {
-    const assertionProps = {
-      ...defaultAssertionProps,
-      type: "Attachment",
-      dst_path: "tmpthpcdtwn-cd4f4c6e94971896a71b4a1d47785a90b19f6565-900.txt",
-      filesize: 900,
-      hash: "cd4f4c6e94971896a71b4a1d47785a90b19f6565",
-      orig_filename: "tmpthpcdtwn.txt",
-      source_path: "/tmp/tmpthpcdtwn.txt",
-    };
-    const shallowComponent = shallow(
-      <AttachmentAssertion assertion={assertionProps} reportUid={null} />
-    );
-    expect(shallowComponent).toMatchSnapshot();
+    expect(link).toHaveAttribute("download", "tmpfile.xyz");
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(mock.history.get).toHaveLength(0);
   });
 });

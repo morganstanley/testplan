@@ -1,20 +1,16 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`MarkdownAssertion shallow renders the correct HTML structure 1`] = `
-<ReactMarkdown
-  components={
-    Object {
-      "code": [Function],
-    }
-  }
-  rehypePlugins={
-    Array [
-      [Function],
-    ]
-  }
-  transformLinkUri={[Function]}
->
-  Markdown Test [Github](https://github.com/morganstanley/testplan)
- Test
-</ReactMarkdown>
+exports[`MarkdownAssertion renders the correct HTML structure 1`] = `
+<DocumentFragment>
+  <p>
+    Markdown Test 
+    <a
+      href="https://github.com/morganstanley/testplan"
+    >
+      Github
+    </a>
+    
+Test
+  </p>
+</DocumentFragment>
 `;

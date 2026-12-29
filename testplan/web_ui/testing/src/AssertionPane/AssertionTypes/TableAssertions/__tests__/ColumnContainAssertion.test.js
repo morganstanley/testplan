@@ -1,6 +1,5 @@
 import React from "react";
-import { shallow } from "enzyme";
-import { StyleSheetTestUtils } from "aphrodite";
+import { render } from "@testing-library/react";
 
 import ColumnContainAssertion from "../ColumnContainAssertion";
 
@@ -32,17 +31,17 @@ function defaultProps() {
 
 describe("DictLogAssertion", () => {
   let props;
-  let shallowComponent;
+  let rendered;
 
   beforeEach(() => {
-    // Stop Aphrodite from injecting styles, this crashes the tests.
-    StyleSheetTestUtils.suppressStyleInjection();
     props = defaultProps();
-    shallowComponent = undefined;
+    rendered = undefined;
   });
 
-  it("shallow renders the correct HTML structure", () => {
-    shallowComponent = shallow(<ColumnContainAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+  it("renders every row", async () => {
+    rendered = render(<ColumnContainAssertion {...props} />);
+    for (const text of ["AAPL", "GOOG", "FB", "AMZN", "MSFT"]) {
+      expect((await rendered.findAllByText(text)).length).toBeGreaterThan(0);
+    }
   });
 });

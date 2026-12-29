@@ -1,10 +1,10 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`XMLChekAssertion shallow renders 1`] = `
-<Fragment>
+exports[`XMLChekAssertion renders 1`] = `
+<DocumentFragment>
   <div>
     <strong
-      className=""
+      class=""
     >
       Expected XPath:
     </strong>
@@ -13,12 +13,12 @@ exports[`XMLChekAssertion shallow renders 1`] = `
     </span>
   </div>
   <pre
-    className="inputText_197f7f1"
+    class="inputText_197f7f1"
   >
     &lt;Root&gt;
     &lt;Test&gt;Foo&lt;/Test&gt;
 &lt;/Root&gt;
 
   </pre>
-</Fragment>
+</DocumentFragment>
 `;

@@ -1,6 +1,5 @@
 import React from "react";
-import { shallow } from "enzyme";
-import { StyleSheetTestUtils } from "aphrodite";
+import { render } from "@testing-library/react";
 import { RegexAssertion, RegexMatchLineAssertion } from "../RegexAssertions";
 
 const RegexMatchInputs = [
@@ -89,17 +88,12 @@ const RegexMatchInputs = [
 ];
 
 describe("RegexAssertions", () => {
-  beforeEach(() => {
-    // Stop Aphrodite from injecting styles, this crashes the tests.
-    StyleSheetTestUtils.suppressStyleInjection();
+  it.each(RegexMatchInputs)("renders $assertion.type", (props) => {
+    const rendered = render(<RegexAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 
-  it.each(RegexMatchInputs)("shallow renders $assertion.type", (props) => {
-    const shallowComponent = shallow(<RegexAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
-  });
-
-  it("shallow renders RegexMatchLineAssertion", () => {
+  it("renders RegexMatchLineAssertion", () => {
     const props = {
       assertion: {
         category: "DEFAULT",
@@ -119,7 +113,7 @@ describe("RegexAssertions", () => {
         ],
       },
     };
-    const shallowComponent = shallow(<RegexMatchLineAssertion {...props} />);
-    expect(shallowComponent).toMatchSnapshot();
+    const rendered = render(<RegexMatchLineAssertion {...props} />);
+    expect(rendered.asFragment()).toMatchSnapshot();
   });
 });

@@ -1,16 +1,15 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`LogGroup shallow renders the correct HTML structure 1`] = `
-<div
-  className="LogGroup"
->
+exports[`LogGroup renders the correct HTML structure 1`] = `
+<DocumentFragment>
   <div
-    key="04b2be21-f14c-4c39-917f-e3e9f7b3eec3"
+    class="LogGroup"
   >
-    <pre
-      className="logERROR_11es5k7"
-    >
-      Traceback (most recent call last):
+    <div>
+      <pre
+        class="logERROR_11es5k7"
+      >
+        Traceback (most recent call last):
   File "testplan.py", line 123, in _run_testcase(
         &lt;testplan.testing.multitest.base.MultiTest object at 0x7fb279443320&gt;,
         &lt;bound method BasicSuite.abc of &lt;__main__.BasicSuite object at 0x7fb279443080&gt;&gt;,
@@ -21,7 +20,8 @@ exports[`LogGroup shallow renders the correct HTML structure 1`] = `
   File "test_plan.py", line 16, in abc(&lt;__main__.BasicSuite object at 0x7fb279443080&gt;, Environment[[]], [])
     print(1/0)
 ZeroDivisionError: division by zero
-    </pre>
+      </pre>
+    </div>
   </div>
-</div>
+</DocumentFragment>
 `;
