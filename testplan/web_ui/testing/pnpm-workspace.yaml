@@ -6,4 +6,3 @@ allowBuilds:
 overrides:
   react: ^17.0.2
   '@types/react': ^17.0.2
-  cheerio: 1.0.0-rc.12

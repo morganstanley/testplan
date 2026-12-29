@@ -1,11 +1,12 @@
 import React from "react";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
-import "@testing-library/jest-dom";
 import { MemoryRouter, Route, useLocation } from "react-router-dom";
-import moxios from "moxios";
+import axios from "axios";
+import MockAdapter from "axios-mock-adapter";
 import _ from "lodash";
 
 import BatchReport from "../BatchReport";
+import { visibleText } from "../../Common/testUtils";
 import {
   TESTPLAN_REPORT,
   SIMPLE_PASSED_REPORT,
@@ -40,45 +41,22 @@ const renderBatchReport = (uid, selection = undefined) => {
   return { ...result, location: locationRef };
 };
 
-const waitForReportRequest = (uid, report) => {
-  moxios.stubRequest("/api/v1/metadata/fix-spec/tags", {
-    status: 200,
-    response: {},
-  });
-  return new Promise((resolve) => {
-    moxios.wait(() => {
-      const request = moxios.requests.get("GET", `/api/v1/reports/${uid}`);
-      request
-        .respondWith({
-          status: 200,
-          response: report,
-        })
-        .then(resolve);
-    });
-  });
-};
+let mock;
 
-const waitForReportError = (status) => {
-  return new Promise((resolve) => {
-    moxios.wait(() => {
-      const request = moxios.requests.mostRecent();
-      request
-        .respondWith({
-          status: status,
-        })
-        .then(resolve);
-    });
-  });
-};
+const mockReport = (uid, report) =>
+  mock.onGet(`/api/v1/reports/${uid}`).reply(200, report);
+
+const requestedUrls = () => mock.history.get.map(({ url }) => url);
 
 describe("BatchReport", () => {
   beforeEach(() => {
-    moxios.install();
+    mock = new MockAdapter(axios);
+    mock.onGet("/api/v1/metadata/fix-spec/tags").reply(200, {});
     localStorage.clear();
   });
 
   afterEach(() => {
-    moxios.uninstall();
+    mock.restore();
   });
 
   it("renders without crashing", () => {
@@ -87,24 +65,21 @@ describe("BatchReport", () => {
 
   it("renders loading message when fetching report", () => {
     renderBatchReport();
-    expect(
-      screen.getByText("Fetching Testplan report...")
-    ).toBeInTheDocument();
+    expect(screen.getByText("Fetching Testplan report...")).toBeInTheDocument();
   });
 
   it("loads a passed simple report", async () => {
     const uid = SIMPLE_PASSED_REPORT.uid;
 
-    const { location, asFragment } = renderBatchReport(uid);
-
-    await waitForReportRequest(uid, SIMPLE_PASSED_REPORT);
+    mockReport(uid, SIMPLE_PASSED_REPORT);
+    const { location, container } = renderBatchReport(uid);
 
     await waitFor(() => {
       expect(screen.getByText(SIMPLE_PASSED_REPORT.name)).toBeInTheDocument();
     });
 
     expect(location.current.pathname).toBe(`/testplan/${uid}`);
-    expect(asFragment()).toMatchSnapshot();
+    expect(visibleText(container)).toMatchSnapshot();
   });
 
   it("loads a failed simple report and navigates to first failure", async () => {
@@ -114,14 +89,12 @@ describe("BatchReport", () => {
     const failingCase = primaryMtAlphaSuite.entries[0];
     const primaryMtAssertionsUrl = `/api/v1/reports/${uid}/attachments/assertions_${primaryMt.uid}`;
     // stub the assertion call since we will navigate to the failed testcase
-    moxios.stubRequest(primaryMtAssertionsUrl, {
-      status: 200,
-      response: { [primaryMt.entries[0].entries[0].uid]: [] },
-    });
+    mock
+      .onGet(primaryMtAssertionsUrl)
+      .reply(200, { [primaryMt.entries[0].entries[0].uid]: [] });
 
-    const { location, asFragment } = renderBatchReport(uid);
-
-    await waitForReportRequest(uid, SIMPLE_FAILED_REPORT);
+    mockReport(uid, SIMPLE_FAILED_REPORT);
+    const { location, container } = renderBatchReport(uid);
 
     await waitFor(() => {
       expect(screen.getByText(SIMPLE_FAILED_REPORT.name)).toBeInTheDocument();
@@ -130,7 +103,7 @@ describe("BatchReport", () => {
     expect(location.current.pathname).toBe(
       `/testplan/${uid}/${primaryMt.uid}/${primaryMtAlphaSuite.uid}/${failingCase.uid}`
     );
-    expect(asFragment()).toMatchSnapshot();
+    expect(visibleText(container)).toMatchSnapshot();
   });
 
   it("loads a more complex report", async () => {
@@ -140,14 +113,12 @@ describe("BatchReport", () => {
     const failingCase = primaryMtAlphaSuite.entries[1];
     const primaryMtAssertionsUrl = `/api/v1/reports/${uid}/attachments/assertions_${primaryMt.uid}`;
     // stub the assertion call since we will navigate to the failed testcase
-    moxios.stubRequest(primaryMtAssertionsUrl, {
-      status: 200,
-      response: { [primaryMt.entries[0].entries[0].uid]: [] },
-    });
+    mock
+      .onGet(primaryMtAssertionsUrl)
+      .reply(200, { [primaryMt.entries[0].entries[0].uid]: [] });
 
-    const { location, asFragment } = renderBatchReport(uid);
-
-    await waitForReportRequest(uid, TESTPLAN_REPORT);
+    mockReport(uid, TESTPLAN_REPORT);
+    const { location, container } = renderBatchReport(uid);
 
     await waitFor(() => {
       expect(screen.getByText(TESTPLAN_REPORT.name)).toBeInTheDocument();
@@ -156,7 +127,7 @@ describe("BatchReport", () => {
     expect(location.current.pathname).toBe(
       `/testplan/${uid}/${primaryMt.uid}/${primaryMtAlphaSuite.uid}/${failingCase.uid}`
     );
-    expect(asFragment()).toMatchSnapshot();
+    expect(visibleText(container)).toMatchSnapshot();
   });
 
   it("loads a more complex error report", async () => {
@@ -165,15 +136,10 @@ describe("BatchReport", () => {
     const secondaryMtGammaSuite = secondaryMt.entries[0];
     const secondaryMtAssertionsUrl = `/api/v1/reports/${uid}/attachments/assertions_${secondaryMt.uid}`;
     // stub the assertion call since we will navigate to the failed testcase
-    moxios.stubRequest(secondaryMtAssertionsUrl, {
-      status: 200,
-      response: { },
-    });
+    mock.onGet(secondaryMtAssertionsUrl).reply(200, {});
 
-    const { location, asFragment } = renderBatchReport(uid);
-
-
-    await waitForReportRequest(uid, ERROR_REPORT);
+    mockReport(uid, ERROR_REPORT);
+    const { location, container } = renderBatchReport(uid);
 
     await waitFor(() => {
       expect(screen.getByText(ERROR_REPORT.name)).toBeInTheDocument();
@@ -182,7 +148,7 @@ describe("BatchReport", () => {
     expect(location.current.pathname).toBe(
       `/testplan/${uid}/${secondaryMt.uid}/${secondaryMtGammaSuite.uid}`
     );
-    expect(asFragment()).toMatchSnapshot();
+    expect(visibleText(container)).toMatchSnapshot();
   });
 
   it.each([
@@ -199,21 +165,19 @@ describe("BatchReport", () => {
     const uid = TESTPLAN_REPORT.uid;
     const primaryMt = TESTPLAN_REPORT.entries[0];
     const primaryMtAssertionsUrl = `/api/v1/reports/${uid}/attachments/assertions_${primaryMt.uid}`;
-    moxios.stubRequest(primaryMtAssertionsUrl, {
-      status: 200,
-      response: { [primaryMt.entries[0].entries[0].uid]: [] },
-    });
+    mock
+      .onGet(primaryMtAssertionsUrl)
+      .reply(200, { [primaryMt.entries[0].entries[0].uid]: [] });
 
-    const { location, asFragment } = renderBatchReport(uid, selection);
-
-    await waitForReportRequest(uid, TESTPLAN_REPORT);
+    mockReport(uid, TESTPLAN_REPORT);
+    const { location, container } = renderBatchReport(uid, selection);
 
     await waitFor(() => {
       expect(screen.getByText(TESTPLAN_REPORT.name)).toBeInTheDocument();
     });
 
     expect(location.current.pathname).toBe(`/testplan/${uid}/${selection}`);
-    expect(asFragment()).toMatchSnapshot();
+    expect(visibleText(container)).toMatchSnapshot();
   });
 
   it("loads a report with selection at Testcase level and UTC Time Information enabled", async () => {
@@ -221,24 +185,22 @@ describe("BatchReport", () => {
     const primaryMt = TESTPLAN_REPORT.entries[0];
     const selection = `${primaryMt.uid}/${primaryMt.entries[0].uid}/${primaryMt.entries[0].entries[0].uid}`;
     const primaryMtAssertionsUrl = `/api/v1/reports/${uid}/attachments/assertions_${primaryMt.uid}`;
-    moxios.stubRequest(primaryMtAssertionsUrl, {
-      status: 200,
-      response: { [primaryMt.entries[0].entries[0].uid]: [] },
-    });
+    mock
+      .onGet(primaryMtAssertionsUrl)
+      .reply(200, { [primaryMt.entries[0].entries[0].uid]: [] });
 
     localStorage.setItem("displayTimeInfo", JSON.stringify(true));
     localStorage.setItem("UTCTimeInfo", JSON.stringify(true));
 
-    const { location, asFragment } = renderBatchReport(uid, selection);
-
-    await waitForReportRequest(uid, TESTPLAN_REPORT);
+    mockReport(uid, TESTPLAN_REPORT);
+    const { location, container } = renderBatchReport(uid, selection);
 
     await waitFor(() => {
       expect(screen.getByText(TESTPLAN_REPORT.name)).toBeInTheDocument();
     });
 
     expect(location.current.pathname).toBe(`/testplan/${uid}/${selection}`);
-    expect(asFragment()).toMatchSnapshot();
+    expect(visibleText(container)).toMatchSnapshot();
   });
 
   it("loads a report with selection at Testcase level and Time Information enabled", async () => {
@@ -246,29 +208,26 @@ describe("BatchReport", () => {
     const primaryMt = TESTPLAN_REPORT.entries[0];
     const selection = `${primaryMt.uid}/${primaryMt.entries[0].uid}/${primaryMt.entries[0].entries[0].uid}`;
     const primaryMtAssertionsUrl = `/api/v1/reports/${uid}/attachments/assertions_${primaryMt.uid}`;
-    moxios.stubRequest(primaryMtAssertionsUrl, {
-      status: 200,
-      response: { [primaryMt.entries[0].entries[0].uid]: [] },
-    });
+    mock
+      .onGet(primaryMtAssertionsUrl)
+      .reply(200, { [primaryMt.entries[0].entries[0].uid]: [] });
 
     localStorage.setItem("displayTimeInfo", JSON.stringify(true));
 
-    const { location, asFragment } = renderBatchReport(uid, selection);
-
-    await waitForReportRequest(uid, TESTPLAN_REPORT);
+    mockReport(uid, TESTPLAN_REPORT);
+    const { location, container } = renderBatchReport(uid, selection);
 
     await waitFor(() => {
       expect(screen.getByText(TESTPLAN_REPORT.name)).toBeInTheDocument();
     });
 
     expect(location.current.pathname).toBe(`/testplan/${uid}/${selection}`);
-    expect(asFragment()).toMatchSnapshot();
+    expect(visibleText(container)).toMatchSnapshot();
   });
 
   it("renders an error message when Testplan report cannot be found.", async () => {
+    mock.onGet("/api/v1/reports/123").reply(404);
     renderBatchReport("123");
-
-    await waitForReportError(404);
 
     await waitFor(() => {
       expect(
@@ -280,87 +239,92 @@ describe("BatchReport", () => {
   it("renders the correct HTML structure when report with errors loaded", async () => {
     const uid = SIMPLE_ERROR_REPORT.uid;
 
-    const { asFragment } = renderBatchReport(uid);
-
-    await waitForReportRequest(uid, SIMPLE_ERROR_REPORT);
+    mockReport(uid, SIMPLE_ERROR_REPORT);
+    const { container } = renderBatchReport(uid);
 
     await waitFor(() => {
       expect(screen.getByText(/ZeroDivisionError/)).toBeInTheDocument();
     });
 
-    expect(asFragment()).toMatchSnapshot();
+    expect(visibleText(container)).toMatchSnapshot();
   });
-  
+
   describe("Merge multitest", () => {
     it("merges multitest parts when clicking merge button", async () => {
       const uid = MULTITEST_PARTS_REPORT.uid;
 
-      moxios.stubRequest("/api/v1/metadata/fix-spec/tags", {
-        status: 200,
-        response: {},
-      });
-
-      const { asFragment } = renderBatchReport(uid);
-
-      await waitForReportRequest(uid, MULTITEST_PARTS_REPORT);
+      mockReport(uid, MULTITEST_PARTS_REPORT);
+      const { container } = renderBatchReport(uid);
 
       await waitFor(() => {
         expect(screen.getByText("Please select an entry.")).toBeInTheDocument();
-        expect(screen.getByText("SplitMultiTest - part(0/2)")).toBeInTheDocument();
-        expect(screen.getByText("SplitMultiTest - part(1/2)")).toBeInTheDocument();
+        expect(
+          screen.getByText("SplitMultiTest - part(0/2)")
+        ).toBeInTheDocument();
+        expect(
+          screen.getByText("SplitMultiTest - part(1/2)")
+        ).toBeInTheDocument();
       });
 
       const mt_part0_text = screen.getByText("SplitMultiTest - part(0/2)");
       const mt_part0_treeItem = mt_part0_text.closest(".MuiTreeItem-root");
-      const mt_part0_expandIcon = mt_part0_treeItem.querySelector(".MuiTreeItem-iconContainer");
+      const mt_part0_expandIcon = mt_part0_treeItem.querySelector(
+        ".MuiTreeItem-iconContainer"
+      );
       fireEvent.click(mt_part0_expandIcon);
       const suite1_text = screen.getByText("Suite1");
       const suite1_treeItem = suite1_text.closest(".MuiTreeItem-root");
-      const suite1_expandIcon = suite1_treeItem.querySelector(".MuiTreeItem-iconContainer");
+      const suite1_expandIcon = suite1_treeItem.querySelector(
+        ".MuiTreeItem-iconContainer"
+      );
       fireEvent.click(suite1_expandIcon);
 
       // Should only see case 2
       expect(screen.queryByText("case1")).not.toBeInTheDocument();
       expect(screen.getByText("case2")).toBeInTheDocument();
       expect(screen.queryByText("case3")).not.toBeInTheDocument();
-      expect(asFragment()).toMatchSnapshot("before merge");
+      expect(visibleText(container)).toMatchSnapshot("before merge");
 
       const mergeButton = screen.getByText("Merge multitest parts");
       fireEvent.click(mergeButton);
 
       await waitFor(() => {
         expect(screen.getByText("SplitMultiTest [Merged]")).toBeInTheDocument();
-        expect(screen.queryByText("SplitMultiTest - part(0/2)")).not.toBeInTheDocument();
-        expect(screen.queryByText("SplitMultiTest - part(1/2)")).not.toBeInTheDocument();
+        expect(
+          screen.queryByText("SplitMultiTest - part(0/2)")
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByText("SplitMultiTest - part(1/2)")
+        ).not.toBeInTheDocument();
       });
 
       // Expand the merged multitest to see suites
       const merged_mt_text = screen.getByText("SplitMultiTest [Merged]");
       const merged_mt_treeItem = merged_mt_text.closest(".MuiTreeItem-root");
-      const merged_mt_expandIcon = merged_mt_treeItem.querySelector(".MuiTreeItem-iconContainer");
+      const merged_mt_expandIcon = merged_mt_treeItem.querySelector(
+        ".MuiTreeItem-iconContainer"
+      );
       fireEvent.click(merged_mt_expandIcon);
       const merged_suite1_text = screen.getByText("Suite1");
-      const merged_suite1_treeItem = merged_suite1_text.closest(".MuiTreeItem-root");
-      const merged_suite1_expandIcon = merged_suite1_treeItem.querySelector(".MuiTreeItem-iconContainer");
+      const merged_suite1_treeItem =
+        merged_suite1_text.closest(".MuiTreeItem-root");
+      const merged_suite1_expandIcon = merged_suite1_treeItem.querySelector(
+        ".MuiTreeItem-iconContainer"
+      );
       fireEvent.click(merged_suite1_expandIcon);
 
       // Can see case 1 - 3 in order in the snapshot
       expect(screen.getByText("case1")).toBeInTheDocument();
       expect(screen.getByText("case2")).toBeInTheDocument();
       expect(screen.getByText("case3")).toBeInTheDocument();
-      expect(asFragment()).toMatchSnapshot("after merge");
+      expect(visibleText(container)).toMatchSnapshot("after merge");
     });
 
     it("toggles merge off when clicking button again", async () => {
       const uid = MULTITEST_PARTS_REPORT.uid;
 
-      moxios.stubRequest("/api/v1/metadata/fix-spec/tags", {
-        status: 200,
-        response: {},
-      });
+      mockReport(uid, MULTITEST_PARTS_REPORT);
       renderBatchReport(uid);
-
-      await waitForReportRequest(uid, MULTITEST_PARTS_REPORT);
 
       await waitFor(() => {
         expect(screen.getByText("Please select an entry.")).toBeInTheDocument();
@@ -376,9 +340,15 @@ describe("BatchReport", () => {
       fireEvent.click(mergeButton);
 
       await waitFor(() => {
-        expect(screen.getByText("SplitMultiTest - part(0/2)")).toBeInTheDocument();
-        expect(screen.getByText("SplitMultiTest - part(1/2)")).toBeInTheDocument();
-        expect(screen.queryByText(/^SplitMultiTest [Merged]$/)).not.toBeInTheDocument();
+        expect(
+          screen.getByText("SplitMultiTest - part(0/2)")
+        ).toBeInTheDocument();
+        expect(
+          screen.getByText("SplitMultiTest - part(1/2)")
+        ).toBeInTheDocument();
+        expect(
+          screen.queryByText(/^SplitMultiTest [Merged]$/)
+        ).not.toBeInTheDocument();
       });
     });
 
@@ -387,24 +357,17 @@ describe("BatchReport", () => {
       const part0 = MULTITEST_PARTS_REPORT.entries[0];
       const part1 = MULTITEST_PARTS_REPORT.entries[1];
 
-      moxios.stubRequest("/api/v1/metadata/fix-spec/tags", {
-        status: 200,
-        response: {},
-      });
       const part1AssertionsUrl = `/api/v1/reports/${uid}/attachments/assertions_${part1.uid}`;
       const part0AssertionsUrl = `/api/v1/reports/${uid}/attachments/assertions_${part0.uid}`;
-      moxios.stubRequest(part1AssertionsUrl, {
-        status: 200,
-        response: { [part1.entries[0].entries[0].uid]: [] },
-      });
-      moxios.stubRequest(part0AssertionsUrl, {
-        status: 200,
-        response: { [part0.entries[1].entries[0].uid]: [] },
-      });
+      mock
+        .onGet(part1AssertionsUrl)
+        .reply(200, { [part1.entries[0].entries[0].uid]: [] });
+      mock
+        .onGet(part0AssertionsUrl)
+        .reply(200, { [part0.entries[1].entries[0].uid]: [] });
 
+      mockReport(uid, MULTITEST_PARTS_REPORT);
       const { location } = renderBatchReport(uid);
-
-      await waitForReportRequest(uid, MULTITEST_PARTS_REPORT);
 
       await waitFor(() => {
         expect(screen.getByText("Please select an entry.")).toBeInTheDocument();
@@ -419,17 +382,23 @@ describe("BatchReport", () => {
 
       const merged_mt_text = screen.getByText("SplitMultiTest [Merged]");
       const merged_mt_treeItem = merged_mt_text.closest(".MuiTreeItem-root");
-      const merged_mt_expandIcon = merged_mt_treeItem.querySelector(".MuiTreeItem-iconContainer");
+      const merged_mt_expandIcon = merged_mt_treeItem.querySelector(
+        ".MuiTreeItem-iconContainer"
+      );
       fireEvent.click(merged_mt_expandIcon);
       const suite1_text = screen.getByText("Suite1");
       const suite1_treeItem = suite1_text.closest(".MuiTreeItem-root");
-      const suite1_expandIcon = suite1_treeItem.querySelector(".MuiTreeItem-iconContainer");
+      const suite1_expandIcon = suite1_treeItem.querySelector(
+        ".MuiTreeItem-iconContainer"
+      );
       fireEvent.click(suite1_expandIcon);
       const case1_text = screen.getByText("case1");
       fireEvent.click(case1_text);
 
       await waitFor(() => {
-        expect(screen.queryByText("Please select an entry.")).not.toBeInTheDocument();
+        expect(
+          screen.queryByText("Please select an entry.")
+        ).not.toBeInTheDocument();
       });
 
       // header + sidebar(treeview)
@@ -442,8 +411,7 @@ describe("BatchReport", () => {
       await waitFor(() => {
         expect(location.current.pathname).toBe(part1Suite1Case1ExpectedPath);
         // Verify assertions were fetched from part1's assertions file
-        const assertionsRequest = moxios.requests.get("GET", part1AssertionsUrl);
-        expect(assertionsRequest).toBeTruthy();
+        expect(requestedUrls()).toContain(part1AssertionsUrl);
       });
 
       // Click case2 (from part0)
@@ -457,8 +425,7 @@ describe("BatchReport", () => {
       await waitFor(() => {
         expect(location.current.pathname).toBe(part0Suite1Case2ExpectedPath);
         // Verify assertions were fetched from part0's assertions file
-        const assertionsRequest = moxios.requests.get("GET", part0AssertionsUrl);
-        expect(assertionsRequest).toBeTruthy();
+        expect(requestedUrls()).toContain(part0AssertionsUrl);
       });
     });
 
@@ -477,37 +444,36 @@ describe("BatchReport", () => {
       reportWithFailure.counter = { passed: 3, failed: 1, error: 0, total: 4 };
       const uid = reportWithFailure.uid;
 
-      moxios.stubRequest("/api/v1/metadata/fix-spec/tags", {
-        status: 200,
-        response: {},
-      });
       const part1AssertionsUrl = `/api/v1/reports/${uid}/attachments/assertions_${part1.uid}`;
       // stub the assertion call since we will navigate to the failed testcase
-      moxios.stubRequest(part1AssertionsUrl, {
-        status: 200,
-        response: { [part1.entries[0].entries[0].uid]: [] },
-      });
+      mock
+        .onGet(part1AssertionsUrl)
+        .reply(200, { [part1.entries[0].entries[0].uid]: [] });
 
-      const {asFragment} = renderBatchReport(uid);
+      mockReport(uid, reportWithFailure);
+      renderBatchReport(uid);
 
-      await waitForReportRequest(uid, reportWithFailure);
-
+      await screen.findByText("SplitMultiTest - part(0/2)");
       const mergeButton = screen.getByText("Merge multitest parts");
       fireEvent.click(mergeButton);
 
       // Verify the merged multitest shows failed status
-      const mergedMtText = screen.getByTitle("SplitMultiTest [Merged] - failed");
+      const mergedMtText = await screen.findByTitle(
+        "SplitMultiTest [Merged] - failed"
+      );
       expect(mergedMtText).toBeInTheDocument();
 
       // Check the counter display shows correct merged values (3 passed / 1 failed)
       // Navigate from the merged multitest element to its parent label, then find the counter
       const mergedMtLabel = mergedMtText.closest(".MuiTreeItem-label");
-      const counterSpan = mergedMtLabel.querySelector('[title="passed/unstable/failed testcases"]');
+      const counterSpan = mergedMtLabel.querySelector(
+        '[title="passed/unstable/failed testcases"]'
+      );
       const passedCount = counterSpan.querySelector('[class*="passed"]');
       const failedCount = counterSpan.querySelector('[class*="failed"]');
 
       expect(passedCount).toHaveTextContent("3");
       expect(failedCount).toHaveTextContent("1");
     });
-  }); 
+  });
 });

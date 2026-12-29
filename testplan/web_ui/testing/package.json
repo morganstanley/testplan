@@ -59,7 +59,6 @@
     "react-router-dom": "^5.3.4",
     "react-scripts": "^5",
     "react-syntax-highlighter": "^15.5.0",
-    "react-test-renderer": "17",
     "reactflow": "^11.11.4",
     "reactstrap": "^9.0.0",
     "rehype-raw": "^6.1.1"
@@ -67,17 +66,11 @@
   "devDependencies": {
     "@testing-library/dom": "^10.4.0",
     "@testing-library/react": "^12.1.5",
-    "@wojtekmaj/enzyme-adapter-react-17": "^0.8.0",
     "axios-mock-adapter": "^2.1.0",
-    "enzyme": "3.11.0",
-    "enzyme-to-json": "^3.6.2",
     "http-proxy-middleware": "^3.0.5",
     "jest-canvas-mock": "^2.5.0",
-    "jest-react-hooks-shallow": "^1.5.1",
-    "moxios": "0.4.0",
     "npm-force-resolutions": "0.0.3",
-    "prettier": "2.8.8",
-    "react-router-enzyme-context": "^1.2.0"
+    "prettier": "2.8.8"
   },
   "scripts": {
     "start": "react-scripts --max_old_space_size=4096 start",
@@ -103,9 +96,6 @@
     ]
   },
   "jest": {
-    "snapshotSerializers": [
-      "enzyme-to-json/serializer"
-    ],
     "transformIgnorePatterns": [
       "node_modules/(?!\\.pnpm|rehype-raw|hast-util-raw|unist-util-position|unist-util-visit|unist-util-is|hast-util-from-parse5|hastscript|property-information|hast-util-parse-selector|space-separated-tokens|comma-separated-tokens|vfile-location|web-namespaces|hast-util-to-parse5|zwitch|html-void-elements|axios|chartjs-adapter-date-fns|pretty-bytes).*\\.js"
     ]

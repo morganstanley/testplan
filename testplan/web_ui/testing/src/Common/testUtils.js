@@ -503,3 +503,13 @@ export const findAllDeep = (srcObj, matchObj, diveProps = null) =>
         )
     )
     .filter(Boolean);
+
+export const visibleText = (root) => {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const texts = [];
+  while (walker.nextNode()) {
+    const text = walker.currentNode.textContent.trim();
+    if (text) texts.push(text);
+  }
+  return texts;
+};

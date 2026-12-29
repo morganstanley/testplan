@@ -1,8 +1,8 @@
 import React from "react";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
-import "@testing-library/jest-dom";
 import { MemoryRouter, Route } from "react-router-dom";
-import moxios from "moxios";
+import axios from "axios";
+import MockAdapter from "axios-mock-adapter";
 import _ from "lodash";
 
 import { taggedReport } from "../../Common/fakeReport";
@@ -288,32 +288,20 @@ describe("Report/reportFilter (e2e via BatchReport)", () => {
   // triggers a fetch for its assertions file.
   const failingMt = MULTITEST_EXCEPTION_REPORT.entries[0]; // "Basic Assertions Test"
 
-  const respondWithReport = () => {
-    moxios.stubRequest("/api/v1/metadata/fix-spec/tags", {
-      status: 200,
-      response: {},
-    });
-    moxios.stubRequest(
-      `/api/v1/reports/${uid}/attachments/assertions_${failingMt.uid}`,
-      { status: 200, response: {} }
-    );
-    return new Promise((resolve) => {
-      moxios.wait(() => {
-        moxios.requests
-          .get("GET", `/api/v1/reports/${uid}`)
-          .respondWith({ status: 200, response: MULTITEST_EXCEPTION_REPORT })
-          .then(resolve);
-      });
-    });
-  };
+  let mock;
 
   beforeEach(() => {
-    moxios.install();
+    mock = new MockAdapter(axios);
+    mock.onGet("/api/v1/metadata/fix-spec/tags").reply(200, {});
+    mock
+      .onGet(`/api/v1/reports/${uid}/attachments/assertions_${failingMt.uid}`)
+      .reply(200, {});
+    mock.onGet(`/api/v1/reports/${uid}`).reply(200, MULTITEST_EXCEPTION_REPORT);
     localStorage.clear();
   });
 
   afterEach(() => {
-    moxios.uninstall();
+    mock.restore();
   });
 
   it("keeps a logs-only group when it matches the search filter", async () => {
@@ -325,7 +313,6 @@ describe("Report/reportFilter (e2e via BatchReport)", () => {
         />
       </MemoryRouter>
     );
-    await respondWithReport();
 
     // Both top-level multitests are visible before filtering.
     await waitFor(() => {
