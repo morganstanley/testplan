@@ -278,10 +278,30 @@ def test_browser_sign_in(browser, token):
 
     response = browser.post(path, data={"token": token}, headers=origin)
     assert response.status_code == 303
-    assert response.location == "http://localhost" + path
+    assert response.location == path
     with browser.session_transaction() as session:
         assert dict(session) == {"authenticated": True}
     assert browser.get("/api/v1/interactive/report").status_code == 200
+
+
+@pytest.mark.parametrize(
+    "path, expected",
+    [
+        ("/interactive?next=https://other.invalid/", "/interactive/"),
+        ("/interactive/plan/invalid.id", "/interactive/"),
+        ("/interactive/plan?expand=unknown", "/interactive/plan"),
+        (
+            "/interactive/a-B/c_D?expand=false&next=/other",
+            "/interactive/a-B/c_D?expand=false",
+        ),
+    ],
+)
+def test_login_redirect_stays_in_report(browser, token, path, expected):
+    response = browser.post(
+        path, data={"token": token}, headers={"Origin": "http://localhost"}
+    )
+    assert response.status_code == 303
+    assert response.location == expected
 
 
 def test_only_current_bearer_token_authenticates(browser, token):
@@ -352,6 +372,7 @@ def test_configured_host(api_env, token, host, address):
         data={"token": token},
     )
     assert response.status_code == 303
+    assert response.location == "/interactive/"
 
 
 @pytest.mark.parametrize("action", ["reload", "abort"])
