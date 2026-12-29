@@ -13,7 +13,7 @@ exports[`NavEntry > renders the correct HTML structure 1`] = `
       TP
     </span>
     <div
-      class="entryName_1u6ioda-o_O-passed_159jltg"
+      class="entryName_1u6ioda-o_O-passed_1kh4m98"
       title="entry description - passed"
     >
       entry name
@@ -22,24 +22,24 @@ exports[`NavEntry > renders the correct HTML structure 1`] = `
       class="entryIcons_9stzon"
     >
       <span
-        class="entryIcon_9gb3m5-o_O-passed_159jltg-o_O-navTime_rnvtmc"
+        class="entryIcon_9gb3m5-o_O-passed_1kh4m98-o_O-navTime_16llxm6"
       />
       <span
         class="entryIcon_9gb3m5"
         title="passed/unstable/failed testcases"
       >
         <span
-          class="passed_159jltg"
+          class="passed_1kh4m98"
         >
           0
         </span>
         /
         <span
-          class="unstable_zxs7ca"
+          class="unstable_17i2uy2"
         />
         /
         <span
-          class="failed_fshwig"
+          class="failed_11es5k7"
         >
           0
         </span>
@@ -62,7 +62,7 @@ exports[`NavEntry > renders the correct HTML structure with status icons enabled
       TP
     </span>
     <div
-      class="entryName_1u6ioda-o_O-passed_159jltg"
+      class="entryName_1u6ioda-o_O-passed_1kh4m98"
       title="entry description - passed"
     >
       <span
@@ -94,24 +94,24 @@ exports[`NavEntry > renders the correct HTML structure with status icons enabled
       class="entryIcons_9stzon"
     >
       <span
-        class="entryIcon_9gb3m5-o_O-passed_159jltg-o_O-navTime_rnvtmc"
+        class="entryIcon_9gb3m5-o_O-passed_1kh4m98-o_O-navTime_16llxm6"
       />
       <span
         class="entryIcon_9gb3m5"
         title="passed/unstable/failed testcases"
       >
         <span
-          class="passed_159jltg"
+          class="passed_1kh4m98"
         >
           0
         </span>
         /
         <span
-          class="unstable_zxs7ca"
+          class="unstable_17i2uy2"
         />
         /
         <span
-          class="failed_fshwig"
+          class="failed_11es5k7"
         >
           0
         </span>
@@ -134,7 +134,7 @@ exports[`NavEntry > when prop status="failed" name div and Badge have correct st
       TP
     </span>
     <div
-      class="entryName_1u6ioda-o_O-failed_fshwig"
+      class="entryName_1u6ioda-o_O-failed_11es5k7"
       title="entry description - failed"
     >
       entry name
@@ -143,24 +143,24 @@ exports[`NavEntry > when prop status="failed" name div and Badge have correct st
       class="entryIcons_9stzon"
     >
       <span
-        class="entryIcon_9gb3m5-o_O-failed_fshwig-o_O-navTime_rnvtmc"
+        class="entryIcon_9gb3m5-o_O-failed_11es5k7-o_O-navTime_16llxm6"
       />
       <span
         class="entryIcon_9gb3m5"
         title="passed/unstable/failed testcases"
       >
         <span
-          class="passed_159jltg"
+          class="passed_1kh4m98"
         >
           0
         </span>
         /
         <span
-          class="unstable_zxs7ca"
+          class="unstable_17i2uy2"
         />
         /
         <span
-          class="failed_fshwig"
+          class="failed_11es5k7"
         >
           0
         </span>
@@ -183,7 +183,7 @@ exports[`NavEntry > when prop status="xfail" name div and Badge have correct sty
       TP
     </span>
     <div
-      class="entryName_1u6ioda-o_O-xfail_fe6c98"
+      class="entryName_1u6ioda-o_O-xfail_17i2uy2"
       title="entry description - xfail"
     >
       entry name
@@ -192,24 +192,24 @@ exports[`NavEntry > when prop status="xfail" name div and Badge have correct sty
       class="entryIcons_9stzon"
     >
       <span
-        class="entryIcon_9gb3m5-o_O-xfail_fe6c98-o_O-navTime_rnvtmc"
+        class="entryIcon_9gb3m5-o_O-xfail_17i2uy2-o_O-navTime_16llxm6"
       />
       <span
         class="entryIcon_9gb3m5"
         title="passed/unstable/failed testcases"
       >
         <span
-          class="passed_159jltg"
+          class="passed_1kh4m98"
         >
           0
         </span>
         /
         <span
-          class="unstable_zxs7ca"
+          class="unstable_17i2uy2"
         />
         /
         <span
-          class="failed_fshwig"
+          class="failed_11es5k7"
         >
           0
         </span>

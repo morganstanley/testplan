@@ -27,7 +27,7 @@ exports[`Nav with List > renders and matches snapshot 1`] = `
               MT
             </span>
             <div
-              class="entryName_1u6ioda-o_O-failed_fshwig"
+              class="entryName_1u6ioda-o_O-failed_11es5k7"
               title="Primary - failed"
             >
               Primary
@@ -36,26 +36,26 @@ exports[`Nav with List > renders and matches snapshot 1`] = `
               class="entryIcons_9stzon"
             >
               <span
-                class="entryIcon_9gb3m5-o_O-failed_fshwig-o_O-navTime_rnvtmc"
+                class="entryIcon_9gb3m5-o_O-failed_11es5k7-o_O-navTime_16llxm6"
               />
               <span
                 class="entryIcon_9gb3m5"
                 title="passed/unstable/failed testcases"
               >
                 <span
-                  class="passed_159jltg"
+                  class="passed_1kh4m98"
                 >
                   2
                 </span>
                 /
                 <span
-                  class="unstable_zxs7ca"
+                  class="unstable_17i2uy2"
                 >
                   0
                 </span>
                 /
                 <span
-                  class="failed_fshwig"
+                  class="failed_11es5k7"
                 >
                   1
                 </span>
@@ -79,7 +79,7 @@ exports[`Nav with List > renders and matches snapshot 1`] = `
               MT
             </span>
             <div
-              class="entryName_1u6ioda-o_O-passed_159jltg"
+              class="entryName_1u6ioda-o_O-passed_1kh4m98"
               title="Secondary - passed"
             >
               Secondary
@@ -88,26 +88,26 @@ exports[`Nav with List > renders and matches snapshot 1`] = `
               class="entryIcons_9stzon"
             >
               <span
-                class="entryIcon_9gb3m5-o_O-passed_159jltg-o_O-navTime_rnvtmc"
+                class="entryIcon_9gb3m5-o_O-passed_1kh4m98-o_O-navTime_16llxm6"
               />
               <span
                 class="entryIcon_9gb3m5"
                 title="passed/unstable/failed testcases"
               >
                 <span
-                  class="passed_159jltg"
+                  class="passed_1kh4m98"
                 >
                   1
                 </span>
                 /
                 <span
-                  class="unstable_zxs7ca"
+                  class="unstable_17i2uy2"
                 >
                   0
                 </span>
                 /
                 <span
-                  class="failed_fshwig"
+                  class="failed_11es5k7"
                 >
                   0
                 </span>
@@ -183,7 +183,7 @@ exports[`Nav with TreeView > renders and matches snapshot 1`] = `
                     MT
                   </span>
                   <div
-                    class="entryName_1u6ioda-o_O-failed_fshwig"
+                    class="entryName_1u6ioda-o_O-failed_11es5k7"
                     title="Primary - failed"
                   >
                     Primary
@@ -192,26 +192,26 @@ exports[`Nav with TreeView > renders and matches snapshot 1`] = `
                     class="entryIcons_9stzon"
                   >
                     <span
-                      class="entryIcon_9gb3m5-o_O-failed_fshwig-o_O-navTime_rnvtmc"
+                      class="entryIcon_9gb3m5-o_O-failed_11es5k7-o_O-navTime_16llxm6"
                     />
                     <span
                       class="entryIcon_9gb3m5"
                       title="passed/unstable/failed testcases"
                     >
                       <span
-                        class="passed_159jltg"
+                        class="passed_1kh4m98"
                       >
                         2
                       </span>
                       /
                       <span
-                        class="unstable_zxs7ca"
+                        class="unstable_17i2uy2"
                       >
                         0
                       </span>
                       /
                       <span
-                        class="failed_fshwig"
+                        class="failed_11es5k7"
                       >
                         1
                       </span>
@@ -264,7 +264,7 @@ exports[`Nav with TreeView > renders and matches snapshot 1`] = `
                     MT
                   </span>
                   <div
-                    class="entryName_1u6ioda-o_O-passed_159jltg"
+                    class="entryName_1u6ioda-o_O-passed_1kh4m98"
                     title="Secondary - passed"
                   >
                     Secondary
@@ -273,26 +273,26 @@ exports[`Nav with TreeView > renders and matches snapshot 1`] = `
                     class="entryIcons_9stzon"
                   >
                     <span
-                      class="entryIcon_9gb3m5-o_O-passed_159jltg-o_O-navTime_rnvtmc"
+                      class="entryIcon_9gb3m5-o_O-passed_1kh4m98-o_O-navTime_16llxm6"
                     />
                     <span
                       class="entryIcon_9gb3m5"
                       title="passed/unstable/failed testcases"
                     >
                       <span
-                        class="passed_159jltg"
+                        class="passed_1kh4m98"
                       >
                         1
                       </span>
                       /
                       <span
-                        class="unstable_zxs7ca"
+                        class="unstable_17i2uy2"
                       >
                         0
                       </span>
                       /
                       <span
-                        class="failed_fshwig"
+                        class="failed_11es5k7"
                       >
                         0
                       </span>

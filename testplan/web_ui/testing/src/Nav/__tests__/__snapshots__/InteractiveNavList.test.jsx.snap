@@ -28,7 +28,7 @@ exports[`InteractiveNavList > renders and matches snapshot 1`] = `
               MT
             </span>
             <div
-              class="entryName_1u6ioda-o_O-unknown_1vtq7dx"
+              class="entryName_1u6ioda-o_O-unknown_1qg7pkz"
               title="Interactive MTest Desc"
             >
               Interactive MTest
@@ -37,26 +37,26 @@ exports[`InteractiveNavList > renders and matches snapshot 1`] = `
               class="entryIcons_9stzon"
             >
               <span
-                class="entryIcon_9gb3m5-o_O-unknown_1vtq7dx-o_O-navTime_rnvtmc"
+                class="entryIcon_9gb3m5-o_O-unknown_1qg7pkz-o_O-navTime_16llxm6"
               />
               <span
                 class="entryIcon_9gb3m5"
                 title="passed/unstable/failed testcases"
               >
                 <span
-                  class="passed_159jltg"
+                  class="passed_1kh4m98"
                 >
                   0
                 </span>
                 /
                 <span
-                  class="unstable_zxs7ca"
+                  class="unstable_17i2uy2"
                 >
                   0
                 </span>
                 /
                 <span
-                  class="failed_fshwig"
+                  class="failed_11es5k7"
                 >
                   0
                 </span>

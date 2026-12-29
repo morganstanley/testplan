@@ -1,3 +1,4 @@
+import _ from "lodash";
 import React, { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import Avatar from "@material-ui/core/Avatar";
@@ -128,7 +129,7 @@ const useStyles = makeStyles({
     marginRight: "10px",
     textAlign: "center",
   },
-  ...statusStyles,
+  ..._.mapValues(statusStyles, ({ color }) => ({ color })),
 });
 
 /**

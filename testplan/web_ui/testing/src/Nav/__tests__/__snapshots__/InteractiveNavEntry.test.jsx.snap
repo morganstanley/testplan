@@ -13,7 +13,7 @@ exports[`InteractiveNavEntry > renders a testcase in "failed" state 1`] = `
       C
     </span>
     <div
-      class="entryName_1u6ioda-o_O-failed_fshwig"
+      class="entryName_1u6ioda-o_O-failed_11es5k7"
       title="TestCaseDesc"
     >
       FakeTestcase
@@ -22,24 +22,24 @@ exports[`InteractiveNavEntry > renders a testcase in "failed" state 1`] = `
       class="entryIcons_9stzon"
     >
       <span
-        class="entryIcon_9gb3m5-o_O-failed_fshwig-o_O-navTime_rnvtmc"
+        class="entryIcon_9gb3m5-o_O-failed_11es5k7-o_O-navTime_16llxm6"
       />
       <span
         class="entryIcon_9gb3m5"
         title="passed/unstable/failed testcases"
       >
         <span
-          class="passed_159jltg"
+          class="passed_1kh4m98"
         >
           8
         </span>
         /
         <span
-          class="unstable_zxs7ca"
+          class="unstable_17i2uy2"
         />
         /
         <span
-          class="failed_fshwig"
+          class="failed_11es5k7"
         >
           1
         </span>
@@ -81,7 +81,7 @@ exports[`InteractiveNavEntry > renders a testcase in "not_run" state 1`] = `
       C
     </span>
     <div
-      class="entryName_1u6ioda-o_O-unknown_1vtq7dx"
+      class="entryName_1u6ioda-o_O-unknown_1qg7pkz"
       title="TestCaseDesc"
     >
       FakeTestcase
@@ -90,24 +90,24 @@ exports[`InteractiveNavEntry > renders a testcase in "not_run" state 1`] = `
       class="entryIcons_9stzon"
     >
       <span
-        class="entryIcon_9gb3m5-o_O-unknown_1vtq7dx-o_O-navTime_rnvtmc"
+        class="entryIcon_9gb3m5-o_O-unknown_1qg7pkz-o_O-navTime_16llxm6"
       />
       <span
         class="entryIcon_9gb3m5"
         title="passed/unstable/failed testcases"
       >
         <span
-          class="passed_159jltg"
+          class="passed_1kh4m98"
         >
           0
         </span>
         /
         <span
-          class="unstable_zxs7ca"
+          class="unstable_17i2uy2"
         />
         /
         <span
-          class="failed_fshwig"
+          class="failed_11es5k7"
         >
           0
         </span>
@@ -149,7 +149,7 @@ exports[`InteractiveNavEntry > renders a testcase in "passed" state 1`] = `
       C
     </span>
     <div
-      class="entryName_1u6ioda-o_O-passed_159jltg"
+      class="entryName_1u6ioda-o_O-passed_1kh4m98"
       title="TestCaseDesc"
     >
       FakeTestcase
@@ -158,24 +158,24 @@ exports[`InteractiveNavEntry > renders a testcase in "passed" state 1`] = `
       class="entryIcons_9stzon"
     >
       <span
-        class="entryIcon_9gb3m5-o_O-passed_159jltg-o_O-navTime_rnvtmc"
+        class="entryIcon_9gb3m5-o_O-passed_1kh4m98-o_O-navTime_16llxm6"
       />
       <span
         class="entryIcon_9gb3m5"
         title="passed/unstable/failed testcases"
       >
         <span
-          class="passed_159jltg"
+          class="passed_1kh4m98"
         >
           9
         </span>
         /
         <span
-          class="unstable_zxs7ca"
+          class="unstable_17i2uy2"
         />
         /
         <span
-          class="failed_fshwig"
+          class="failed_11es5k7"
         >
           0
         </span>
@@ -217,7 +217,7 @@ exports[`InteractiveNavEntry > renders a testcase in "ready" state 1`] = `
       C
     </span>
     <div
-      class="entryName_1u6ioda-o_O-unknown_1vtq7dx"
+      class="entryName_1u6ioda-o_O-unknown_1qg7pkz"
       title="TestCaseDesc"
     >
       FakeTestcase
@@ -226,24 +226,24 @@ exports[`InteractiveNavEntry > renders a testcase in "ready" state 1`] = `
       class="entryIcons_9stzon"
     >
       <span
-        class="entryIcon_9gb3m5-o_O-unknown_1vtq7dx-o_O-navTime_rnvtmc"
+        class="entryIcon_9gb3m5-o_O-unknown_1qg7pkz-o_O-navTime_16llxm6"
       />
       <span
         class="entryIcon_9gb3m5"
         title="passed/unstable/failed testcases"
       >
         <span
-          class="passed_159jltg"
+          class="passed_1kh4m98"
         >
           0
         </span>
         /
         <span
-          class="unstable_zxs7ca"
+          class="unstable_17i2uy2"
         />
         /
         <span
-          class="failed_fshwig"
+          class="failed_11es5k7"
         >
           0
         </span>
@@ -285,7 +285,7 @@ exports[`InteractiveNavEntry > renders a testcase in "resetting" state 1`] = `
       C
     </span>
     <div
-      class="entryName_1u6ioda-o_O-unknown_1vtq7dx"
+      class="entryName_1u6ioda-o_O-unknown_1qg7pkz"
       title="TestCaseDesc"
     >
       FakeTestcase
@@ -294,24 +294,24 @@ exports[`InteractiveNavEntry > renders a testcase in "resetting" state 1`] = `
       class="entryIcons_9stzon"
     >
       <span
-        class="entryIcon_9gb3m5-o_O-unknown_1vtq7dx-o_O-navTime_rnvtmc"
+        class="entryIcon_9gb3m5-o_O-unknown_1qg7pkz-o_O-navTime_16llxm6"
       />
       <span
         class="entryIcon_9gb3m5"
         title="passed/unstable/failed testcases"
       >
         <span
-          class="passed_159jltg"
+          class="passed_1kh4m98"
         >
           0
         </span>
         /
         <span
-          class="unstable_zxs7ca"
+          class="unstable_17i2uy2"
         />
         /
         <span
-          class="failed_fshwig"
+          class="failed_11es5k7"
         >
           0
         </span>
@@ -353,7 +353,7 @@ exports[`InteractiveNavEntry > renders a testcase in "running" state 1`] = `
       C
     </span>
     <div
-      class="entryName_1u6ioda-o_O-unknown_1vtq7dx"
+      class="entryName_1u6ioda-o_O-unknown_1qg7pkz"
       title="TestCaseDesc"
     >
       FakeTestcase
@@ -362,24 +362,24 @@ exports[`InteractiveNavEntry > renders a testcase in "running" state 1`] = `
       class="entryIcons_9stzon"
     >
       <span
-        class="entryIcon_9gb3m5-o_O-unknown_1vtq7dx-o_O-navTime_rnvtmc"
+        class="entryIcon_9gb3m5-o_O-unknown_1qg7pkz-o_O-navTime_16llxm6"
       />
       <span
         class="entryIcon_9gb3m5"
         title="passed/unstable/failed testcases"
       >
         <span
-          class="passed_159jltg"
+          class="passed_1kh4m98"
         >
           0
         </span>
         /
         <span
-          class="unstable_zxs7ca"
+          class="unstable_17i2uy2"
         />
         /
         <span
-          class="failed_fshwig"
+          class="failed_11es5k7"
         >
           0
         </span>
@@ -421,7 +421,7 @@ exports[`InteractiveNavEntry > renders a testcase in "waiting" state 1`] = `
       C
     </span>
     <div
-      class="entryName_1u6ioda-o_O-unknown_1vtq7dx"
+      class="entryName_1u6ioda-o_O-unknown_1qg7pkz"
       title="TestCaseDesc"
     >
       FakeTestcase
@@ -430,24 +430,24 @@ exports[`InteractiveNavEntry > renders a testcase in "waiting" state 1`] = `
       class="entryIcons_9stzon"
     >
       <span
-        class="entryIcon_9gb3m5-o_O-unknown_1vtq7dx-o_O-navTime_rnvtmc"
+        class="entryIcon_9gb3m5-o_O-unknown_1qg7pkz-o_O-navTime_16llxm6"
       />
       <span
         class="entryIcon_9gb3m5"
         title="passed/unstable/failed testcases"
       >
         <span
-          class="passed_159jltg"
+          class="passed_1kh4m98"
         >
           0
         </span>
         /
         <span
-          class="unstable_zxs7ca"
+          class="unstable_17i2uy2"
         />
         /
         <span
-          class="failed_fshwig"
+          class="failed_11es5k7"
         >
           0
         </span>
@@ -489,7 +489,7 @@ exports[`InteractiveNavEntry > renders an entry with environment status STARTED 
       MT
     </span>
     <div
-      class="entryName_1u6ioda-o_O-unknown_1vtq7dx"
+      class="entryName_1u6ioda-o_O-unknown_1qg7pkz"
       title="TestCaseDesc"
     >
       FakeTestcase
@@ -498,24 +498,24 @@ exports[`InteractiveNavEntry > renders an entry with environment status STARTED 
       class="entryIcons_9stzon"
     >
       <span
-        class="entryIcon_9gb3m5-o_O-unknown_1vtq7dx-o_O-navTime_rnvtmc"
+        class="entryIcon_9gb3m5-o_O-unknown_1qg7pkz-o_O-navTime_16llxm6"
       />
       <span
         class="entryIcon_9gb3m5"
         title="passed/unstable/failed testcases"
       >
         <span
-          class="passed_159jltg"
+          class="passed_1kh4m98"
         >
           0
         </span>
         /
         <span
-          class="unstable_zxs7ca"
+          class="unstable_17i2uy2"
         />
         /
         <span
-          class="failed_fshwig"
+          class="failed_11es5k7"
         >
           0
         </span>
@@ -595,7 +595,7 @@ exports[`InteractiveNavEntry > renders an entry with environment status STARTING
       MT
     </span>
     <div
-      class="entryName_1u6ioda-o_O-unknown_1vtq7dx"
+      class="entryName_1u6ioda-o_O-unknown_1qg7pkz"
       title="TestCaseDesc"
     >
       FakeTestcase
@@ -604,24 +604,24 @@ exports[`InteractiveNavEntry > renders an entry with environment status STARTING
       class="entryIcons_9stzon"
     >
       <span
-        class="entryIcon_9gb3m5-o_O-unknown_1vtq7dx-o_O-navTime_rnvtmc"
+        class="entryIcon_9gb3m5-o_O-unknown_1qg7pkz-o_O-navTime_16llxm6"
       />
       <span
         class="entryIcon_9gb3m5"
         title="passed/unstable/failed testcases"
       >
         <span
-          class="passed_159jltg"
+          class="passed_1kh4m98"
         >
           0
         </span>
         /
         <span
-          class="unstable_zxs7ca"
+          class="unstable_17i2uy2"
         />
         /
         <span
-          class="failed_fshwig"
+          class="failed_11es5k7"
         >
           0
         </span>
@@ -704,7 +704,7 @@ exports[`InteractiveNavEntry > renders an entry with environment status STOPPED 
       MT
     </span>
     <div
-      class="entryName_1u6ioda-o_O-unknown_1vtq7dx"
+      class="entryName_1u6ioda-o_O-unknown_1qg7pkz"
       title="TestCaseDesc"
     >
       FakeTestcase
@@ -713,24 +713,24 @@ exports[`InteractiveNavEntry > renders an entry with environment status STOPPED 
       class="entryIcons_9stzon"
     >
       <span
-        class="entryIcon_9gb3m5-o_O-unknown_1vtq7dx-o_O-navTime_rnvtmc"
+        class="entryIcon_9gb3m5-o_O-unknown_1qg7pkz-o_O-navTime_16llxm6"
       />
       <span
         class="entryIcon_9gb3m5"
         title="passed/unstable/failed testcases"
       >
         <span
-          class="passed_159jltg"
+          class="passed_1kh4m98"
         >
           0
         </span>
         /
         <span
-          class="unstable_zxs7ca"
+          class="unstable_17i2uy2"
         />
         /
         <span
-          class="failed_fshwig"
+          class="failed_11es5k7"
         >
           0
         </span>
@@ -810,7 +810,7 @@ exports[`InteractiveNavEntry > renders an entry with environment status STOPPING
       MT
     </span>
     <div
-      class="entryName_1u6ioda-o_O-unknown_1vtq7dx"
+      class="entryName_1u6ioda-o_O-unknown_1qg7pkz"
       title="TestCaseDesc"
     >
       FakeTestcase
@@ -819,24 +819,24 @@ exports[`InteractiveNavEntry > renders an entry with environment status STOPPING
       class="entryIcons_9stzon"
     >
       <span
-        class="entryIcon_9gb3m5-o_O-unknown_1vtq7dx-o_O-navTime_rnvtmc"
+        class="entryIcon_9gb3m5-o_O-unknown_1qg7pkz-o_O-navTime_16llxm6"
       />
       <span
         class="entryIcon_9gb3m5"
         title="passed/unstable/failed testcases"
       >
         <span
-          class="passed_159jltg"
+          class="passed_1kh4m98"
         >
           0
         </span>
         /
         <span
-          class="unstable_zxs7ca"
+          class="unstable_17i2uy2"
         />
         /
         <span
-          class="failed_fshwig"
+          class="failed_11es5k7"
         >
           0
         </span>

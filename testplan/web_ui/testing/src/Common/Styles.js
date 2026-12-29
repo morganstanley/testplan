@@ -2,6 +2,7 @@
  * Common aphrodite styles.
  */
 import { StyleSheet } from "aphrodite";
+import _ from "lodash";
 import {
   faCheck,
   faCheckCircle,
@@ -112,7 +113,7 @@ export const navStyles = StyleSheet.create({
   navTime: {
     display: "flex",
     flexDirection: "column",
-    alignItems: "end",
+    alignItems: "flex-end",
   },
   navButton: {
     position: "relative",
@@ -174,7 +175,7 @@ export const navStyles = StyleSheet.create({
   unknownBadge: {
     backgroundColor: BLACK,
   },
-  ...statusStyles,
+  ..._.mapValues(statusStyles, ({ color }) => ({ color })),
 });
 
 export default StyleSheet.create({
