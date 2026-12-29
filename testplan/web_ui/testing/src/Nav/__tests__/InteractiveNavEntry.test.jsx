@@ -5,8 +5,8 @@ import "@testing-library/jest-dom";
 import { StyleSheetTestUtils } from "aphrodite";
 import { getDefaultStore } from "jotai";
 
-import { pendingEnvRequestAtom } from "../../Report/InteractiveReport.js";
-import InteractiveNavEntry from "../InteractiveNavEntry.js";
+import { pendingEnvRequestAtom } from "../../Report/InteractiveReport";
+import InteractiveNavEntry from "../InteractiveNavEntry";
 
 function defaultProps() {
   return {

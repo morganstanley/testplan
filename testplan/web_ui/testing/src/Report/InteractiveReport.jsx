@@ -14,7 +14,7 @@ import { atom, useAtomValue } from "jotai";
 import _ from "lodash";
 
 import BaseReport from "./BaseReport";
-import Toolbar from "../Toolbar/Toolbar.js";
+import Toolbar from "../Toolbar/Toolbar";
 import {
   ReloadButton,
   ResetButton,
@@ -23,9 +23,9 @@ import {
   SaveButton,
 } from "../Toolbar/InteractiveButtons";
 import NavBreadcrumbs from "../Nav/NavBreadcrumbs";
-import Nav from "../Nav/Nav.js";
+import Nav from "../Nav/Nav";
 import { INTERACTIVE_COL_WIDTH, ENV_STATUSES } from "../Common/defaults";
-import { FakeInteractiveReport } from "../Common/sampleReports.js";
+import { FakeInteractiveReport } from "../Common/sampleReports";
 import {
   PropagateIndices,
   GetReportState,
@@ -34,7 +34,7 @@ import {
   filterReport,
   getSelectedUIDsFromPath,
   isReportLeaf,
-} from "./reportUtils.js";
+} from "./reportUtils";
 import { GetNavBreadcrumbs } from "../Nav/navUtils";
 
 import { encodeURIComponent2, parseToJson } from "../Common/utils";

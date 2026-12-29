@@ -2,7 +2,7 @@ import React from "react";
 import { render } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
-import TimelineChartAssertion from "../TimelineChartAssertion.js";
+import TimelineChartAssertion from "../TimelineChartAssertion";
 
 function defaultProps() {
   return {

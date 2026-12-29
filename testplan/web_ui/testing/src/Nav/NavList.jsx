@@ -9,7 +9,7 @@ import {
   GetNavColumn,
   computeUnstableCount,
   computeFailedCount,
-} from "./navUtils.js";
+} from "./navUtils";
 import { STATUS, RUNTIME_STATUS, NAV_ENTRY_ACTIONS, CATEGORIES } from "../Common/defaults";
 import { calcExecutionTime, calcElapsedTime } from "./../Common/utils";
 

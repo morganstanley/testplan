@@ -2,7 +2,7 @@ import React from "react";
 import { render, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
-import XYGraphAssertion from "../XYGraphAssertion.js";
+import XYGraphAssertion from "../XYGraphAssertion";
 
 function defaultProps() {
   return {

@@ -11,8 +11,8 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 import TagList from "./TagList";
 import Column from "./Column";
-import CommonStyles, { statusStyles } from "../Common/Styles.js";
-import { STATUS_CATEGORY } from "../Common/defaults.js";
+import CommonStyles, { statusStyles } from "../Common/Styles";
+import { STATUS_CATEGORY } from "../Common/defaults";
 import { navStyles } from "../Common/Styles";
 import {
   generateURLWithParameters,
