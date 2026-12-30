@@ -2,10 +2,60 @@ from itertools import count
 
 import pytest
 
+from testplan.common.serialization.fields import LogLink
 from testplan.common.utils.comparison import Expected
 from testplan.common.utils.convert import delta_decode_level
 from testplan.testing.multitest.entries import assertions, base
 from testplan.testing.multitest.entries.schemas import registry
+
+
+@pytest.mark.parametrize(
+    "link, inner",
+    [
+        ("https://example.org/report", False),
+        ("HTTP://localhost:8080/", False),
+        ("../results?view=detail#test", False),
+        ("/", True),
+        ("My%20Suite/test", True),
+    ],
+)
+def test_table_log_preserves_links(link, inner):
+    cell = LogLink(link, title="Details", new_window=False, inner=inner)
+    entry = base.TableLog([["Result"], [cell]])
+    assert registry.serialize(entry)["table"][0][0] == {
+        "type": "link",
+        "link": link,
+        "title": "Details",
+        "new_window": False,
+        "inner": inner,
+    }
+
+
+@pytest.mark.parametrize(
+    "link, inner",
+    [
+        ("javascript:", False),
+        ("JaVaScRiPt:", True),
+        ("data:text/plain,example", False),
+        ("file:///report", False),
+        ("//example.org/report", False),
+        ("https://example.org/report", True),
+        ("https://[invalid", False),
+        ("https://example.org:invalid/", False),
+        ("", False),
+        (None, False),
+    ],
+)
+def test_table_log_serializes_invalid_links_as_text(link, inner):
+    cell = LogLink(link, title="Details", inner=inner)
+    entry = base.TableLog([["Result"], [cell]])
+    assert registry.serialize(entry)["table"] == [["Details"]]
+
+
+def test_table_log_preserves_untitled_link_text():
+    cell = LogLink("file:///report")
+    entry = base.TableLog([["Result"], [cell]])
+    assert registry.serialize(entry)["table"] == [["file:///report"]]
 
 
 @pytest.mark.parametrize(

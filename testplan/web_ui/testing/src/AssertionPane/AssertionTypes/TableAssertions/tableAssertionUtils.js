@@ -9,9 +9,37 @@ import {
   generateURLWithParameters,
 } from "./../../../Common/utils";
 
-// Small component for rendering TableLogLinkCell.
+// Saved reports may predate link validation in the Python serializer.
+function isSafeTableLink(link, inner) {
+  if (
+    typeof link !== "string" ||
+    !link ||
+    link !== link.trim() ||
+    link.startsWith("//") ||
+    /[\\\p{Cc}]/u.test(link)
+  ) {
+    return false;
+  }
+  try {
+    const url = new URL(link, window.location.href);
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      return false;
+    }
+    if (/^https?:/i.test(link)) {
+      return !inner && /^https?:\/\/[^/]/i.test(link);
+    }
+    return url.origin === window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
 function LinkRender(props) {
   const { uid } = useParams();
+  const label = String(props.title || props.link || "");
+  if (!isSafeTableLink(props.link, props.inner)) {
+    return <>{label}</>;
+  }
   if (props.inner) {
     const link = generateURLWithParameters(
       window.location,
@@ -19,7 +47,7 @@ function LinkRender(props) {
         ? `/testplan/${uid}${props.link}`
         : `/testplan/${uid}/${props.link}`
     );
-    return <Link to={link}>{props.title || props.link}</Link>;
+    return <Link to={link}>{label}</Link>;
   } else {
     return (
       <a
@@ -27,7 +55,7 @@ function LinkRender(props) {
         href={props.link}
         target={props.new_window ? "_blank" : "_self"}
       >
-        {props.title || props.link}
+        {label}
       </a>
     );
   }

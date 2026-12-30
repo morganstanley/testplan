@@ -99,6 +99,21 @@ const newProps = () => ({
   },
 });
 
+function renderLinks(links) {
+  const { assertion } = newProps();
+  assertion.table = links.map((link, index) => [
+    index,
+    { type: "link", ...link },
+  ]);
+  return render(
+    <MemoryRouter initialEntries={["/testplan/dummy_uid"]}>
+      <Route path="/testplan/:uid">
+        <TableLogAssertion assertion={assertion} />
+      </Route>
+    </MemoryRouter>
+  );
+}
+
 describe("TableLogAssertion", () => {
   let component;
 
@@ -133,5 +148,43 @@ describe("TableLogAssertion", () => {
   it("renders the table log HTML structure given new format assertion", () => {
     component = render(<TableLogAssertion {...newProps()} />);
     expect(component.asFragment()).toMatchSnapshot();
+  });
+
+  it("preserves web links, relative links and report navigation", () => {
+    const { getByText } = renderLinks([
+      { link: "https://example.org/report", title: "Web", new_window: true },
+      { link: "HTTP://localhost:8080/", title: "Local" },
+      { link: "../results?view=detail#test", title: "Relative" },
+      { link: "My%20Suite/test", title: "Report", inner: true },
+    ]);
+    const web = getByText("Web").closest("a");
+    expect(web.getAttribute("href")).toBe("https://example.org/report");
+    expect(web.target).toBe("_blank");
+    expect(getByText("Local").closest("a").target).toBe("_self");
+    expect(getByText("Relative").closest("a").getAttribute("href")).toBe(
+      "../results?view=detail#test"
+    );
+    expect(getByText("Report").closest("a").pathname).toBe(
+      "/testplan/dummy_uid/My%20Suite/test"
+    );
+  });
+
+  it("renders unsupported links from saved reports as plain text", () => {
+    const links = [
+      { link: "javascript:", title: "Script" },
+      { link: "JaVaScRiPt:", title: "Internal script", inner: true },
+      { link: "data:text/plain,example", title: "Data", new_window: true },
+      { link: "file:///report" },
+      { link: "//example.org/report", title: "Missing scheme" },
+      { link: "https://example.org/report", title: "External", inner: true },
+      { link: "https://[invalid", title: "Invalid URL" },
+      { link: "https://example.org:invalid/", title: "Invalid port" },
+      { link: "", title: "Empty" },
+      { link: null, title: "Missing", inner: true },
+    ];
+    const { getByText } = renderLinks(links);
+    for (const { link, title } of links) {
+      expect(getByText(title || link).closest("a")).toBeNull();
+    }
   });
 });
