@@ -337,6 +337,8 @@ def test_session_expires_on_restart(api_env, browser, token):
     "headers, status",
     [
         ({"Host": "untrusted.invalid"}, 400),
+        ({"Host": "[2001:db8::1]:8000"}, 400),
+        ({"Host": "[::1]:8000", "Origin": "http://[::1]:9001"}, 403),
         ({}, 403),
         ({"Origin": "http://other.invalid"}, 403),
         ({"Origin": "http://localhost:9001"}, 403),
@@ -355,16 +357,18 @@ def test_login_requires_same_origin(browser, token, headers, status):
 @pytest.mark.parametrize(
     "host, address",
     [
-        ("127.0.0.1", "localhost"),
+        ("127.0.0.1", "localhost:8000"),
         ("::1", "[::1]"),
-        ("runner.example.org", "runner.example.org"),
+        ("::1", "[::1]:8000"),
+        ("2001:db8::1", "[2001:db8::1]:8000"),
+        ("runner.example.org", "runner.example.org:8000"),
     ],
 )
 def test_configured_host(api_env, token, host, address):
     app, _ = http.generate_interactive_api(
         api_env[1], auth_token=token, host=host
     )
-    origin = f"http://{address}:8000"
+    origin = f"http://{address}"
     response = app.test_client().post(
         "/interactive/",
         base_url=origin,
