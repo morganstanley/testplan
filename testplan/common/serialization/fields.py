@@ -18,6 +18,7 @@ from typing import (
     Union,
     cast,
 )
+from urllib.parse import urlsplit
 
 from boltons.iterutils import is_scalar, remap
 from lxml import etree
@@ -83,9 +84,37 @@ class Serializable(metaclass=abc.ABCMeta):
         pass
 
 
+def _is_safe_table_link(link: str, inner: bool) -> bool:
+    """Allow web URLs and relative paths, with only paths inside a report."""
+    if (
+        not isinstance(link, str)
+        or not link
+        or link != link.strip()
+        or not link.isprintable()
+        or link.startswith("//")
+        or "\\" in link
+    ):
+        return False
+    try:
+        url = urlsplit(link)
+        if not url.scheme:
+            return not url.netloc
+        # Accessing port also checks that it is numeric and in range.
+        _ = url.port
+        return (
+            not inner
+            and url.scheme in ("http", "https")
+            and bool(url.hostname)
+            and not any(char.isspace() for char in url.netloc)
+        )
+    except ValueError:
+        return False
+
+
 class LogLink(Serializable):
     """
-    Save an HTML link in WebUI
+    Save an HTTP(S) or relative link in the Web UI.
+    Unsupported destinations are displayed as plain text.
     """
 
     def __init__(
@@ -110,7 +139,9 @@ class LogLink(Serializable):
         self.new_window = new_window
         self.inner = inner
 
-    def serialize(self) -> Dict[str, Any]:
+    def serialize(self) -> Union[Dict[str, Any], str]:
+        if not _is_safe_table_link(self.link, self.inner):
+            return str(self.title)
         return {
             "link": self.link,
             "title": self.title,

@@ -1224,7 +1224,11 @@ Logs a table to console output and the report.
           | MSFT   | 42     |
           +--------+--------+
 
-You can also log a link in the table cell.
+Use ``LogLink`` to add a link to a table cell. The Web UI accepts HTTP and
+HTTPS URLs and same-origin relative links. For links within the report,
+set ``inner=True`` and supply a report path, such as ``/multitest1``.
+If the destination is invalid or uses an unsupported scheme, the cell
+displays the title as plain text. If no title is set, it shows the URL.
 
     .. code-block:: python
 
