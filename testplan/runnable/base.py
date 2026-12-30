@@ -1519,8 +1519,14 @@ class TestRunner(Runnable):
         if not self.cfg.archive_runpath:
             return
 
-        if self.result.report.passed:
-            self.logger.user_info("Testplan passed, skipping runpath archive")
+        # Known failures (xfail), unexpected passes and skipped tests don't
+        # fail the plan, so only a failed or unknown result is archived.
+        report = self.result.report
+        if not report.failed and not report.unknown:
+            self.logger.user_info(
+                "Testplan did not fail (status: %s), skipping runpath archive",
+                report.status.to_json_compatible(),
+            )
             return
 
         archive_dir = os.path.dirname(self._archive_path)

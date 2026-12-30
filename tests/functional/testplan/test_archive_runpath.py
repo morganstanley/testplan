@@ -9,11 +9,13 @@ pytestmark = skip_on_windows(
 import os
 import tarfile
 import tempfile
+import time
 
 import pytest
 import zstandard as zstd
 
 from testplan import TestplanMock
+from testplan.common.report.base import Status
 from testplan.common.utils.testing import argv_overridden
 from testplan.testing import multitest
 
@@ -42,6 +44,49 @@ class PassingOnlySuite:
     @multitest.testcase
     def test_pass_2(self, env, result):
         result.equal(2, 2, description="Second passing test")
+
+
+@multitest.testsuite
+class XfailSuite:
+    """Test suite with a known failure."""
+
+    @multitest.testcase
+    def test_pass(self, env, result):
+        result.equal(1, 1, description="Passing test")
+
+    @multitest.xfail(reason="Known failure")
+    @multitest.testcase
+    def test_known_failure(self, env, result):
+        result.equal(1, 2, description="Known failure")
+
+
+@multitest.testsuite
+class XpassSuite:
+    """Test suite with only a non-strict unexpected pass."""
+
+    @multitest.xfail(reason="Flaky test")
+    @multitest.testcase
+    def test_unexpected_pass(self, env, result):
+        result.equal(1, 1, description="Unexpected pass")
+
+
+@multitest.testsuite
+class StrictXpassSuite:
+    """Test suite with an unexpected pass that counts as a failure."""
+
+    @multitest.xfail(reason="Must fail", strict=True)
+    @multitest.testcase
+    def test_unexpected_pass(self, env, result):
+        result.equal(1, 1, description="Unexpected pass")
+
+
+@multitest.testsuite
+class SlowSuite:
+    """Test suite that outlives the plan timeout."""
+
+    @multitest.testcase
+    def test_slow(self, env, result):
+        time.sleep(20)
 
 
 @multitest.testsuite
@@ -130,6 +175,53 @@ def test_archive_not_created_on_test_pass(runpath):
             f for f in os.listdir(archive_dir) if f.endswith(".tar.zst")
         ]
         assert len(archive_files) == 0
+
+
+@pytest.mark.parametrize(
+    "suites, status, archived",
+    (
+        ([XfailSuite()], Status.XFAIL, False),
+        ([XpassSuite()], Status.XPASS, False),
+        ([StrictXpassSuite()], Status.XPASS_STRICT, True),
+        ([XfailSuite(), BasicSuite()], Status.FAILED, True),
+    ),
+    ids=("xfail", "xpass", "xpass_strict", "xfail_and_failure"),
+)
+def test_archive_with_xfail(runpath, suites, status, archived):
+    """Test that known failures alone do not trigger archiving."""
+    archive_dir = os.path.join(runpath, "archives")
+
+    plan = TestplanMock(
+        name="TestPlan",
+        runpath=runpath,
+        archive_runpath=archive_dir,
+    )
+    plan.add(multitest.MultiTest(name="Test", suites=suites))
+    result = plan.run()
+
+    assert result.report.status == status
+    archive_files = (
+        os.listdir(archive_dir) if os.path.exists(archive_dir) else []
+    )
+    assert len(archive_files) == int(archived)
+
+
+def test_archive_created_on_timeout(runpath):
+    """Test that archive is created when the plan times out."""
+    archive_dir = os.path.join(runpath, "archives")
+
+    plan = TestplanMock(
+        name="TestPlan",
+        runpath=runpath,
+        archive_runpath=archive_dir,
+        timeout=3,
+        abort_wait_timeout=5,
+    )
+    plan.add(multitest.MultiTest(name="Test", suites=[SlowSuite()]))
+    result = plan.run()
+
+    assert not result.success
+    assert len(os.listdir(archive_dir)) == 1
 
 
 def test_archive_created_on_test_error(runpath):
