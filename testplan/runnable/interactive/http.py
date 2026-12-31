@@ -5,6 +5,7 @@ Http handler for interactive mode.
 import copy
 import functools
 import os
+import re
 import secrets
 import socket
 from typing import Dict, Optional
@@ -66,6 +67,15 @@ def _allowed_hosts(host: str) -> set[str]:
     return allowed
 
 
+def _is_allowed_host(host: str, allowed_hosts: set[str]) -> bool:
+    """Match bracketed IPv6 addresses without splitting on internal colons."""
+    if host.startswith("["):
+        # Werkzeug versions differ in how they strip ports from IPv6 hosts.
+        literal = re.sub(r":[0-9]+\Z", "", host)
+        return literal.lower() in allowed_hosts
+    return bool(host_is_trusted(host, allowed_hosts))
+
+
 class OutOfOrderError(Exception):
     def __init__(self, msg):
         super(OutOfOrderError, self).__init__(msg)
@@ -110,7 +120,7 @@ def generate_interactive_api(
     @app.before_request
     def authenticate():
         """Protect the UI, API, Swagger and downloads with the same token."""
-        if not host_is_trusted(request.host, allowed_hosts):
+        if not _is_allowed_host(request.host, allowed_hosts):
             flask.abort(400)
         origin = request.headers.get("Origin")
         if origin is not None and origin != request.host_url.rstrip("/"):
