@@ -179,7 +179,7 @@ class TestSlowDrivers:
     def test_scheduling_1(self, mocker):
         m = mocker.Mock()
         env = TestEnvironment()
-        a = MockDriver("a", m, total_start_wait=1)
+        a = MockDriver("a", m, total_start_wait=3)
         b = MockDriver("b", m)
         c = MockDriver("c", m)
         d = MockDriver("d", m)

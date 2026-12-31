@@ -32,9 +32,9 @@ def gen_mt(*suites):
 @pytest.mark.parametrize(
     "pre_sleep,post_sleep,out_sleep,has_result",
     (
-        (1, 0, 0.5, False),
-        (0, 1, 0.5, False),
-        (0, 0, 0.5, True),
+        (4, 0, 2, False),
+        (0, 4, 2, False),
+        (0, 0, 2, True),
     ),
 )
 def test_local_discard_pending(pre_sleep, post_sleep, out_sleep, has_result):
