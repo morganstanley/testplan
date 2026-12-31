@@ -8,10 +8,10 @@
 import _ from "lodash";
 export { reverseMap } from "./utils";
 
-// `react-scripts test` sets NODE_ENV to "test". This module shouldn't be
+// `vitest` sets MODE to "test". This module shouldn't be
 // used at any other time since it would needlessly fatten the build.
 // Move a function to "../utils.js" to use something here in production.
-if (process.env.NODE_ENV !== "test") {
+if (import.meta.env.MODE !== "test") {
   throw new Error("This module is only to be used during testing");
 }
 
@@ -503,3 +503,13 @@ export const findAllDeep = (srcObj, matchObj, diveProps = null) =>
         )
     )
     .filter(Boolean);
+
+export const visibleText = (root) => {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const texts = [];
+  while (walker.nextNode()) {
+    const text = walker.currentNode.textContent.trim();
+    if (text) texts.push(text);
+  }
+  return texts;
+};

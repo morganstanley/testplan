@@ -16,7 +16,7 @@ describe("Common/utils", () => {
       const displayData = getNavEntryDisplayData({});
 
       for (const attribute of NAV_ENTRY_DISPLAY_DATA) {
-        expect(displayData.hasOwnProperty(attribute)).toBeFalsy();
+        expect(Object.hasOwn(displayData, attribute)).toBeFalsy();
       }
     });
 

@@ -1,0 +1,268 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`RegexAssertions > renders RegexFindIter 1`] = `
+<DocumentFragment>
+  <div>
+    <strong
+      class="title_81sjt7"
+    >
+      Pattern:
+    </strong>
+    <span
+      style="color: black; background: rgb(245, 242, 240); text-shadow: white 0px 1px; font-family: Consolas, Monaco, Andale Mono, Ubuntu Mono, monospace; font-size: 1em; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; overflow-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none; padding: 0px; margin: 0.5em 0px; overflow: auto;"
+    >
+      <code
+        class="language-regex"
+        style="white-space: pre; color: black; background: none; text-shadow: white 0px 1px; font-family: Consolas, Monaco, Andale Mono, Ubuntu Mono, monospace; font-size: 1em; text-align: left; word-spacing: normal; word-break: normal; overflow-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none;"
+      >
+        <span>
+          foo
+        </span>
+      </code>
+    </span>
+  </div>
+  <pre
+    class="inputText_197f7f1"
+  >
+    <span />
+    <mark
+      class="mark_vslfl2"
+    >
+      foo
+    </mark>
+    <span>
+       
+    </span>
+    <mark
+      class="mark_vslfl2"
+    >
+      foo
+    </mark>
+    <span>
+       
+    </span>
+    <mark
+      class="mark_vslfl2"
+    >
+      foo
+    </mark>
+    <span>
+       bar bar 
+    </span>
+    <mark
+      class="mark_vslfl2"
+    >
+      foo
+    </mark>
+    <span>
+       bar
+    </span>
+  </pre>
+</DocumentFragment>
+`;
+
+exports[`RegexAssertions > renders RegexMatch 1`] = `
+<DocumentFragment>
+  <div>
+    <strong
+      class="title_81sjt7"
+    >
+      Pattern:
+    </strong>
+    <span
+      style="color: black; background: rgb(245, 242, 240); text-shadow: white 0px 1px; font-family: Consolas, Monaco, Andale Mono, Ubuntu Mono, monospace; font-size: 1em; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; overflow-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none; padding: 0px; margin: 0.5em 0px; overflow: auto;"
+    >
+      <code
+        class="language-regex"
+        style="white-space: pre; color: black; background: none; text-shadow: white 0px 1px; font-family: Consolas, Monaco, Andale Mono, Ubuntu Mono, monospace; font-size: 1em; text-align: left; word-spacing: normal; word-break: normal; overflow-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none;"
+      >
+        <span>
+          foo
+        </span>
+      </code>
+    </span>
+  </div>
+  <pre
+    class="inputText_197f7f1"
+  >
+    <span />
+    <mark
+      class="mark_vslfl2"
+    >
+      foo
+    </mark>
+    <span>
+      bar
+    </span>
+  </pre>
+</DocumentFragment>
+`;
+
+exports[`RegexAssertions > renders RegexMatchLineAssertion 1`] = `
+<DocumentFragment>
+  <div>
+    <strong
+      class="title_81sjt7"
+    >
+      Pattern:
+    </strong>
+    <span
+      style="color: black; background: rgb(245, 242, 240); text-shadow: white 0px 1px; font-family: Consolas, Monaco, Andale Mono, Ubuntu Mono, monospace; font-size: 1em; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; overflow-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none; padding: 0px; margin: 0.5em 0px; overflow: auto;"
+    >
+      <code
+        class="language-regex"
+        style="white-space: pre; color: black; background: none; text-shadow: white 0px 1px; font-family: Consolas, Monaco, Andale Mono, Ubuntu Mono, monospace; font-size: 1em; text-align: left; word-spacing: normal; word-break: normal; overflow-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none;"
+      >
+        <span
+          class="token char-set"
+          style="color: rgb(221, 74, 104);"
+        >
+          \\w
+        </span>
+        <span
+          class="token quantifier"
+          style="color: rgb(153, 0, 85);"
+        >
+          +
+        </span>
+        <span>
+           line
+        </span>
+        <span
+          class="token anchor"
+          style="color: rgb(221, 74, 104);"
+        >
+          $
+        </span>
+      </code>
+    </span>
+  </div>
+  <pre
+    class="inputText_197f7f1"
+  >
+    <mark
+      class="mark_vslfl2"
+    >
+      first line
+
+    </mark>
+    <mark
+      class="mark_vslfl2"
+    >
+      second line
+
+    </mark>
+    <mark
+      class="mark_vslfl2"
+    >
+      third line
+
+    </mark>
+  </pre>
+</DocumentFragment>
+`;
+
+exports[`RegexAssertions > renders RegexMatchNotExists 1`] = `
+<DocumentFragment>
+  <div>
+    <strong
+      class="title_81sjt7"
+    >
+      Pattern:
+    </strong>
+    <span
+      style="color: black; background: rgb(245, 242, 240); text-shadow: white 0px 1px; font-family: Consolas, Monaco, Andale Mono, Ubuntu Mono, monospace; font-size: 1em; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; overflow-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none; padding: 0px; margin: 0.5em 0px; overflow: auto;"
+    >
+      <code
+        class="language-regex"
+        style="white-space: pre; color: black; background: none; text-shadow: white 0px 1px; font-family: Consolas, Monaco, Andale Mono, Ubuntu Mono, monospace; font-size: 1em; text-align: left; word-spacing: normal; word-break: normal; overflow-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none;"
+      >
+        <span>
+          baz
+        </span>
+      </code>
+    </span>
+  </div>
+  <pre
+    class="inputText_197f7f1"
+  >
+    <span>
+      foobar
+    </span>
+  </pre>
+</DocumentFragment>
+`;
+
+exports[`RegexAssertions > renders RegexSearch 1`] = `
+<DocumentFragment>
+  <div>
+    <strong
+      class="title_81sjt7"
+    >
+      Pattern:
+    </strong>
+    <span
+      style="color: black; background: rgb(245, 242, 240); text-shadow: white 0px 1px; font-family: Consolas, Monaco, Andale Mono, Ubuntu Mono, monospace; font-size: 1em; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; overflow-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none; padding: 0px; margin: 0.5em 0px; overflow: auto;"
+    >
+      <code
+        class="language-regex"
+        style="white-space: pre; color: black; background: none; text-shadow: white 0px 1px; font-family: Consolas, Monaco, Andale Mono, Ubuntu Mono, monospace; font-size: 1em; text-align: left; word-spacing: normal; word-break: normal; overflow-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none;"
+      >
+        <span>
+          second
+        </span>
+      </code>
+    </span>
+  </div>
+  <pre
+    class="inputText_197f7f1"
+  >
+    <span>
+      first line
+
+    </span>
+    <mark
+      class="mark_vslfl2"
+    >
+      second
+    </mark>
+    <span>
+       line
+third line
+    </span>
+  </pre>
+</DocumentFragment>
+`;
+
+exports[`RegexAssertions > renders RegexSearchNotExists 1`] = `
+<DocumentFragment>
+  <div>
+    <strong
+      class="title_81sjt7"
+    >
+      Pattern:
+    </strong>
+    <span
+      style="color: black; background: rgb(245, 242, 240); text-shadow: white 0px 1px; font-family: Consolas, Monaco, Andale Mono, Ubuntu Mono, monospace; font-size: 1em; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; overflow-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none; padding: 0px; margin: 0.5em 0px; overflow: auto;"
+    >
+      <code
+        class="language-regex"
+        style="white-space: pre; color: black; background: none; text-shadow: white 0px 1px; font-family: Consolas, Monaco, Andale Mono, Ubuntu Mono, monospace; font-size: 1em; text-align: left; word-spacing: normal; word-break: normal; overflow-wrap: normal; line-height: 1.5; tab-size: 4; hyphens: none;"
+      >
+        <span>
+          foobar
+        </span>
+      </code>
+    </span>
+  </div>
+  <pre
+    class="inputText_197f7f1"
+  >
+    <span>
+      first line
+second line
+third line
+    </span>
+  </pre>
+</DocumentFragment>
+`;

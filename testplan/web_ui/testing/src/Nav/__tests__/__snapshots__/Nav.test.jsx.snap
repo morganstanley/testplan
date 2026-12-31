@@ -1,0 +1,317 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Nav with List > renders and matches snapshot 1`] = `
+<DocumentFragment>
+  <div
+    style="display: flex;"
+  >
+    <div
+      class="column_8bpvrn-o_O-leftColumn_3hmsj"
+    >
+      <ul
+        class="buttonList_mjw45f list-group"
+      >
+        <a
+          class="navButton_1x055n9-o_O-navButtonInteract_kaw7x9-o_O-unselectable_16maxrd list-group-item-action list-group-item"
+          href="/testplan/520a92e4-325e-4077-93e6-55d7091a3f83/21739167-b30f-4c13-a315-ef6ae52fd1f7"
+          tabindex="1"
+        >
+          <div
+            class="d-flex justify-content-between align-items-center"
+            style="height: 1.5em; user-select: none;"
+          >
+            <span
+              class="entryIcon_9gb3m5-o_O-failedBadge_1i8mqax-o_O-badge_1nusemj badge bg-secondary rounded-pill"
+              title="multitest"
+            >
+              MT
+            </span>
+            <div
+              class="entryName_1u6ioda-o_O-failed_fshwig"
+              title="Primary - failed"
+            >
+              Primary
+            </div>
+            <div
+              class="entryIcons_9stzon"
+            >
+              <span
+                class="entryIcon_9gb3m5-o_O-failed_fshwig-o_O-navTime_rnvtmc"
+              />
+              <span
+                class="entryIcon_9gb3m5"
+                title="passed/unstable/failed testcases"
+              >
+                <span
+                  class="passed_159jltg"
+                >
+                  2
+                </span>
+                /
+                <span
+                  class="unstable_zxs7ca"
+                >
+                  0
+                </span>
+                /
+                <span
+                  class="failed_fshwig"
+                >
+                  1
+                </span>
+              </span>
+            </div>
+          </div>
+        </a>
+        <a
+          class="navButton_1x055n9-o_O-navButtonInteract_kaw7x9-o_O-unselectable_16maxrd list-group-item-action list-group-item"
+          href="/testplan/520a92e4-325e-4077-93e6-55d7091a3f83/8c3c7e6b-48e8-40cd-86db-8c8aed2592c8"
+          tabindex="2"
+        >
+          <div
+            class="d-flex justify-content-between align-items-center"
+            style="height: 1.5em; user-select: none;"
+          >
+            <span
+              class="entryIcon_9gb3m5-o_O-passedBadge_1isorc2-o_O-badge_1nusemj badge bg-secondary rounded-pill"
+              title="multitest"
+            >
+              MT
+            </span>
+            <div
+              class="entryName_1u6ioda-o_O-passed_159jltg"
+              title="Secondary - passed"
+            >
+              Secondary
+            </div>
+            <div
+              class="entryIcons_9stzon"
+            >
+              <span
+                class="entryIcon_9gb3m5-o_O-passed_159jltg-o_O-navTime_rnvtmc"
+              />
+              <span
+                class="entryIcon_9gb3m5"
+                title="passed/unstable/failed testcases"
+              >
+                <span
+                  class="passed_159jltg"
+                >
+                  1
+                </span>
+                /
+                <span
+                  class="unstable_zxs7ca"
+                >
+                  0
+                </span>
+                /
+                <span
+                  class="failed_fshwig"
+                >
+                  0
+                </span>
+              </span>
+            </div>
+          </div>
+        </a>
+      </ul>
+    </div>
+    <div
+      class="column_8bpvrn-o_O-rightColumn_kjdh6t"
+    >
+      <div
+        class="splitter_11em7wq"
+      />
+    </div>
+  </div>
+</DocumentFragment>
+`;
+
+exports[`Nav with TreeView > renders and matches snapshot 1`] = `
+<DocumentFragment>
+  <div
+    style="display: flex;"
+  >
+    <div
+      class="column_8bpvrn-o_O-leftColumn_3hmsj"
+    >
+      <ul
+        aria-multiselectable="false"
+        class="MuiTreeView-root treeView_f54xdp"
+        role="tree"
+      >
+        <li
+          aria-expanded="false"
+          class="MuiTreeItem-root makeStyles-root-1"
+          role="treeitem"
+          tabindex="-1"
+        >
+          <div
+            class="MuiTreeItem-content makeStyles-content-2"
+          >
+            <div
+              class="MuiTreeItem-iconContainer makeStyles-iconContainer-3"
+            >
+              <svg
+                aria-hidden="true"
+                class="MuiSvgIcon-root"
+                focusable="false"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"
+                />
+              </svg>
+            </div>
+            <div
+              class="MuiTypography-root MuiTreeItem-label makeStyles-label-4 MuiTypography-body1"
+            >
+              <a
+                class="leafNode_15y551q"
+                draggable="false"
+                href="/testplan/520a92e4-325e-4077-93e6-55d7091a3f83/21739167-b30f-4c13-a315-ef6ae52fd1f7"
+              >
+                <div
+                  class="d-flex justify-content-between align-items-center"
+                  style="height: 1.5em; user-select: none;"
+                >
+                  <span
+                    class="entryIcon_9gb3m5-o_O-failedBadge_1i8mqax-o_O-badge_1nusemj badge bg-secondary rounded-pill"
+                    title="multitest"
+                  >
+                    MT
+                  </span>
+                  <div
+                    class="entryName_1u6ioda-o_O-failed_fshwig"
+                    title="Primary - failed"
+                  >
+                    Primary
+                  </div>
+                  <div
+                    class="entryIcons_9stzon"
+                  >
+                    <span
+                      class="entryIcon_9gb3m5-o_O-failed_fshwig-o_O-navTime_rnvtmc"
+                    />
+                    <span
+                      class="entryIcon_9gb3m5"
+                      title="passed/unstable/failed testcases"
+                    >
+                      <span
+                        class="passed_159jltg"
+                      >
+                        2
+                      </span>
+                      /
+                      <span
+                        class="unstable_zxs7ca"
+                      >
+                        0
+                      </span>
+                      /
+                      <span
+                        class="failed_fshwig"
+                      >
+                        1
+                      </span>
+                    </span>
+                  </div>
+                </div>
+              </a>
+            </div>
+          </div>
+        </li>
+        <li
+          aria-expanded="false"
+          class="MuiTreeItem-root makeStyles-root-1"
+          role="treeitem"
+          tabindex="-1"
+        >
+          <div
+            class="MuiTreeItem-content makeStyles-content-2"
+          >
+            <div
+              class="MuiTreeItem-iconContainer makeStyles-iconContainer-3"
+            >
+              <svg
+                aria-hidden="true"
+                class="MuiSvgIcon-root"
+                focusable="false"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"
+                />
+              </svg>
+            </div>
+            <div
+              class="MuiTypography-root MuiTreeItem-label makeStyles-label-4 MuiTypography-body1"
+            >
+              <a
+                class="leafNode_15y551q"
+                draggable="false"
+                href="/testplan/520a92e4-325e-4077-93e6-55d7091a3f83/8c3c7e6b-48e8-40cd-86db-8c8aed2592c8"
+              >
+                <div
+                  class="d-flex justify-content-between align-items-center"
+                  style="height: 1.5em; user-select: none;"
+                >
+                  <span
+                    class="entryIcon_9gb3m5-o_O-passedBadge_1isorc2-o_O-badge_1nusemj badge bg-secondary rounded-pill"
+                    title="multitest"
+                  >
+                    MT
+                  </span>
+                  <div
+                    class="entryName_1u6ioda-o_O-passed_159jltg"
+                    title="Secondary - passed"
+                  >
+                    Secondary
+                  </div>
+                  <div
+                    class="entryIcons_9stzon"
+                  >
+                    <span
+                      class="entryIcon_9gb3m5-o_O-passed_159jltg-o_O-navTime_rnvtmc"
+                    />
+                    <span
+                      class="entryIcon_9gb3m5"
+                      title="passed/unstable/failed testcases"
+                    >
+                      <span
+                        class="passed_159jltg"
+                      >
+                        1
+                      </span>
+                      /
+                      <span
+                        class="unstable_zxs7ca"
+                      >
+                        0
+                      </span>
+                      /
+                      <span
+                        class="failed_fshwig"
+                      >
+                        0
+                      </span>
+                    </span>
+                  </div>
+                </div>
+              </a>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </div>
+    <div
+      class="column_8bpvrn-o_O-rightColumn_kjdh6t"
+    >
+      <div
+        class="splitter_11em7wq"
+      />
+    </div>
+  </div>
+</DocumentFragment>
+`;
