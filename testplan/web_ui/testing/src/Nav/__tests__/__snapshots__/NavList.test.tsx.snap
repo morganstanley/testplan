@@ -1,0 +1,77 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`NavList > renders and matches snapshot 1`] = `
+<DocumentFragment>
+  <div
+    style="display: flex;"
+  >
+    <div
+      class="column_8bpvrn-o_O-leftColumn_lzxz1z"
+    >
+      <ul
+        class="buttonList_mjw45f list-group"
+      >
+        <a
+          class="navButton_1x055n9-o_O-navButtonInteract_kaw7x9-o_O-unselectable_16maxrd list-group-item-action list-group-item"
+          href="/testplan/123"
+          tabindex="1"
+        >
+          <div
+            class="d-flex justify-content-between align-items-center"
+            style="height: 1.5em; user-select: none;"
+          >
+            <span
+              class="entryIcon_9gb3m5-o_O-passedBadge_1isorc2-o_O-badge_1nusemj badge bg-secondary rounded-pill"
+              title="testplan"
+            >
+              TP
+            </span>
+            <div
+              class="entryName_1u6ioda-o_O-passed_1kh4m98"
+              title="desc - passed"
+            >
+              test
+            </div>
+            <div
+              class="entryIcons_9stzon"
+            >
+              <span
+                class="entryIcon_9gb3m5-o_O-passed_1kh4m98-o_O-navTime_16llxm6"
+              />
+              <span
+                class="entryIcon_9gb3m5"
+                title="passed/unstable/failed testcases"
+              >
+                <span
+                  class="passed_1kh4m98"
+                >
+                  1
+                </span>
+                /
+                <span
+                  class="unstable_17i2uy2"
+                >
+                  0
+                </span>
+                /
+                <span
+                  class="failed_11es5k7"
+                >
+                  0
+                </span>
+              </span>
+            </div>
+          </div>
+        </a>
+      </ul>
+    </div>
+    <div
+      class="column_8bpvrn-o_O-rightColumn_kjdh6t"
+    >
+      <div
+        class="splitter_11em7wq"
+      />
+    </div>
+  </div>
+</DocumentFragment>
+`;

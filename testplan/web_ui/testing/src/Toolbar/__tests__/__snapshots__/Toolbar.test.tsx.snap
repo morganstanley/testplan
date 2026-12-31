@@ -1,0 +1,16 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Toolbar > renders the buttons 1`] = `
+[
+  "Search",
+  "Click for help",
+  "Expand all assertions",
+  "Collapse all assertions",
+  "Preferences",
+  "Choose filter",
+  "Display tags",
+  "Info",
+  "Print page",
+  "Documentation",
+]
+`;
