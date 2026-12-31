@@ -29,12 +29,12 @@ describe("navUtils", () => {
         displayTags: false,
         displayTime: false,
         displayEmpty: true,
-        handleNavClick: jest.fn(),
+        handleNavClick: vi.fn(),
         entries: entries,
         filter: null,
         url: "/testplan/:uid/:selection*",
       };
-      const createEntryComponent = jest.fn();
+      const createEntryComponent = vi.fn();
 
       const navButtons = CreateNavButtons(props, createEntryComponent);
       expect(navButtons.length).toBe(props.entries.length);

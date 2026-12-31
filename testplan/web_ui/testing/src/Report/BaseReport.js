@@ -102,7 +102,7 @@ class BaseReport extends React.Component {
    * @public
    */
   handleNavFilter(filter) {
-    // eslint-disable-line no-unused-vars
+     
     const filteredReport = filterReport(this.state.report, filter);
 
     this.setState({

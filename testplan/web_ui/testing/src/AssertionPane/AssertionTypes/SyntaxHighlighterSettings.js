@@ -1,4 +1,4 @@
-import style from "react-syntax-highlighter/dist/cjs/styles/prism/one-light";
+import style from "react-syntax-highlighter/dist/esm/styles/prism/one-light";
 
 const defaultSyntax = {
   style,

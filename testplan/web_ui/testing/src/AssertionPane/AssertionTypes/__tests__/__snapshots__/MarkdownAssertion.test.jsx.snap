@@ -1,0 +1,16 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`MarkdownAssertion > renders the correct HTML structure 1`] = `
+<DocumentFragment>
+  <p>
+    Markdown Test 
+    <a
+      href="https://github.com/morganstanley/testplan"
+    >
+      Github
+    </a>
+    
+Test
+  </p>
+</DocumentFragment>
+`;

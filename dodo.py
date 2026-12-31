@@ -118,7 +118,7 @@ def task_lint():
 def task_test_ui():
     return {
         "file_dep": TESTPLAN_UI_SOURCES
-        + list(TESTPLAN_UI_SRC.rglob("*.js.snap")),
+        + list(TESTPLAN_UI_SRC.rglob("*.snap")),
         "actions": [
             UICommand(
                 "pnpm test",

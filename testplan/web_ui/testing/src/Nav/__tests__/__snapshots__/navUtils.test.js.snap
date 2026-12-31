@@ -1,16 +1,16 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`navUtils CreateNavButtons returns an array of nav buttons 1`] = `
-Array [
+exports[`navUtils > CreateNavButtons > returns an array of nav buttons 1`] = `
+[
   <ListGroupItem
     action={true}
     activeClassName="navButton_1x055n9-o_O-navButtonInteract_kaw7x9-o_O-unselectable_16maxrd-o_O-navButtonInteractFocus_ty7675"
     className="navButton_1x055n9-o_O-navButtonInteract_kaw7x9-o_O-unselectable_16maxrd"
     tabIndex="1"
     tag={
-      Object {
+      {
         "$$typeof": Symbol(react.forward_ref),
-        "propTypes": Object {
+        "propTypes": {
           "activeClassName": [Function],
           "activeStyle": [Function],
           "aria-current": [Function],
@@ -38,9 +38,9 @@ Array [
     className="navButton_1x055n9-o_O-navButtonInteract_kaw7x9-o_O-unselectable_16maxrd"
     tabIndex="2"
     tag={
-      Object {
+      {
         "$$typeof": Symbol(react.forward_ref),
-        "propTypes": Object {
+        "propTypes": {
           "activeClassName": [Function],
           "activeStyle": [Function],
           "aria-current": [Function],
