@@ -1,6 +1,6 @@
 """Utils for FIX."""
 
-import datetime
+from testplan.common.utils.timing import utcnow
 
 DATEFORMAT = "%Y%m%d-%H:%M:%S.%f"
 
@@ -10,4 +10,4 @@ def utc_timestamp():
     :return: a UTCTimestamp (see FIX spec)
     :rtype: ``str``
     """
-    return datetime.datetime.utcnow().strftime(DATEFORMAT)
+    return utcnow().strftime(DATEFORMAT)
