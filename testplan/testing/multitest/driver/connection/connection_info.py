@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 import re
 from typing import Any, Dict, List, Optional
 
@@ -81,6 +81,16 @@ class FileDriverConnectionGroup(BaseDriverConnectionGroup):
         return False
 
 
+def _to_local(conn_info: Any) -> Any:
+    # never unpickle data from remote drivers
+    for cls in (PortConnectionInfo, FileConnectionInfo):
+        if conn_info.__class__.__name__ == cls.__name__:
+            values = {f.name: getattr(conn_info, f.name) for f in fields(cls)}
+            values["direction"] = Direction[conn_info.direction.name]
+            return cls(**values)
+    return conn_info
+
+
 class DriverConnectionGraph:
     def __init__(self, drivers: Any) -> None:
         self.drivers = drivers
@@ -99,6 +109,7 @@ class DriverConnectionGraph:
     def add_connection(
         self, driver_name: str, conn_info: BaseConnectionInfo
     ) -> None:
+        conn_info = _to_local(conn_info)
         added = False
         for existing_connection in self.connections:
             added = existing_connection.add_driver_if_in_connection(

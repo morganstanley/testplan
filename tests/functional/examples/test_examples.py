@@ -54,6 +54,7 @@ if not REMOTE_HOST:
         (
             os.path.join("ExecutionPools", "Remote", "test_plan.py"),
             os.path.join("RemoteDriver", "Basic", "test_plan.py"),
+            os.path.join("RemoteDriver", "Context", "test_plan.py"),
         )
     )
 
@@ -71,6 +72,7 @@ SKIP_ON_WINDOWS = [
     os.path.join("JUnit", "test_plan.py"),
     os.path.join("ExecutionPools", "Remote", "test_plan.py"),
     os.path.join("RemoteDriver", "Basic", "test_plan.py"),
+    os.path.join("RemoteDriver", "Context", "test_plan.py"),
     os.path.join("Multitest", "Logging", "test_plan_logging.py"),
     os.path.join("Best Practice", "Common Utilities", "test_plan.py"),
     os.path.join("Driver", "DriverConnection", "test_plan.py"),

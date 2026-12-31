@@ -157,9 +157,8 @@ class FixServer(Driver):
 
         # use parent.logger here so that this goes to stdout
         # self.logger is writing to file_logger
-        if self.parent is None:
-            raise RuntimeError("self.parent must not be None")
-        self.parent.logger.debug(
+        # remote driver has no parent
+        (self.parent or self).logger.debug(
             "%s[%s] listening on %s:%s",
             type(self).__name__,
             self.name,

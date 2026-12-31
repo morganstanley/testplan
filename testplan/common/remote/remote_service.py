@@ -11,7 +11,7 @@ import ssl
 import subprocess
 import tempfile
 import warnings
-from typing import Any, Dict, Optional
+from typing import Any, Collection, Dict, Optional
 
 import rpyc
 import rpyc.core.protocol
@@ -19,7 +19,7 @@ import rpyc.core.stream
 import rpyc.utils.factory
 from rpyc import Connection
 from rpyc.core.service import ClassicClient
-from schema import Use
+from schema import Or, Use
 
 from testplan.common.config import ConfigOption
 from testplan.common.entity import Resource, ResourceConfig
@@ -51,6 +51,7 @@ class RemoteServiceConfig(ResourceConfig, RemoteResourceConfig):
             ConfigOption("rpyc_bin", default=None): str,
             ConfigOption("rpyc_port", default=0): int,
             ConfigOption("stop_timeout", default=5): Use(float),
+            ConfigOption("safe_attrs", default=()): Or([str], (str,), {str}),
         }
 
 
@@ -66,6 +67,8 @@ class RemoteService(Resource, RemoteResource):
     :param rpyc_port: Specific port for rpyc connection on the remote host. Defaults to 0
         which start the rpyc server on a random port.
     :param stop_timeout: Timeout of graceful shutdown (in seconds).
+    :param safe_attrs: Extra attribute names that the remote host can read on
+        any controller object it holds.
 
     Also inherits all
     :py:class:`~testplan.common.entity.base.Resource` and
@@ -81,6 +84,7 @@ class RemoteService(Resource, RemoteResource):
         rpyc_bin: Optional[str] = None,
         rpyc_port: int = 0,
         stop_timeout: float = 5,
+        safe_attrs: Collection[str] = (),
         **options: Any,
     ) -> None:
         options.update(self.filter_locals(locals()))
@@ -100,8 +104,10 @@ class RemoteService(Resource, RemoteResource):
         # sync_request_timeout and pass it for the Connection object implicitly
         self.rpyc_config = rpyc.core.protocol.DEFAULT_CONFIG.copy()
         self.rpyc_config["sync_request_timeout"] = None
-        # remote cfg reads controller parent cfg
-        self.rpyc_config["allow_public_attrs"] = True
+        # remote log matchers read local regex
+        self.rpyc_config["safe_attrs"] = self.rpyc_config["safe_attrs"].union(
+            {"pattern", "match"}, self.cfg.safe_attrs
+        )
         # keep real classes of remote exceptions
         self.rpyc_config["instantiate_custom_exceptions"] = True
         self.rpyc_connection: Optional[Connection] = None
