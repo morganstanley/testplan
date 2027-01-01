@@ -4,6 +4,8 @@ from typing import Any
 from dataclasses import dataclass
 
 from testplan.common.report import Status
+from testplan.report import TestGroupReport
+from testplan.testing.base import TestResult
 
 
 @dataclass
@@ -57,6 +59,15 @@ class Runnable(RunnableMixin):
     def uid(self):
         """TODO."""
         return "{} * {}".format(self._number, self._multiplier)
+
+
+class StandardResultRunnable(Runnable):
+    """Runnable returning a TestResult, which a pool worker can send back."""
+
+    def run(self):
+        result = TestResult()
+        result.report = TestGroupReport(name=str(self._run()))
+        return result
 
 
 def callable_to_runnable(number):

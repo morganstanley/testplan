@@ -3,6 +3,7 @@ from testplan.common.serialization.base import (
     SelectiveSerializable,
     SerializationError,
     deserialize,
+    deserialize_restricted,
     serialize,
 )
 
@@ -11,5 +12,6 @@ __all__ = (
     "SelectiveSerializable",
     "SerializationError",
     "deserialize",
+    "deserialize_restricted",
     "serialize",
 )

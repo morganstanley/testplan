@@ -170,6 +170,12 @@ A :py:class:`~testplan.runners.pools.tasks.base.TaskResult` is the object that
 is returned to the pool by the worker and contains either the actual result,
 or the error that prevented the execution.
 
+Process and remote workers send back the task uid, not the task itself, and the
+pool loads only Testplan results and reports, builtin types and exceptions,
+and a few standard library types from them. A step result of another type
+arrives as text, or as a ``RuntimeError`` for an exception. A task whose result
+is of another type fails, with a reason that names the type.
+
 plan.schedule
 -------------
 

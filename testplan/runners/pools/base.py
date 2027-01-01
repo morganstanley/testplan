@@ -530,12 +530,13 @@ class Pool(Executor):
             self._worker_monitor.start()
 
         while self.active and not self._exit_loop:
-            msg = self._conn.accept()
-            if msg:
-                try:
+            try:
+                msg = self._conn.accept()
+                if msg:
                     self.handle_request(msg)
-                except Exception:
-                    self.logger.error(traceback.format_exc())
+            except Exception:
+                self.logger.error(traceback.format_exc())
+                self._conn.abandon_request()
 
             time.sleep(self.cfg.active_loop_sleep)
 
@@ -779,6 +780,9 @@ class Pool(Executor):
         for task_result in request.data:
             uid = task_result.task.uid()
             worker.assigned.remove(uid)
+            # Workers send only the task uid, keep the task that was sent.
+            task = self._input[uid]
+            task_result._task = task
             self.logger.user_info(
                 "De-assign %s from %s", task_result.task, worker
             )
@@ -792,9 +796,6 @@ class Pool(Executor):
                 report.host = worker.host
                 worker.rebase_attachment(task_result.result)
 
-            task = self._input[uid]
-            if self.cfg.allow_task_rerun:
-                task_result._task = task
             selection: PlannedCases = ALL_CASES
             if (
                 self.cfg.allow_task_rerun

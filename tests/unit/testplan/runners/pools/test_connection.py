@@ -33,15 +33,21 @@ def deserialize_spy(mocker):
     # A pool worker running these tests also deserializes heartbeat replies.
     # The test's accept()/receive() calls all run on this thread.
     owner = threading.get_ident()
-    original = connection.deserialize
-    spy = mocker.Mock(wraps=original)
+    spy = mocker.Mock()
 
-    def deserialize(data):
-        if threading.get_ident() == owner:
-            return spy(data)
-        return original(data)
+    def spying(original):
+        def wrapper(data):
+            if threading.get_ident() == owner:
+                spy(data)
+            return original(data)
 
-    mocker.patch.object(connection, "deserialize", new=deserialize)
+        return wrapper
+
+    # accept() uses deserialize_restricted, receive() uses deserialize.
+    for name in ("deserialize", "deserialize_restricted"):
+        mocker.patch.object(
+            connection, name, new=spying(getattr(connection, name))
+        )
     return spy
 
 
@@ -131,6 +137,54 @@ def test_client_rejects_impostor_server(server, deserialize_spy):
         assert client.receive() is None
         assert server.accept() is None
         deserialize_spy.assert_not_called()
+    finally:
+        client.disconnect()
+
+
+class _Unlisted:
+    pass
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        b"not a pickle",
+        connection.serialize({"not": "a message"}),
+        connection.serialize(_Unlisted()),
+    ],
+    ids=["garbage", "not-a-message", "unlisted-class"],
+)
+def test_accept_drops_bad_request_and_answers_stop(server, payload):
+    client = connection.ZMQClient(server.address, server.client_keys)
+    try:
+        client._sock.send(payload)
+        assert server.sock.poll(3000)
+        assert server.accept() is None
+        assert client.receive().cmd == Message.Stop
+
+        # The REP socket takes the next request.
+        client.send(Message(index="worker").make(Message.Heartbeat, 1))
+        assert server.sock.poll(3000)
+        assert server.accept().cmd == Message.Heartbeat
+        server.abandon_request()
+        assert client.receive().cmd == Message.Stop
+    finally:
+        client.disconnect()
+
+
+def test_abandon_request_after_reply_sends_nothing(server):
+    client = connection.ZMQClient(server.address, server.client_keys)
+    proxy = connection.ZMQClientProxy()
+    proxy.connect(server)
+    try:
+        for value in (1, 2):
+            client.send(Message(index="worker").make(Message.Heartbeat))
+            assert server.sock.poll(3000)
+            assert server.accept().cmd == Message.Heartbeat
+            proxy.respond(Message().make(Message.Ack, value))
+            server.abandon_request()
+            reply = client.receive()
+            assert (reply.cmd, reply.data) == (Message.Ack, value)
     finally:
         client.disconnect()
 

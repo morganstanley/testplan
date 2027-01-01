@@ -184,9 +184,9 @@ class TestProcPool:
         Test that a simple Task can be scheduled to a process pool and run.
         """
         # Create and add a basic example Task. When materialized and run,
-        # the Runnable will return the product of its args: 7 * 3 => 21.
+        # the report is named after the product of its args: 7 * 3 => 21.
         example_task = tasks.Task(
-            target="Runnable",
+            target="StandardResultRunnable",
             module="tests.unit.testplan.runners.pools.tasks.data.sample_tasks",
             args=(7, 3),
         )
@@ -201,8 +201,33 @@ class TestProcPool:
 
         # Check that the expected result is stored both on the worker and
         # on the pool's result.
-        assert proc_pool.get(example_task.uid()).result.report.val == 21
-        assert proc_pool.results[example_task.uid()].result.report.val == 21
+        assert proc_pool.get(example_task.uid()).result.report.name == "21"
+        assert proc_pool.results[example_task.uid()].result.report.name == (
+            "21"
+        )
+        assert proc_pool.get(example_task.uid()).task is example_task
+
+    def test_custom_result_type_fails_task(self, proc_pool):
+        """
+        A worker cannot send back a result type that the pool does not
+        accept; the task fails with a reason naming the type.
+        """
+        example_task = tasks.Task(
+            target="Runnable",
+            module="tests.unit.testplan.runners.pools.tasks.data.sample_tasks",
+            args=(7, 3),
+        )
+        proc_pool.add(example_task, example_task.uid())
+        with proc_pool:
+            while proc_pool.pending_work():
+                assert proc_pool.is_alive
+                time.sleep(0.2)
+
+        task_result = proc_pool.get(example_task.uid())
+        assert task_result.status is False
+        assert task_result.result is None
+        assert "cannot be sent to the pool" in task_result.reason
+        assert "DuckResult is not allowed" in task_result.reason
 
     def test_add_main(self, proc_pool):
         """
